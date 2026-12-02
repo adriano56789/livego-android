@@ -1,0 +1,122 @@
+package com.livego.app.beauty
+
+import android.content.Context
+import android.util.AttributeSet
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import com.tencent.demo.opengl.view.CameraSize
+import com.tencent.demo.opengl.view.CustomTextureProcessor
+import com.tencent.demo.opengl.view.GLCameraXView
+import com.tencent.effect.beautykit.TEBeautyKit
+import com.tencent.effect.beautykit.config.EffectPlan
+import com.tencent.effect.beautykit.config.TEUIConfig
+import com.tencent.effect.beautykit.model.TEUIProperty
+import com.tencent.effect.beautykit.view.panelview.TEPanelView
+import com.tencent.effect.beautykit.view.panelview.TEPanelViewCallback
+import com.tencent.xmagic.XmagicConstant
+
+/**
+ * Sessão de beleza: câmera GL + XMagic (TEBeautyKit) + painel de efeitos.
+ * Equivalente ao TECameraBaseActivity do TEBeautyDemo, adaptado para Compose
+ * (o preview é embutido via AndroidView e o painel fica na base da tela).
+ */
+class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProcessor {
+
+    val root: LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+    }
+
+    private val cameraView = GLCameraXView(context)
+    private var panelView: TEPanelView? = null
+    private var beautyKit: TEBeautyKit? = null
+
+    @Volatile var ready = false
+        private set
+    @Volatile var error: String? = null
+        private set
+
+    private val licenseListener = object : com.tencent.xmagic.telicense.TELicenseCheck.TELicenseCheckListener {
+        override fun onLicenseCheckFinish(result: Int, reason: String?) {
+            if (result == 0) {
+                TEBeautyKit.create(context.applicationContext, XmagicConstant.EffectMode.PRO) { kit ->
+                    beautyKit = kit
+                    initPanel(context, kit)
+                    ready = true
+                }
+            } else {
+                error = "Licença XMagic inválida ($result): $reason"
+            }
+        }
+    }
+
+    init {
+        cameraView.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        )
+        cameraView.setCameraSize(CameraSize.size1080)
+        cameraView.setCustomTextureProcessor(this)
+        root.addView(cameraView)
+
+        TEBeautyKit.setTELicense(
+            context.applicationContext,
+            LicenseConstant.XMAGIC_LICENSE_URL,
+            LicenseConstant.XMAGIC_LICENSE_KEY,
+            licenseListener
+        )
+    }
+
+    private fun initPanel(context: Context, kit: TEBeautyKit) {
+        TEUIConfig.getInstance().setPanelViewResAndEffectPlanName(
+            "beauty_panel/index.json", EffectPlan.S1_07
+        )
+        val panel = TEPanelView(context)
+        panel.setTEPanelViewCallback(this)
+        panel.setupWithTEBeautyKit(kit)
+        panel.showView(this)
+        panel.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        root.addView(panel)
+        panelView = panel
+    }
+
+    fun start() {
+        cameraView.startPreview()
+        beautyKit?.onResume()
+    }
+
+    fun stop() {
+        cameraView.stopPreview()
+        beautyKit?.onPause()
+    }
+
+    fun release() {
+        cameraView.release()
+        beautyKit?.onDestroy()
+        beautyKit = null
+        panelView = null
+        ready = false
+    }
+
+    fun switchCamera() = cameraView.switchCamera()
+
+    // ---- CustomTextureProcessor ----
+    override fun onGLContextCreated() {}
+    override fun onCustomProcessTexture(textureId: Int, textureWidth: Int, textureHeight: Int): Int =
+        beautyKit?.process(textureId, textureWidth, textureHeight) ?: textureId
+    override fun onGLContextDestroy() {
+        beautyKit?.onDestroy()
+    }
+
+    // ---- TEPanelViewCallback ----
+    override fun onClickCustomSeg(uiProperty: TEUIProperty) {}
+    override fun onCameraClick() {}
+    override fun onUpdateEffected(sdkParams: MutableList<TEUIProperty.TESDKParam>?) {}
+    override fun onEffectStateChange(effectState: TEBeautyKit.EffectState?) {}
+    override fun onTitleClick(uiProperty: TEUIProperty) {}
+}

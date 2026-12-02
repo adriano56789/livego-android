@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingDefaultResource">
+    <item android:id="@android:id/background">
+        <shape android:shape="oval">
+            <size
+                android:width="15dp"
+                android:height="15dp" />
+
+            <solid android:color="@color/te_beauty_color_FFFFFFFF" />
+        </shape>
+    </item>
+
+</layer-list>

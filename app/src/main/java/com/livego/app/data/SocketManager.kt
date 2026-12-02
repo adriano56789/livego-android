@@ -1,0 +1,81 @@
+package com.livego.app.data
+
+import com.livego.app.core.Env
+import io.socket.client.IO
+import io.socket.client.Socket
+import io.socket.emitter.Emitter
+import org.json.JSONObject
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Socket.IO — equivalente ao services/socketService.ts do web.
+ * Eventos usados pela live: live_message, live_caption, user_joined_stream,
+ * live_gift_received, stream_liked, viewer presence etc.
+ */
+object SocketManager {
+    private var socket: Socket? = null
+    private val listeners = mutableMapOf<String, CopyOnWriteArrayList<Emitter.Listener>>()
+
+    @Synchronized
+    fun connect(token: String?, userId: String? = null): Socket {
+        if (socket?.connected() == true) return socket!!
+        socket?.disconnect()
+        val opts = IO.Options().apply {
+            transports = arrayOf("websocket")
+            reconnection = true
+            auth = mutableMapOf(
+                "token" to (token ?: ""),
+                "userId" to (userId ?: ""),
+            )
+        }
+        socket = IO.socket(Env.WS_URL, opts)
+        // Re-registrar listeners após reconnect (socket novo mantém mapa local)
+        socket!!.connect()
+        return socket!!
+    }
+
+    fun socket(): Socket? = socket
+
+    fun on(event: String, listener: Emitter.Listener) {
+        listeners.getOrPut(event) { CopyOnWriteArrayList() }.add(listener)
+        socket?.on(event, listener)
+    }
+
+    fun off(event: String, listener: Emitter.Listener) {
+        listeners[event]?.remove(listener)
+        socket?.off(event, listener)
+    }
+
+    fun emit(event: String, json: JSONObject) {
+        socket?.emit(event, json)
+    }
+
+    // ── Atalhos do domínio live (payloads idênticos ao web) ──────────
+    fun joinStream(streamId: String, userId: String, userName: String) {
+        emit("join_stream", JSONObject().apply {
+            put("streamId", streamId); put("userId", userId); put("userName", userName)
+        })
+        emit("user_joined", JSONObject().apply {
+            put("streamId", streamId); put("userId", userId)
+            put("user", JSONObject().apply { put("user_id", userId); put("user_name", userName) })
+        })
+    }
+
+    fun sendChat(streamId: String, userId: String, userName: String, text: String, avatarUrl: String = "") {
+        emit("send_live_message", JSONObject().apply {
+            put("streamId", streamId); put("userId", userId); put("userName", userName)
+            put("text", text); put("avatarUrl", avatarUrl)
+        })
+    }
+
+    fun leaveStream(streamId: String, userId: String) {
+        emit("leave_stream", JSONObject().apply {
+            put("streamId", streamId); put("userId", userId)
+        })
+    }
+
+    fun disconnect() {
+        socket?.disconnect()
+        socket = null
+    }
+}

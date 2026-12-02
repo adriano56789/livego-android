@@ -1,0 +1,229 @@
+package com.livego.app.data
+
+import com.google.gson.annotations.SerializedName
+
+// ── Usuário ──────────────────────────────────────────────────────────
+data class User(
+    val id: String = "",
+    val identification: String = "",
+    val name: String = "",
+    val username: String = "",
+    val avatarUrl: String? = null,
+    val avatar: String? = null,
+    val level: Int = 1,
+    val fans: Int = 0,
+    val following: Int = 0,
+    val diamonds: Int = 0,
+    val earnings: Double = 0.0,
+    val gender: String? = null,
+    val age: Int? = null,
+    val bio: String? = null,
+    val isOnline: Boolean? = null,
+    val activeBubbleId: String? = null,
+    val activeFrameId: String? = null,
+)
+
+// ── Card de live (GET /api/streams?isLive=true) ─────────────────────
+data class Streamer(
+    val id: String = "",
+    val streamId: String? = null,
+    val streamKey: String? = null,
+    val name: String = "",
+    val avatar: String? = null,
+    val avatarUrl: String? = null,
+    val coverUrl: String? = null,
+    val cover: String? = null,
+    val title: String? = null,
+    val message: String? = null,
+    val category: String? = null,
+    val hostId: String? = null,
+    val viewerCount: Int? = null,
+    val viewers: Int? = null,
+    val likeCount: Int? = null,
+    val isLive: Boolean? = null,
+    val streamStatus: String? = null,
+    val country: String? = null,
+    val tags: List<String>? = null,
+    val giftRank: Int? = null,
+    val level: Int? = null,
+)
+
+// ── Chat ────────────────────────────────────────────────────────────
+data class ChatMessage(
+    val id: String = "",
+    val type: String = "chat",
+    val user: String? = null,
+    val userId: String? = null,
+    val message: String? = null,
+    val text: String? = null,
+    val avatar: String? = null,
+    val avatarUrl: String? = null,
+    val level: Int? = null,
+    val timestamp: Any? = null,
+    val isCaption: Boolean? = null,
+    val captionLang: String? = null,
+    val isInterim: Boolean? = null,
+    val isRoulette: Boolean? = null,
+    val isGift: Boolean? = null,
+    val activeBubbleId: String? = null,
+    val activeFrameId: String? = null,
+    val giftName: String? = null,
+    val giftIcon: String? = null,
+    val quantity: Int? = null,
+)
+
+// ── Presente ────────────────────────────────────────────────────────
+data class Gift(
+    val id: String = "",
+    val name: String = "",
+    val icon: String = "🎁",
+    val price: Int = 0,
+    val imageUrl: String? = null,
+    val animationUrl: String? = null,
+    val category: String? = null,
+)
+
+// ── Auth ────────────────────────────────────────────────────────────
+data class LoginRequest(val email: String, val password: String)
+data class AuthResponse(
+    val success: Boolean = false,
+    val token: String? = null,
+    val user: User? = null,
+    val error: String? = null,
+)
+
+data class StreamsResponse(
+    val code: Int = 0,
+    val msg: String? = null,
+    val data: StreamsData? = null,
+)
+data class StreamsData(val streams: List<Streamer> = emptyList())
+
+// ── Legendas ao vivo ────────────────────────────────────────────────
+data class TranslationPrefs(
+    val subtitles: Boolean = false,
+    val chat: Boolean = false,
+    val lang: String = "pt",
+    val sourceLang: String = "pt",
+)
+
+// ── Conversa (mensagens privadas) ───────────────────────────────────
+data class Conversation(
+    val id: String = "",
+    val userId: String? = null,
+    val otherUserId: String? = null,
+    val otherUser: User? = null,
+    val participant: User? = null,
+    val participantId: String? = null,
+    val lastMessage: String? = null,
+    val lastMessageText: String? = null,
+    val lastMessageAt: Any? = null,
+    val updatedAt: Any? = null,
+    val unreadCount: Int = 0,
+    val unread: Int = 0,
+    val isLive: Boolean = false,
+    val partnerIsLive: Boolean = false,
+    val partner: User? = null,
+)
+
+// ── Respostas genéricas da API (dados heterogêneos) ─────────────────
+data class UsersResponse(
+    val success: Boolean = false,
+    val users: List<User> = emptyList(),
+    val data: List<User>? = null,
+    val items: List<User>? = null,
+)
+
+data class ConversationsResponse(
+    val success: Boolean = false,
+    val conversations: List<Conversation> = emptyList(),
+    val data: List<Conversation>? = null,
+    val items: List<Conversation>? = null,
+)
+
+data class MessagesResponse(
+    val success: Boolean = false,
+    val messages: List<ChatMessage> = emptyList(),
+    val data: List<ChatMessage>? = null,
+)
+
+data class FriendsResponse(
+    val success: Boolean = false,
+    val friends: List<User> = emptyList(),
+    val requests: List<User> = emptyList(),
+    val data: List<User>? = null,
+    val users: List<User>? = null,
+)
+
+data class ShopItem(
+    val id: String = "",
+    val name: String = "",
+    val description: String? = null,
+    val price: Int = 0,
+    val priceBRL: Double? = null,
+    val imageUrl: String? = null,
+    val icon: String? = null,
+    val category: String? = null,
+    val owned: Boolean = false,
+    val equipped: Boolean = false,
+    val active: Boolean = false,
+    val type: String? = null,
+    val rarity: String? = null,
+)
+
+data class ShopResponse(
+    val success: Boolean = false,
+    val items: List<ShopItem> = emptyList(),
+    val data: List<ShopItem>? = null,
+    val backpacks: List<ShopItem>? = null,
+    val frames: List<ShopItem>? = null,
+    val cars: List<ShopItem>? = null,
+    val bubbles: List<ShopItem>? = null,
+    val rings: List<ShopItem>? = null,
+    val avatars: List<ShopItem>? = null,
+)
+
+data class PurchasePackage(
+    val id: String = "",
+    val name: String = "",
+    val diamonds: Int = 0,
+    val price: Double = 0.0,
+    val bonus: Int = 0,
+    val popular: Boolean = false,
+    val currency: String? = null,
+    val imageUrl: String? = null,
+)
+
+data class PackagesResponse(
+    val success: Boolean = false,
+    val packages: List<PurchasePackage> = emptyList(),
+    val data: List<PurchasePackage>? = null,
+)
+
+data class WalletInfo(
+    val diamonds: Int = 0,
+    val earnings: Double = 0.0,
+    val balance: Double = 0.0,
+    val withdrawals: List<Map<String, Any?>>? = null,
+    val transactions: List<Map<String, Any?>>? = null,
+    val currency: String? = null,
+)
+
+data class VipPlan(
+    val id: String = "",
+    val name: String = "",
+    val price: Double = 0.0,
+    val durationDays: Int = 30,
+    val badge: String? = null,
+    val color: String? = null,
+    val features: List<String> = emptyList(),
+)
+
+data class GenericResponse(
+    val success: Boolean = false,
+    val message: String? = null,
+    val error: String? = null,
+    val data: Any? = null,
+    val code: Int = 0,
+    val msg: String? = null,
+)

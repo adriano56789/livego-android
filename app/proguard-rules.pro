@@ -1,0 +1,11 @@
+# XMagic / Tencent Effect
+-keep class com.tencent.xmagic.** { *; }
+-keep class com.tencent.effect.** { *; }
+-keep class com.tencent.raft.** { *; }
+-keep class com.gyailib.** { *; }
+-keep class com.tencent.beauty.** { *; }
+-keep class com.tencent.youtu.** { *; }
+-dontwarn com.tencent.xmagic.**
+-dontwarn com.tencent.effect.**
+-dontwarn org.webrtc.**
+-keep class org.webrtc.** { *; }

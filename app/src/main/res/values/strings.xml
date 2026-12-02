@@ -1,0 +1,29 @@
+<resources>
+
+
+   <!--特效-->
+    <string name="te_beauty_panel_menu_view_layout_makeup">Makeup</string>
+    <string name="te_beauty_panel_menu_view_layout_lut">Filters</string>
+
+    <string name="te_beauty_panel_view_revert_tip_title">Are you sure you want to reset the effects?</string>
+    <string name="te_beauty_panel_view_revert_tip_msg">The action will reset all effects and cannot be undone</string>
+    <string name="te_beauty_panel_view_revert_tip_dialog_left_btn">Cancel</string>
+    <string name="te_beauty_panel_view_revert_tip_dialog_right_btn">Reset</string>
+    <string name="te_beauty_panel_view_revert_btn_txt">Reset</string>
+    <string name="te_beauty_panel_view_more_btn_txt">More</string>
+
+    <string name="te_beauty_panel_view_download_dialog_tip">downloading</string>
+
+
+
+
+    <string name="te_beauty_panel_view_green_screen_tip_title">Upload background image</string>
+    <string name="te_beauty_panel_view_green_screen_tip_msg">Please stand in front of a green screen and upload an image you want to use as the background.</string>
+    <string name="te_beauty_panel_view_blue_screen_tip_msg">Please stand in front of a blue screen and upload an
+        image you want to use as the background.</string>
+    <string name="te_beauty_panel_view_green_screen_tip_dialog_left_btn">Cancel</string>
+    <string name="te_beauty_panel_view_green_screen_tip_dialog_right_btn">Upload</string>
+
+
+    <string name="te_beauty_panel_view_not_included_tips">This capability is not included in this edition</string>
+</resources>
