@@ -497,8 +497,7 @@ fun PushSettingsScreen(onBack: () -> Unit, onOpenFollowing: () -> Unit = {}) {
         try {
             val r = ApiClient.api.getPushSettings(userId)
             settings = (r["settings"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value as? Boolean ?: false } ?: emptyMap()
-            val f = ApiClient.api.getFollowing(userId)
-            followingUsers = f.users.ifEmpty { f.data ?: emptyList() }
+            followingUsers = ApiClient.api.getFollowing(userId)
         } catch (_: Exception) { }
     }
     fun update(key: String, v: Boolean) {

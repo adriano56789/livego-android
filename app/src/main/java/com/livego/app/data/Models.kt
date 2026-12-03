@@ -8,6 +8,8 @@ data class User(
     val identification: String = "",
     val name: String = "",
     val username: String = "",
+    val email: String? = null,
+    val cadastral: Map<String, Any?>? = null,
     val avatarUrl: String? = null,
     val avatar: String? = null,
     val level: Int = 1,
@@ -21,6 +23,21 @@ data class User(
     val isOnline: Boolean? = null,
     val activeBubbleId: String? = null,
     val activeFrameId: String? = null,
+    val country: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val isBroadcaster: Boolean? = null,
+    val isVIP: Boolean? = null,
+    val vipSubscriptionDate: String? = null,
+    val vipExpirationDate: String? = null,
+    val isAvatarProtected: Boolean? = null,
+    val isLive: Boolean? = null,
+    val streamStatus: String? = null,
+    val currentStreamId: String? = null,
+    val location: String? = null,
+    val platformEarnings: Double? = null,
+    @SerializedName("withdrawal_method")
+    val withdrawalMethod: Map<String, Any?>? = null,
 )
 
 // ── Card de live (GET /api/streams?isLive=true) ─────────────────────
@@ -46,6 +63,10 @@ data class Streamer(
     val tags: List<String>? = null,
     val giftRank: Int? = null,
     val level: Int? = null,
+    val isPrivate: Boolean? = null,
+    val entryFee: Int? = null,
+    val isVoiceRoom: Boolean? = null,
+    val onlineTotal: Int? = null,
 )
 
 // ── Chat ────────────────────────────────────────────────────────────
@@ -70,6 +91,13 @@ data class ChatMessage(
     val giftName: String? = null,
     val giftIcon: String? = null,
     val quantity: Int? = null,
+    // Campos reais de GET /api/messages/chats/{id}/messages (web)
+    val chatId: String? = null,
+    val from: String? = null,
+    val to: String? = null,
+    val senderName: String? = null,
+    val senderAvatar: String? = null,
+    val status: String? = null,
 )
 
 // ── Presente ────────────────────────────────────────────────────────
@@ -124,6 +152,9 @@ data class Conversation(
     val isLive: Boolean = false,
     val partnerIsLive: Boolean = false,
     val partner: User? = null,
+    // Campos reais retornados por GET /api/users/{id}/messages (web)
+    val friend: User? = null,
+    val timestamp: Any? = null,
 )
 
 // ── Respostas genéricas da API (dados heterogêneos) ─────────────────
@@ -169,7 +200,40 @@ data class ShopItem(
     val active: Boolean = false,
     val type: String? = null,
     val rarity: String? = null,
+    val image: String? = null,
+    val duration: Int? = null,
+    val durationDays: Int? = null,
+    val isActive: Boolean? = null,
 )
+
+// Inventário da loja — GET /api/shop/user/{userId}/inventory
+data class ShopInventoryEntry(
+    val itemId: String = "",
+    val avatarId: String? = null,
+    val isCurrent: Boolean? = null,
+)
+data class ShopInventoryResponse(
+    val mochilas: List<ShopInventoryEntry> = emptyList(),
+    val quadros: List<ShopInventoryEntry> = emptyList(),
+    val carros: List<ShopInventoryEntry> = emptyList(),
+    val bolhas: List<ShopInventoryEntry> = emptyList(),
+    val aneis: List<ShopInventoryEntry> = emptyList(),
+    val avatars: List<ShopInventoryEntry> = emptyList(),
+) {
+    fun idsFor(category: String): Set<String> = when (category) {
+        "mochilas" -> mochilas.map { it.itemId }.toSet()
+        "quadros" -> quadros.map { it.itemId }.toSet()
+        "carros" -> carros.map { it.itemId }.toSet()
+        "bolhas" -> bolhas.map { it.itemId }.toSet()
+        "aneis" -> aneis.map { it.itemId }.toSet()
+        "avatars" -> avatars.map { it.avatarId ?: it.itemId }.toSet()
+        else -> emptySet()
+    }
+    fun equippedIdFor(category: String): String? = when (category) {
+        "avatars" -> avatars.firstOrNull { it.isCurrent == true }?.let { it.avatarId ?: it.itemId }
+        else -> null
+    }
+}
 
 data class ShopResponse(
     val success: Boolean = false,
@@ -190,6 +254,7 @@ data class PurchasePackage(
     val price: Double = 0.0,
     val bonus: Int = 0,
     val popular: Boolean = false,
+    val isFreeDev: Boolean = false,
     val currency: String? = null,
     val imageUrl: String? = null,
 )

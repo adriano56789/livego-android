@@ -5,6 +5,9 @@ build/
 
 # Local config
 local.properties
+*.keystore
+*.jks
+*.env
 
 # Android
 *.apk

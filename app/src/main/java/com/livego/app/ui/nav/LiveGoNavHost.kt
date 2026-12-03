@@ -144,7 +144,8 @@ fun LiveGoNavHost() {
         composable(Routes.EXPLORE) {
             ExploreScreen(
                 onBack = { nav.popBackStack() },
-                onOpenPhoto = {},
+                onOpenPhoto = { _, _ -> },
+                onViewProfile = { id -> nav.navigate(Routes.broadcaster(id)) },
             )
         }
         composable(Routes.SEARCH) {
@@ -170,7 +171,19 @@ fun LiveGoNavHost() {
             )
         }
         composable(Routes.GOLIVE) {
-            GoLiveScreen(onClose = { nav.popBackStack() })
+            GoLiveScreen(
+                onClose = { nav.popBackStack() },
+                onOpenStream = { id ->
+                    nav.navigate(Routes.stream(id)) {
+                        popUpTo(Routes.GOLIVE) { inclusive = true }
+                    }
+                },
+                onOpenVoiceRoom = { id ->
+                    nav.navigate(Routes.voiceRoom(id)) {
+                        popUpTo(Routes.GOLIVE) { inclusive = true }
+                    }
+                },
+            )
         }
         composable(
             Routes.VOICE_ROOM,
@@ -410,7 +423,10 @@ fun LiveGoNavHost() {
 
         // ── Loja / compras ────────────────────────────────────────
         composable(Routes.SHOP) {
-            ShopScreen(onBack = { nav.popBackStack() })
+            ShopScreen(
+                onBack = { nav.popBackStack() },
+                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+            )
         }
         composable(Routes.MARKET) {
             MarketScreen(onBack = { nav.popBackStack() })
@@ -425,7 +441,7 @@ fun LiveGoNavHost() {
             WalletScreen(
                 onBack = { nav.popBackStack() },
                 initialTab = backStackEntry.arguments?.getString("tab") ?: "Diamante",
-                onOpenPurchase = { pkg ->
+                onOpenPurchase = { pkg, _ ->
                     pendingPackage = pkg
                     nav.navigate(Routes.CONFIRM_PURCHASE)
                 },

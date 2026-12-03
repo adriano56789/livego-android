@@ -126,18 +126,16 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
             }
         } catch (_: Exception) {}
 
-        // Presentes disponíveis
+        // Presentes disponíveis — GET /api/gifts → array puro (igual web)
         try {
-            val g = ApiClient.api.getGifts()
-            @Suppress("UNCHECKED_CAST")
-            gifts = (g["gifts"] as? List<Map<String, Any?>>)?.map {
+            gifts = ApiClient.api.getGifts().map { it ->
                 Gift(
-                    id = (it["id"] ?: "") as String,
-                    name = (it["name"] ?: "Presente") as String,
-                    icon = (it["icon"] ?: "🎁") as String,
-                    price = (it["price"] as? Number)?.toInt() ?: 0,
+                    id = (it["id"] ?: it["_id"] ?: "") as? String ?: "",
+                    name = (it["name"] ?: "Presente") as? String ?: "Presente",
+                    icon = (it["icon"] ?: it["emoji"] ?: it["image"] ?: "🎁") as? String ?: "🎁",
+                    price = (it["price"] ?: it["diamonds"] ?: it["cost"])?.let { n -> (n as? Number)?.toInt() ?: 0 } ?: 0,
                 )
-            } ?: emptyList()
+            }
         } catch (_: Exception) {}
 
         val sock = SocketManager.connect(AuthStore.let { TokenStore.token }, user?.id)
@@ -258,7 +256,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
         pkBanner?.let { pk ->
             Row(
                 Modifier.align(Alignment.TopCenter)
-                    .statusBarsPadding().padding(top = 64.dp)
+                    .padding(top = 64.dp)
                     .fillMaxWidth(0.92f)
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xB3000000))
@@ -329,7 +327,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
 
         // Topo: voltar + info do host + botão de ferramentas
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding()
+            Modifier.fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -361,12 +359,12 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
             HostNoticePlaque(
                 text = notice,
                 onDismiss = { hostNotice = null },
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 56.dp),
             )
         }
 
         // Toast
-        ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 100.dp))
+        ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp))
 
         // Animação de presente recebido
         giftEvents.lastOrNull()?.let { g ->
@@ -376,7 +374,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
         // Chat (metade inferior)
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .navigationBarsPadding().imePadding(),
+                .imePadding(),
         ) {
             LazyColumn(
                 state = listState,

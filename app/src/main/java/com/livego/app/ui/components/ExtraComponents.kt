@@ -236,7 +236,7 @@ fun FullScreenPhotoViewer(
             }
             // Top bar
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
+                Modifier.fillMaxWidth().padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -279,7 +279,6 @@ fun FullScreenPhotoViewer(
                     name, color = Color.White, fontSize = 14.sp,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
                         .padding(16.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Color.Black.copy(alpha = 0.5f))

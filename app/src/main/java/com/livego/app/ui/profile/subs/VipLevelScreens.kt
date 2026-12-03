@@ -1,14 +1,18 @@
 package com.livego.app.ui.profile.subs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -40,95 +44,154 @@ import kotlinx.coroutines.launch
 // ══════════════════════════════════════════════════════════════════
 @Composable
 fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
-    var plans by remember { mutableStateOf<List<VipPlan>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var subscribing by remember { mutableStateOf<String?>(null) }
+    // Planos fixos — iguais ao VIPCenterScreen web (Mensal/Trimestral/Anual)
+    val me by AuthStore.user.collectAsState()
+    var subscribing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        scope.launch {
-            try {
-                val res = ApiClient.api.getVipPlans()
-                @Suppress("UNCHECKED_CAST")
-                val list = (res["plans"] as? List<Map<String, Any?>>)
-                    ?: (res["data"] as? List<Map<String, Any?>>)
-                    ?: emptyList()
-                plans = list.map {
-                    VipPlan(
-                        id = (it["id"] ?: "") as String,
-                        name = (it["name"] ?: "VIP") as String,
-                        price = (it["price"] as? Number)?.toDouble() ?: 0.0,
-                        durationDays = (it["durationDays"] as? Number)?.toInt() ?: 30,
-                        features = (it["features"] as? List<String>) ?: emptyList(),
-                    )
-                }
-            } catch (_: Exception) {}
-            loading = false
-        }
-    }
+    val plans = listOf(
+        Triple("Mensal", "R$ 29,99", 30),
+        Triple("Trimestral", "R$ 79,99", 90),
+        Triple("Anual", "R$ 299,99", 365),
+    )
+    val privileges = listOf(
+        "Badge VIP exclusiva",
+        "Efeito exclusivo de entrada na sala",
+        "Acesso à loja VIP",
+        "Efeitos especiais de sala",
+    )
 
-    Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("VIP Center", onBack)
-        if (loading) LoadingBox(Modifier.fillMaxSize())
-        else LazyColumn(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    Column(
+        Modifier.fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF3A2558), Color(0xFF111111))
+                )
+            ),
+    ) {
+        // Header — título centrado, voltar à esquerda
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White)
+            }
+            Text(
+                "Central VIP", color = Color.White, fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(plans) { plan ->
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF2A1A4A), BgCard)))
-                        .padding(20.dp),
-                ) {
+            // Card do usuário — avatar + nome + status VIP
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x33000000))
+                    .border(1.dp, Color(0x0DFFFFFF), RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.livego.app.ui.components.UserAvatarUrl(
+                    me?.avatarUrl ?: me?.avatar, me?.name, size = 64.dp,
+                )
+                Spacer(Modifier.width(16.dp))
+                Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("👑", fontSize = 28.sp)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(plan.name, color = Color(0xFFFBBF24), fontSize = 18.sp,
-                                fontWeight = FontWeight.Black)
-                            Text("${plan.durationDays} dias", color = TextSecondary, fontSize = 12.sp)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "R$ ${String.format("%.2f", plan.price).replace('.', ',')}",
-                            color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Black,
-                        )
-                    }
-                    if (plan.features.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        plan.features.take(5).forEach { f ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("✓", color = AccentCyan, fontSize = 12.sp)
-                                Spacer(Modifier.width(6.dp))
-                                Text(f, color = TextSecondary, fontSize = 12.sp)
-                            }
+                        Text(me?.name ?: "Usuário", color = Color.White,
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        if (me?.isVIP == true) {
+                            Spacer(Modifier.width(6.dp))
+                            Text("👑", fontSize = 18.sp)
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            subscribing = plan.id
-                            scope.launch {
-                                try {
-                                    ApiClient.api.subscribeVip(plan.id)
-                                    onSubscribed()
-                                } catch (_: Exception) {}
-                                subscribing = null
-                            }
-                        },
-                        enabled = subscribing != plan.id,
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                        shape = RoundedCornerShape(23.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentGold),
-                    ) {
+                    val vipUntil = me?.vipExpirationDate?.take(10)
+                    Text(
+                        "Status VIP: " +
+                            if (me?.isVIP == true && !vipUntil.isNullOrBlank())
+                                "membro até $vipUntil"
+                            else "não é membro VIP",
+                        color = Color(0xFF9CA3AF), fontSize = 14.sp,
+                    )
+                    if (me?.isVIP == true && !me?.vipSubscriptionDate.isNullOrBlank()) {
                         Text(
-                            if (subscribing == plan.id) "Processando..." else "Assinar VIP",
-                            color = Color.Black, fontWeight = FontWeight.Black,
+                            "Inscrito em ${me?.vipSubscriptionDate?.take(10)}",
+                            color = Color(0xFF6B7280), fontSize = 12.sp,
                         )
                     }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+
+            // Card de privilégios
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x33000000))
+                    .border(1.dp, Color(0x0DFFFFFF), RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("👑", fontSize = 16.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Privilégios exclusivos", color = Color.White,
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
+                privileges.forEach { p ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("✓", color = Color(0xFFFBBF24), fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
+                        Text(p, color = Color(0xFFD1D5DB), fontSize = 13.sp)
+                    }
+                }
+            }
+
+            // Planos de assinatura
+            plans.forEach { (title, price, _) ->
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x33000000))
+                        .border(1.dp, Color(0x0DFFFFFF), RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = Color.White, fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text(price, color = Color(0xFFFBBF24), fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = {
+                                if (subscribing) return@Button
+                                subscribing = true
+                                scope.launch {
+                                    try {
+                                        // POST /api/interactions/vip/subscribe/{userId}
+                                        ApiClient.api.subscribeVip(me?.id ?: "")
+                                        onSubscribed()
+                                    } catch (_: Exception) {}
+                                    subscribing = false
+                                }
+                            },
+                            enabled = !subscribing,
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
+                        ) {
+                            Text(
+                                if (subscribing) "..." else if (me?.isVIP == true) "Renovar" else "Assinar",
+                                color = Color.Black, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -247,8 +310,7 @@ fun TopFansScreen(onBack: () -> Unit, onOpenUser: (String) -> Unit = {}) {
     LaunchedEffect(me?.id) {
         scope.launch {
             try {
-                val res = ApiClient.api.getFollowers(me?.id ?: "")
-                fans = res.users.ifEmpty { res.data ?: res.items ?: emptyList() }
+                fans = ApiClient.api.getFollowers(me?.id ?: "")
             } catch (_: Exception) {}
             loading = false
         }
@@ -340,17 +402,9 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
     LaunchedEffect(userId) {
         scope.launch {
             try {
-                val res = ApiClient.api.getVisitorsList(userId)
-                @Suppress("UNCHECKED_CAST")
-                users = (res["visitors"] as? List<Map<String, Any?>>)
-                    ?.map { m ->
-                        User(
-                            id = (m["userId"] ?: m["id"] ?: "") as String,
-                            name = (m["name"] ?: "Visitante") as String,
-                            avatarUrl = m["avatarUrl"] as? String ?: m["avatar"] as? String,
-                            level = (m["level"] as? Number)?.toInt() ?: 1,
-                        )
-                    } ?: emptyList()
+                // Mesma rota do web: GET /api/interactions/visitors/list/{userId}
+                users = ApiClient.api.getVisitorsList(userId)
+                    .filter { it.id.isNotEmpty() }
             } catch (_: Exception) {}
             loading = false
         }
@@ -394,9 +448,8 @@ private fun UserListScreen(
     LaunchedEffect(userId) {
         scope.launch {
             try {
-                val res = if (followers) ApiClient.api.getFollowers(userId)
+                users = if (followers) ApiClient.api.getFollowers(userId)
                 else ApiClient.api.getFollowing(userId)
-                users = res.users.ifEmpty { res.data ?: res.items ?: emptyList() }
             } catch (_: Exception) {}
             loading = false
         }
@@ -439,8 +492,7 @@ fun MarketScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         scope.launch {
             try {
-                val res = ApiClient.api.getFrames()
-                items = res.items.ifEmpty { res.data ?: res.frames ?: emptyList() }
+                items = ApiClient.api.getFrames()
             } catch (_: Exception) {}
             loading = false
         }

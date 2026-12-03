@@ -39,6 +39,15 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
     @Volatile var error: String? = null
         private set
 
+    /** Callbacks invocados na main thread quando a licença resolve ou a câmera falha. */
+    var onReady: (() -> Unit)? = null
+    var onLicenseError: ((String) -> Unit)? = null
+    var onCameraError: (() -> Unit)? = null
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun postMain(block: () -> Unit) = mainHandler.post(block)
+
     private val licenseListener = object : com.tencent.xmagic.telicense.TELicenseCheck.TELicenseCheckListener {
         override fun onLicenseCheckFinish(result: Int, reason: String?) {
             if (result == 0) {
@@ -46,9 +55,12 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
                     beautyKit = kit
                     initPanel(context, kit)
                     ready = true
+                    postMain { onReady?.invoke() }
                 }
             } else {
                 error = "Licença XMagic inválida ($result): $reason"
+                val msg = error
+                postMain { onLicenseError?.invoke(msg ?: "Licença XMagic inválida") }
             }
         }
     }
@@ -59,6 +71,9 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
         )
         cameraView.setCameraSize(CameraSize.size1080)
         cameraView.setCustomTextureProcessor(this)
+        cameraView.setGlCameraXViewErrorListener {
+            postMain { onCameraError?.invoke() }
+        }
         root.addView(cameraView)
 
         TEBeautyKit.setTELicense(
@@ -104,6 +119,14 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
     }
 
     fun switchCamera() = cameraView.switchCamera()
+
+    /** Mostra/oculta o painel de efeitos (TEPanelView) sem destruir a sessão.
+     *  Equivalente ao botão "Efeitos de Beleza" do StreamToolsPanel web. */
+    fun setPanelVisible(visible: Boolean) {
+        panelView?.visibility = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    fun isPanelVisible(): Boolean = panelView?.visibility == android.view.View.VISIBLE
 
     // ---- CustomTextureProcessor ----
     override fun onGLContextCreated() {}

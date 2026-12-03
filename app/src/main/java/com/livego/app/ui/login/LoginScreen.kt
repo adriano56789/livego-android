@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.livego.app.data.ApiClient
+import com.livego.app.data.AuthResponse
 import com.livego.app.data.AuthStore
 import com.livego.app.data.LoginRequest
 import com.livego.app.ui.theme.*
@@ -108,6 +109,14 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                         } else {
                             error = res.error ?: "Email ou senha inválidos"
                         }
+                    } catch (e: retrofit2.HttpException) {
+                        // Backend responde 401 com {"error":"Email ou senha inválidos"}
+                        // — exibe a mensagem real em vez de erro genérico de rede.
+                        val body = e.response()?.errorBody()?.string()
+                        val msg = try {
+                            com.google.gson.Gson().fromJson(body, AuthResponse::class.java)?.error
+                        } catch (_: Exception) { null }
+                        error = msg ?: "Email ou senha inválidos"
                     } catch (e: Exception) {
                         error = "Falha de conexão. Verifique sua internet."
                     } finally {

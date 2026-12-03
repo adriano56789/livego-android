@@ -658,8 +658,7 @@ fun CoHostModal(
         if (!visible) return@LaunchedEffect
         loading = true
         try {
-            val f = api.getUserFriends(currentUser.id)
-            friends = parseUsersList(f)
+            friends = api.getUserFriends(currentUser.id)
         } catch (_: Exception) { friends = emptyList() }
         try {
             val r = api.liveOnlineUsers(streamId, "battle")

@@ -3,211 +3,980 @@ package com.livego.app.ui.golive
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.livego.app.beauty.BeautySession
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.ui.theme.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Cores fiéis ao web (CategorySelector / StreamToolsPanel / CategoryModal)
+private val PillBg = Color(0xCC2A2A2E)      // #2a2a2e/80
+private val PillText = Color(0xFFE2E2E2)
+private val ToolsPurple = Color(0xFF9747FF)
+private val CyanBright = Color(0xFF00E5FF)
+private val GlassStrongLocal = Color(0xB316191F) // glass-strong web
+private val RowDivider = Color(0x10FFFFFF) // border-[#ffffff10]
+private val ResSelectedBg = Color(0x40BD00FF)
+private val ResSelectedBorder = Color(0x80BD00FF)
+
+private data class GoLiveCategory(val key: String, val label: String)
+private val CATEGORIES = listOf(
+    GoLiveCategory("popular", "Popular"),
+    GoLiveCategory("followed", "Seguindo"),
+    GoLiveCategory("nearby", "Perto"),
+    GoLiveCategory("pk", "PK"),
+    GoLiveCategory("new", "Novo"),
+    GoLiveCategory("voice_chat", "Chat de Voz"),
+    GoLiveCategory("dance", "Dança"),
+    GoLiveCategory("private", "Privada"),
+)
+
+private data class GoLiveRegion(val code: String, val name: String)
+private val REGIONS = listOf(
+    GoLiveRegion("global", "Global"),
+    GoLiveRegion("br", "Brasil"),
+    GoLiveRegion("us", "Estados Unidos"),
+    GoLiveRegion("pt", "Portugal"),
+    GoLiveRegion("es", "Espanha"),
+    GoLiveRegion("mx", "México"),
+    GoLiveRegion("it", "Itália"),
+    GoLiveRegion("fr", "França"),
+    GoLiveRegion("de", "Alemanha"),
+    GoLiveRegion("gb", "Reino Unido"),
+    GoLiveRegion("ca", "Canadá"),
+)
+
+private val RESOLUTIONS = listOf("1080p", "720p", "480p", "360p", "auto")
+
 /**
- * Tela "Iniciar Transmissão" — equivalente ao GoLiveScreen.tsx do web.
- * Configura título/categoria/sala privada → POST /api/streams → publish.
- * (Preview de câmera + efeitos de beleza: módulo beauty/ — próxima etapa.)
+ * "Iniciar Transmissão" — port fiel do GoLiveScreen web:
+ * câmera em tela cheia, header com 3 botões glass (câmera / ocultar UI / fechar),
+ * StreamConfigForm (capa + título + descrição + Salvar), CategorySelector
+ * (categoria + região), StreamToolsPanel (manual, beleza, resolução, PK,
+ * sala privada + taxa, sala de voz) e botão verde/ciano no rodapé.
  */
 @Composable
-fun GoLiveScreen(onClose: () -> Unit) {
+fun GoLiveScreen(
+    onClose: () -> Unit,
+    onOpenStream: (String) -> Unit = {},
+    onOpenVoiceRoom: (String) -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
+
+    // ── Estado do formulário (useStreamManager web) ──────────────
     var title by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("popular") }
+    var description by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("popular") }
+    var selectedRegion by remember { mutableStateOf(user?.country?.lowercase() ?: "global") }
     var isPrivate by remember { mutableStateOf(false) }
-    var entryFee by remember { mutableStateOf("") }
+    var entryFee by remember { mutableStateOf(0) }
+    var isVoiceRoom by remember { mutableStateOf(false) }
+    var pkEnabled by remember { mutableStateOf(true) }
+
+    // ── Estado de UI ─────────────────────────────────────────────
+    var isUiVisible by remember { mutableStateOf(true) }
+    var showBeautyPanel by remember { mutableStateOf(false) }
+    var showCategorySheet by remember { mutableStateOf(false) }
+    var showRegionSheet by remember { mutableStateOf(false) }
+    var showManual by remember { mutableStateOf(false) }
+    var resOpen by remember { mutableStateOf(false) }
+    var currentRes by remember { mutableStateOf("720p") }
+    var savingFee by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var createdStreamId by remember { mutableStateOf<String?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
 
-    val categories = listOf(
-        "popular" to "Popular", "music" to "Música", "dance" to "Dança",
-        "chat" to "Chat", "game" to "Games", "other" to "Outro",
-    )
+    // Draft da live (pré-criado no backend, como o web faz 1,5s após abrir)
+    var draftStreamId by remember { mutableStateOf<String?>(null) }
+    var draftPrefetchDone by remember { mutableStateOf(false) }
 
-    val context = LocalContext.current
+    // ── Câmera / beleza ──────────────────────────────────────────
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var cameraPerm by remember {
+        mutableStateOf(
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.CAMERA
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+    }
     var beautySession by remember { mutableStateOf<BeautySession?>(null) }
-    var cameraGranted by remember { mutableStateOf(false) }
     var beautyError by remember { mutableStateOf<String?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        cameraGranted = grants[android.Manifest.permission.CAMERA] == true
-    }
-
+    ) { grants -> cameraPerm = grants[android.Manifest.permission.CAMERA] == true }
     LaunchedEffect(Unit) {
         permissionLauncher.launch(
             arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
         )
     }
+    DisposableEffect(Unit) { onDispose { beautySession?.release() } }
 
-    DisposableEffect(Unit) {
-        onDispose { beautySession?.release() }
+    // Resolução preferida da câmera — lida do banco como o web (beauty settings)
+    LaunchedEffect(user?.id) {
+        user?.id?.let { uid ->
+            try {
+                val saved = ApiClient.api.getBeautySettings(uid)
+                val res = (saved["cameraResolution"] ?: saved["data"]
+                    ?.let { d -> (d as? Map<*, *>)?.get("cameraResolution") })?.toString()
+                if (res in RESOLUTIONS) currentRes = res!!
+            } catch (_: Exception) {}
+        }
     }
 
-    Column(Modifier.fillMaxSize().background(BgDark)) {
-        // Topo
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
-            }
-            Text("Iniciar Transmissão", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
+    fun showToast(msg: String) {
+        toast = msg
+        scope.launch { delay(3000); if (toast == msg) toast = null }
+    }
 
-        // Prévia ao vivo com efeitos de beleza (câmera GL + XMagic + painel)
-        if (cameraGranted) {
+    /** Cria o draft no backend (POST /api/streams) se ainda não existir. */
+    suspend fun ensureDraft(): String? {
+        draftStreamId?.let { return it }
+        val uid = user?.id ?: return null
+        return try {
+            val res = ApiClient.api.createStream(mapOf(
+                "name" to title,
+                "message" to description,
+                "category" to selectedCategory,
+                "hostId" to uid,
+                "isPrivate" to isPrivate,
+                "entryFee" to entryFee,
+            ))
+            val stream = res["stream"] as? Map<*, *>
+            val id = (stream?.get("id") ?: stream?.get("streamId")
+                ?: res["id"] ?: res["streamId"])?.toString()
+            draftStreamId = id
+            id
+        } catch (e: Exception) {
+            error = "Falha ao preparar transmissão. Tente novamente."
+            null
+        }
+    }
+
+    /** Persiste privacidade/taxa no draft — POST /api/streams/{id}/save */
+    suspend fun persistPrivacy(): Boolean {
+        val id = ensureDraft() ?: return false
+        return try {
+            val res = ApiClient.api.saveStream(id, mapOf(
+                "isPrivate" to isPrivate,
+                "entryFee" to entryFee,
+            ))
+            res["success"] == true || res.containsKey("stream")
+        } catch (_: Exception) { false }
+    }
+
+    // Pré-criação do draft (web: 1,5s após abrir, se não for sala de voz)
+    LaunchedEffect(Unit) {
+        delay(1500)
+        if (!draftPrefetchDone && !isVoiceRoom) {
+            draftPrefetchDone = true
+            ensureDraft()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // ===== Preview da câmera em tela cheia =====
+        if (cameraPerm) {
             AndroidView(
                 factory = { ctx ->
-                    BeautySession(ctx).also { session ->
-                        beautySession = session
+                    BeautySession(ctx).also { s ->
+                        beautySession = s
+                        s.onReady = {
+                            s.start()
+                            s.setPanelVisible(showBeautyPanel)
+                        }
+                        s.onLicenseError = { beautyError = it }
+                        s.onCameraError = {
+                            beautyError = "Câmera indisponível neste dispositivo"
+                        }
                     }.root
                 },
-                modifier = Modifier.fillMaxWidth().height(300.dp),
+                modifier = Modifier.fillMaxSize(),
             )
-            LaunchedEffect(beautySession?.ready) {
-                if (beautySession?.ready == true) beautySession?.start()
-                beautyError = beautySession?.error
+            LaunchedEffect(showBeautyPanel) {
+                beautySession?.setPanelVisible(showBeautyPanel)
             }
             beautyError?.let {
                 Text(it, color = Color(0xFFEF4444), fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp))
+                    modifier = Modifier.align(Alignment.Center))
             }
         } else {
-            Box(
-                Modifier.fillMaxWidth().height(160.dp)
-                    .background(BgCard, RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Permita o acesso à câmera para ver a prévia", color = TextSecondary, fontSize = 12.sp)
+            Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+                Text("Permita o acesso à câmera para ver a prévia", color = Color(0xFFA0A6A4), fontSize = 13.sp)
             }
         }
 
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        // Toque em qualquer lugar restaura a UI (web: cameraPreview.showUi no backdrop)
+        if (!isUiVisible) {
+            Box(Modifier.fillMaxSize().clickable { isUiVisible = true })
+        }
+
+        // ===== Header: 3 botões glass no topo direito (web: switch cam / hide UI / close) =====
+        // Web: com UI oculta, só o botão fechar permanece visível.
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it.take(60) },
-                label = { Text("Adicione um título") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            Text("Categoria", color = TextSecondary, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.take(3).forEach { (code, label) ->
-                    FilterChip(
-                        selected = category == code,
-                        onClick = { category = code },
-                        label = { Text(label, fontSize = 11.sp) },
-                    )
+            if (isUiVisible) {
+                GlassIconButton(onClick = { beautySession?.switchCamera() }) {
+                    Icon(Icons.Default.Cameraswitch, "Alternar Câmera", tint = Color.White,
+                        modifier = Modifier.size(18.dp))
+                }
+                GlassIconButton(onClick = { isUiVisible = false }) {
+                    Icon(Icons.Default.ExpandLess, "Ocultar interface", tint = Color.White,
+                        modifier = Modifier.size(18.dp))
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.drop(3).forEach { (code, label) ->
-                    FilterChip(
-                        selected = category == code,
-                        onClick = { category = code },
-                        label = { Text(label, fontSize = 11.sp) },
-                    )
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Sala Privada 🔒", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Só entra quem tem permissão", color = TextSecondary, fontSize = 11.sp)
-                }
-                Switch(checked = isPrivate, onCheckedChange = { isPrivate = it })
-            }
-
-            if (isPrivate) {
-                OutlinedTextField(
-                    value = entryFee,
-                    onValueChange = { entryFee = it.filter { c -> c.isDigit() } },
-                    label = { Text("Taxa de entrada (diamantes)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-            }
-
-            error?.let { Text(it, color = Color(0xFFEF4444), fontSize = 12.sp) }
-
-            if (createdStreamId != null) {
-                Text(
-                    "Live criada! ID: $createdStreamId",
-                    color = AccentCyan, fontSize = 13.sp,
-                    modifier = Modifier.background(BgCard, RoundedCornerShape(10.dp)).padding(10.dp),
-                )
+            GlassIconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, "Fechar", tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
 
-        // Botão iniciar
-        Button(
-            onClick = {
-                val uid = user?.id
-                if (uid.isNullOrEmpty()) { error = "Faça login para transmitir"; return@Button }
-                loading = true
-                error = null
-                scope.launch {
-                    try {
-                        val streamKey = "stream_${System.currentTimeMillis()}"
-                        val res = ApiClient.api.createStream(mapOf(
-                            "name" to (title.ifBlank { "Live de ${user?.name ?: "host"}" }),
-                            "message" to "",
-                            "category" to category,
-                            "hostId" to uid,
-                            "streamId" to streamKey,
-                            "isPrivate" to isPrivate,
-                            "entryFee" to (entryFee.toIntOrNull() ?: 0),
-                        ))
-                        val stream = res["stream"] as? Map<*, *>
-                        val sid = (stream?.get("id") ?: stream?.get("streamId") ?: res["streamId"])?.toString()
-                        createdStreamId = sid
-                        if (sid != null) {
-                            runCatching { ApiClient.api.publishStream(sid) }
+        // ===== Conteúdo (visível quando isUiVisible) =====
+        if (isUiVisible) {
+            Column(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // ── StreamConfigForm: capa + título + descrição + Salvar ──
+                Row(verticalAlignment = Alignment.Top) {
+                    // Botão de capa 64×64
+                    Box(
+                        Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xCC1F1F1F))
+                            .clickable { /* upload de capa — web usa file input */ },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("+", color = Color(0xFFB0B0B0), fontSize = 24.sp,
+                                fontWeight = FontWeight.Light)
+                            Text("Adicionar Capa", color = Color(0xFFB0B0B0),
+                                fontSize = 10.sp, maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
-                    } catch (e: Exception) {
-                        error = "Falha ao criar live: ${e.message}"
-                    } finally {
-                        loading = false
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        // Título — bold, borda inferior
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = title,
+                            onValueChange = { title = it.take(80) },
+                            singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                color = Color.White, fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth()
+                                .border(0.dp, Color.Transparent)
+                                .padding(vertical = 4.dp),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (title.isEmpty()) {
+                                        Text("Adicione um título", color = Color(0xFF8A8894),
+                                            fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    inner()
+                                }
+                            },
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        // Descrição — borda inferior
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = description,
+                            onValueChange = { description = it.take(200) },
+                            singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                color = Color.White, fontSize = 14.sp,
+                            ),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (description.isEmpty()) {
+                                        Text("Adicione uma descrição", color = Color(0xFF8A8894),
+                                            fontSize = 14.sp)
+                                    }
+                                    inner()
+                                }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Botão Salvar (cinza, pill)
+                    Box(
+                        Modifier.align(Alignment.Bottom).clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xCC4B5563))
+                            .clickable {
+                                scope.launch {
+                                    if (ensureDraft() != null) {
+                                        persistPrivacy()
+                                        showToast("Configuração salva")
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                    ) {
+                        Text("Salvar", color = Color.Black, fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium)
                     }
                 }
-            },
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth().padding(20.dp).height(52.dp),
-            shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-        ) {
-            Text(if (loading) "Criando..." else "Iniciar Transmissão", fontWeight = FontWeight.Bold)
+
+                // ── CategorySelector: pílulas categoria + região ──
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(PillBg)
+                            .clickable { showCategorySheet = true }
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            CATEGORIES.firstOrNull { it.key == selectedCategory }?.label ?: "Popular",
+                            color = PillText, fontSize = 13.sp,
+                        )
+                    }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(PillBg)
+                            .clickable { showRegionSheet = true }
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RegionFlag(selectedRegion, 16.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                REGIONS.firstOrNull { it.code == selectedRegion }?.name ?: "Global",
+                                color = PillText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(Icons.Default.ExpandMore, null, tint = PillText,
+                                modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
+
+                // ── StreamToolsPanel: card glass-strong ──
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(GlassStrongLocal)
+                        .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                ) {
+                    Text(
+                        "Configurações da Live", color = Color.White,
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    // Manual de Transmissão
+                    ToolRow(icon = "📖", label = "Manual de Transmissão ao Vivo") {
+                        showManual = true
+                    }
+                    // Efeitos de Beleza → abre/fecha o painel XMagic
+                    ToolRow(icon = "✨", label = "Efeitos de Beleza") {
+                        showBeautyPanel = !showBeautyPanel
+                    }
+                    // Resolução da Câmera (expansível)
+                    ToolRow(
+                        icon = "📷", label = "Resolução da Câmera",
+                        trailing = {
+                            Text(currentRes, color = CyanBright, fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold)
+                        },
+                    ) {
+                        resOpen = !resOpen
+                    }
+                    if (resOpen) {
+                        RESOLUTIONS.forEach { res ->
+                            val sel = currentRes == res
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (sel) ResSelectedBg else Color.Transparent)
+                                    .border(
+                                        if (sel) 1.dp else 0.dp,
+                                        if (sel) ResSelectedBorder else Color.Transparent,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .clickable {
+                                        currentRes = res
+                                        resOpen = false
+                                        scope.launch {
+                                            try {
+                                                user?.id?.let {
+                                                    ApiClient.api.setVideoQualityResolution(
+                                                        it, mapOf("resolution" to res)
+                                                    )
+                                                }
+                                                showToast("Resolução da câmera alterada para $res")
+                                            } catch (_: Exception) {}
+                                        }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    res.uppercase(),
+                                    color = if (sel) Color.White else Color(0xFFD1D5DB),
+                                    fontSize = 13.sp,
+                                    fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                    // Batalha PK (toggle visual — igual web)
+                    ToolToggleRow(
+                        badge = "PK", label = "Batalha PK",
+                        checked = pkEnabled,
+                        onCheckedChange = { pkEnabled = it },
+                        checkedColor = ToolsPurple,
+                    )
+                    // Sala Privada
+                    ToolToggleRow(
+                        icon = "🔒", label = "Sala Privada",
+                        checked = isPrivate,
+                        onCheckedChange = { v ->
+                            isPrivate = v
+                            if (!v) entryFee = 0
+                            scope.launch { persistPrivacy() }
+                        },
+                        checkedColor = ToolsPurple,
+                    )
+                    // Taxa de entrada (só quando privada)
+                    if (isPrivate) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("💎", fontSize = 18.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Taxa de Entrada", color = PillText,
+                                    fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("Cobrar diamantes para entrar", color = Color(0xFF6B7280),
+                                    fontSize = 11.sp)
+                            }
+                            OutlinedTextField(
+                                value = if (entryFee > 0) entryFee.toString() else "",
+                                onValueChange = { entryFee = it.filter(Char::isDigit).toIntOrNull() ?: 0 },
+                                placeholder = { Text("0", color = Color(0xFF6B7280), fontSize = 14.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.width(72.dp),
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    color = PillText, fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = ToolsPurple,
+                                    unfocusedBorderColor = Color(0x15FFFFFF),
+                                    focusedContainerColor = Color(0xFF2A2A2E),
+                                    unfocusedContainerColor = Color(0xFF2A2A2E),
+                                    cursorColor = ToolsPurple,
+                                ),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("💎", fontSize = 12.sp)
+                            Spacer(Modifier.width(6.dp))
+                            // Botão salvar 💾
+                            Box(
+                                Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(if (savingFee) ToolsPurple.copy(alpha = 0.3f) else ToolsPurple.copy(alpha = 0.2f))
+                                    .clickable(enabled = !savingFee) {
+                                        savingFee = true
+                                        scope.launch {
+                                            val ok = persistPrivacy()
+                                            showToast(
+                                                if (ok) {
+                                                    if (entryFee > 0)
+                                                        "💾 Taxa salva: ${entryFee}💎 para entrar na sala privada!"
+                                                    else "💾 Taxa removida — entrada gratuita."
+                                                } else "Erro ao salvar a taxa. Tente novamente."
+                                            )
+                                            savingFee = false
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(if (savingFee) "⏳" else "💾", fontSize = 14.sp)
+                            }
+                        }
+                    }
+                    // Sala de Voz
+                    ToolToggleRow(
+                        icon = "🎙️", label = "Sala de Voz",
+                        checked = isVoiceRoom,
+                        onCheckedChange = {
+                            isVoiceRoom = it
+                            if (it) draftPrefetchDone = true // web: voz não pré-cria draft
+                        },
+                        checkedColor = CyanBright,
+                        subtitle = "Converse por voz com avatar",
+                    )
+                }
+
+                error?.let { Text(it, color = Color(0xFFEF4444), fontSize = 12.sp) }
+                toast?.let {
+                    Text(it, color = CyanBright, fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp)).background(Color(0x261A1D1F))
+                            .padding(10.dp))
+                }
+            }
+
+            // ===== Rodapé: botão Iniciar (oculto com painel de beleza aberto) =====
+            if (!showBeautyPanel) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            val uid = user?.id
+                            if (uid.isNullOrEmpty()) {
+                                error = "Faça login para transmitir"; return@Button
+                            }
+                            loading = true
+                            error = null
+                            scope.launch {
+                                try {
+                                    if (isVoiceRoom) {
+                                        // POST /api/voice-rooms — cria a sala e abre
+                                        val res = ApiClient.api.createVoiceRoom(mapOf(
+                                            "hostId" to uid,
+                                            "name" to title.ifBlank { "Sala de ${user?.name ?: "host"}" },
+                                            "category" to "voice_chat",
+                                            "minLevelToSpeak" to 1,
+                                            "isPrivate" to isPrivate,
+                                            "entryFee" to entryFee,
+                                        ))
+                                        val room = res["room"] as? Map<*, *>
+                                        val roomId = (room?.get("roomId") ?: room?.get("id")
+                                            ?: res["roomId"])?.toString()
+                                        if (res["success"] == true && roomId != null) {
+                                            onOpenVoiceRoom(roomId)
+                                        } else {
+                                            error = "Falha ao criar sala de voz."
+                                        }
+                                    } else {
+                                        // Fluxo normal: draft → publish → abre a sala
+                                        val sid = ensureDraft()
+                                        if (sid == null) {
+                                            error = "Falha ao preparar transmissão. Tente novamente."
+                                        } else {
+                                            ApiClient.api.publishStream(sid)
+                                            onOpenStream(sid)
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    error = "Erro ao iniciar: ${e.message}"
+                                } finally {
+                                    loading = false
+                                }
+                            }
+                        },
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isVoiceRoom) Color(0xFF0891B2) else Color(0xFF22C55E),
+                        ),
+                    ) {
+                        Text(
+                            when {
+                                loading -> "Criando..."
+                                isVoiceRoom -> "Entrar na Sala"
+                                else -> "Iniciar Transmissão"
+                            },
+                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                        )
+                    }
+                }
+            }
+        }
+
+        // ===== Modais =====
+        if (showCategorySheet) {
+            CategorySheet(
+                selected = selectedCategory,
+                onSelect = {
+                    selectedCategory = it
+                    showCategorySheet = false
+                },
+                onClose = { showCategorySheet = false },
+            )
+        }
+        if (showRegionSheet) {
+            RegionSheet(
+                selected = selectedRegion,
+                onSelect = { code ->
+                    selectedRegion = code
+                    showRegionSheet = false
+                    // Persistir região no perfil (web: PATCH /api/users/{id} {country})
+                    user?.id?.let { uid ->
+                        scope.launch {
+                            try {
+                                ApiClient.api.updateUser(uid, mapOf("country" to code.lowercase()))
+                            } catch (_: Exception) {}
+                        }
+                    }
+                },
+                onClose = { showRegionSheet = false },
+            )
+        }
+        if (showManual) {
+            ManualDialog(onClose = { showManual = false })
         }
     }
+}
+
+// ── Componentes auxiliares ──────────────────────────────────────────
+
+@Composable
+private fun GlassIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(32.dp).clip(CircleShape)
+            .background(Color(0x661A1D1F))
+            .border(1.dp, Color(0x14FFFFFF), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Linha do StreamToolsPanel: [top border] icon + label + trailing/chevron */
+@Composable
+private fun ToolRow(
+    icon: String? = null,
+    badge: String? = null,
+    label: String,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .border(width = 1.dp, color = RowDivider)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (badge != null) {
+            Box(
+                Modifier.background(
+                    Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))),
+                    RoundedCornerShape(4.dp),
+                ).padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
+                Text(badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (icon != null) {
+            Text(icon, fontSize = 18.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(label, color = PillText, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f))
+        if (trailing != null) trailing()
+        else Icon(Icons.Default.ExpandMore, null, tint = Color(0xFF6B7280),
+            modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Linha com toggle (Switch) — PK / Sala Privada / Sala de Voz */
+@Composable
+private fun ToolToggleRow(
+    icon: String? = null,
+    badge: String? = null,
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    checkedColor: Color,
+    subtitle: String? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .border(width = 1.dp, color = RowDivider)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (badge != null) {
+            Box(
+                Modifier.background(
+                    Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))),
+                    RoundedCornerShape(4.dp),
+                ).padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
+                Text(badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (icon != null) {
+            Text(icon, fontSize = 18.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = PillText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            if (subtitle != null) {
+                Text(subtitle, color = Color(0xFF6B7280), fontSize = 11.sp)
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = checkedColor,
+                uncheckedTrackColor = Color(0xFF2A2A2E),
+                checkedThumbColor = Color.White,
+                uncheckedThumbColor = Color(0xFF9CA3AF),
+            ),
+        )
+    }
+}
+
+/** Bandeira do país (flagcdn PNG — Coil não decodifica SVG sem coil-svg) ou globo para "global". */
+@Composable
+private fun RegionFlag(code: String, size: androidx.compose.ui.unit.Dp) {
+    if (code == "global") {
+        Text("🌍", fontSize = (size.value * 0.8f).sp)
+    } else {
+        AsyncImage(
+            model = "https://flagcdn.com/w80/${code.lowercase()}.png",
+            contentDescription = code,
+            modifier = Modifier.size(size).clip(RoundedCornerShape(3.dp)),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+/** CategoryModal web — bottom sheet glass-strong, item selecionado roxo.
+ *  Usa Dialog (janela própria) para garantir que fique acima de todos os elementos. */
+@Composable
+private fun CategorySheet(
+    selected: String,
+    onSelect: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).clickable(onClick = onClose),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(GlassStrongLocal)
+                .clickable(enabled = false) {}
+                .padding(16.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Selecionar Categoria", color = Color.White,
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF9CA3AF))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CATEGORIES.forEach { cat ->
+                    val sel = selected == cat.key
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (sel) Color(0xFF9333EA) else Color.Transparent)
+                            .clickable { onSelect(cat.key) }
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            cat.label,
+                            color = if (sel) Color.White else Color(0xFFD1D5DB),
+                            fontSize = 15.sp,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+    }
+}
+
+/** RegionModal web — bottom sheet com grid 4 colunas de bandeiras.
+ *  Usa Dialog (janela própria) para garantir que fique acima de todos os elementos. */
+@Composable
+private fun RegionSheet(
+    selected: String,
+    onSelect: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).clickable(onClick = onClose),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(max = 480.dp)
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(GlassStrongLocal)
+                .clickable(enabled = false) {}
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Selecione uma região", color = Color(0xFFE5E7EB),
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF9CA3AF))
+                }
+            }
+            // Grid 4 colunas
+            REGIONS.chunked(4).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    row.forEach { region ->
+                        val sel = selected == region.code
+                        Column(
+                            Modifier.width(72.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSelect(region.code) }
+                                .padding(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF2C2C2E))
+                                    .then(
+                                        if (sel) Modifier.border(
+                                            2.dp, Color(0xFF00B4FF), RoundedCornerShape(12.dp),
+                                        ) else Modifier
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (region.code == "global") {
+                                    Text("🌍", fontSize = 24.sp)
+                                } else {
+                                    AsyncImage(
+                                        model = "https://flagcdn.com/w80/${region.code.lowercase()}.png",
+                                        contentDescription = region.name,
+                                        modifier = Modifier.size(width = 32.dp, height = 22.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                region.name,
+                                color = if (sel) Color(0xFF00B4FF) else Color(0xFF9CA3AF),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.width(72.dp)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+    }
+}
+
+/** LiveStreamManualModal web — conteúdo do manual em dialog rolável. */
+@Composable
+private fun ManualDialog(onClose: () -> Unit) {
+    val sections = listOf(
+        "1. Preparando sua Transmissão" to listOf(
+            "Capa e Título: escolha uma imagem de capa clara e um título que chame a atenção.",
+            "Categoria: selecione a categoria correta para seu público encontrar sua live.",
+            "Qualidade: boa iluminação e áudio claro mantêm os espectadores engajados.",
+        ),
+        "2. Durante a Transmissão" to listOf(
+            "Interaja com o Chat: converse com seus espectadores e agradeça pelos presentes.",
+            "Ferramentas de Co-host e PK: convide amigos ou inicie uma Batalha PK.",
+            "Efeitos de Beleza: use os filtros e efeitos para melhorar sua imagem.",
+        ),
+        "3. Tipo de Transmissão" to listOf(
+            "WebRTC (Padrão): a forma mais simples de transmitir, direto do app.",
+            "RTMP/SRT: para streamers avançados que usam softwares como OBS Studio.",
+        ),
+        "4. Dicas Importantes" to listOf(
+            "Seja Consistente: transmita em horários regulares.",
+            "Divulgue: avise seus seguidores que você vai entrar ao vivo.",
+            "Regras da Comunidade: respeite as diretrizes para manter sua conta ativa.",
+        ),
+    )
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Color(0xFF1F2624),
+        title = { Text("Manual de Transmissão ao Vivo", color = Color.White) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                sections.forEach { (title, items) ->
+                    Text(title, color = Color(0xFFFBBF24), fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    items.forEach { item ->
+                        Text("• $item", color = Color(0xFFD1D5DB), fontSize = 13.sp)
+                        Spacer(Modifier.height(2.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text("Fechar", color = AccentCyan) }
+        },
+    )
 }

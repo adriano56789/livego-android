@@ -92,16 +92,23 @@ interface LiveGoApi {
     suspend fun getLiveHistory(@Query("userId") userId: String): Map<String, Any?>
 
     // ── Mensagens / chats ──────────────────────────────────────────
-    @GET("api/messages/chats")
-    suspend fun getConversations(): ConversationsResponse
+    // Conversas: mesma rota do web — GET /api/users/{userId}/messages
+    // (array puro de {id, friend, lastMessage, timestamp, unreadCount})
+    // implementada em getUserMessages abaixo.
 
-    @GET("api/messages/{userId}")
-    suspend fun getDirectMessages(@Path("userId") userId: String): MessagesResponse
+    // Histórico de mensagens do chat 1:1:
+    // GET /api/messages/chats/{partnerId}/messages?currentUserId={me}
+    @GET("api/messages/chats/{userId}/messages")
+    suspend fun getDirectMessages(
+        @Path("userId") userId: String,
+        @Query("currentUserId") currentUserId: String,
+    ): MessagesResponse
 
-    @POST("api/messages/{userId}")
-    suspend fun sendDirectMessage(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    // Envio de mensagem privada — POST /api/chats/send {from,to,text}
+    // (sendChatMessage já existe abaixo)
 
-    @POST("api/messages/read")
+    // Marcar como lidas — PUT /api/messages/read {messageIds, userId}
+    @PUT("api/messages/read")
     suspend fun markMessagesRead(@Body body: Map<String, Any?>): Map<String, Any?>
 
     @DELETE("api/messages/chats/{conversationId}")
@@ -114,26 +121,37 @@ interface LiveGoApi {
     @GET("api/search/users")
     suspend fun searchUsersByName(@Query("q") q: String): UsersResponse
 
-    @GET("api/users/{id}/followers")
-    suspend fun getFollowers(@Path("id") id: String): UsersResponse
+    // Fans/seguindo/amigos — MESMAS rotas do web (api.getFansUsers etc.):
+    // GET /api/users/{id}/fans|following|friends → array puro de usuários
+    @GET("api/users/{id}/fans")
+    suspend fun getFollowers(@Path("id") id: String): List<User>
 
     @GET("api/users/{id}/following")
-    suspend fun getFollowing(@Path("id") id: String): UsersResponse
+    suspend fun getFollowing(@Path("id") id: String): List<User>
+
+    @GET("api/users/{id}/friends")
+    suspend fun getFriends(@Path("id") id: String): List<User>
 
     @GET("api/users/{id}/visitors")
-    suspend fun getVisitors(@Path("id") id: String): UsersResponse
+    suspend fun getVisitors(@Path("id") id: String): List<User>
 
-    @POST("api/users/{id}/follow")
-    suspend fun toggleFollow(@Path("id") id: String): Map<String, Any?>
+    // Follow — MESMA rota do web (api.followUser):
+    // POST /api/users/{followedId}/toggle-follow
+    @POST("api/users/{id}/toggle-follow")
+    suspend fun toggleFollow(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
 
+    // Blocklist — MESMA rota do web (api.getBlockedUsers):
+    // GET /api/users/me/blocklist → array puro de usuários
     @GET("api/users/me/blocklist")
-    suspend fun getBlockList(): UsersResponse
+    suspend fun getBlockList(): List<User>
 
     @POST("api/users/me/blocklist")
     suspend fun blockUser(@Body body: Map<String, Any?>): Map<String, Any?>
 
-    @DELETE("api/users/me/blocklist/{userId}")
-    suspend fun unblockUser(@Path("userId") userId: String): Map<String, Any?>
+    // Desbloquear — MESMA rota do web (api.unblockUser):
+    // DELETE /api/users/{userId}/unblock
+    @DELETE("api/users/{id}/unblock")
+    suspend fun unblockUser(@Path("id") id: String): Map<String, Any?>
 
     @GET("api/invitations/received")
     suspend fun getFriendRequests(): FriendsResponse
@@ -154,32 +172,51 @@ interface LiveGoApi {
     @GET("api/level/leaderboard")
     suspend fun getLevelLeaderboard(): Map<String, Any?>
 
-    // ── Loja / shop ────────────────────────────────────────────────
+    // ── Loja / shop — MESMAS rotas do web (shopAPI.*):
+    // GET /api/shop/{cat} → array puro de itens
     @GET("api/shop/mochilas")
-    suspend fun getBackpacks(): ShopResponse
+    suspend fun getBackpacks(): List<ShopItem>
 
     @GET("api/shop/quadros")
-    suspend fun getFrames(): ShopResponse
+    suspend fun getFrames(): List<ShopItem>
 
     @GET("api/shop/carros")
-    suspend fun getCars(): ShopResponse
+    suspend fun getCars(): List<ShopItem>
 
     @GET("api/shop/bolhas")
-    suspend fun getBubbles(): ShopResponse
+    suspend fun getBubbles(): List<ShopItem>
 
     @GET("api/shop/aneis")
-    suspend fun getRings(): ShopResponse
+    suspend fun getRings(): List<ShopItem>
 
     @GET("api/shop/avatars")
-    suspend fun getAvatars(): ShopResponse
+    suspend fun getAvatars(): List<ShopItem>
 
+    // Compra/equip — body {userId} obrigatório (igual web)
     @POST("api/shop/{category}/{itemId}/purchase")
-    suspend fun purchaseShopItem(@Path("category") category: String, @Path("itemId") itemId: String): Map<String, Any?>
+    suspend fun purchaseShopItem(
+        @Path("category") category: String,
+        @Path("itemId") itemId: String,
+        @Body body: Map<String, Any?>,
+    ): Map<String, Any?>
 
     @POST("api/shop/{category}/{itemId}/equip")
-    suspend fun equipShopItem(@Path("category") category: String, @Path("itemId") itemId: String): Map<String, Any?>
+    suspend fun equipShopItem(
+        @Path("category") category: String,
+        @Path("itemId") itemId: String,
+        @Body body: Map<String, Any?>,
+    ): Map<String, Any?>
+
+    // Inventário do usuário — GET /api/shop/user/{userId}/inventory
+    @GET("api/shop/user/{userId}/inventory")
+    suspend fun getShopInventory(@Path("userId") userId: String): ShopInventoryResponse
 
     // ── Diamantes / pacotes / checkout ─────────────────────────────
+    // Pacotes de diamantes — MESMA rota do web (api.getDiamondPackages):
+    // GET /api/checkout/pack → array puro [{id,diamonds,price,bonus,isFreeDev,icon}]
+    @GET("api/checkout/pack")
+    suspend fun getDiamondPackages(): List<PurchasePackage>
+
     @GET("api/packages")
     suspend fun getPackages(): PackagesResponse
 
@@ -207,6 +244,14 @@ interface LiveGoApi {
 
     @GET("api/pandablue/connect/status")
     suspend fun pandaConnectStatus(): Map<String, Any?>
+
+    // Cotação de saque — MESMA rota do web (api.getPandaQuote):
+    // GET /api/pandablue/quote?amount={diamantes}&currency={BRL|USD|EUR}
+    @GET("api/pandablue/quote")
+    suspend fun pandaQuote(
+        @Query("amount") amount: Int,
+        @Query("currency") currency: String,
+    ): Map<String, Any?>
 
     @POST("api/pandablue/connect/onboarding")
     suspend fun pandaOnboarding(@Body body: Map<String, Any?>): Map<String, Any?>
@@ -257,14 +302,18 @@ interface LiveGoApi {
     @GET("api/interactions/feed/photos")
     suspend fun getFeedPhotos(@Query("userId") userId: String?): Map<String, Any?>
 
+    // Visitantes — MESMA rota do web (api.getVisitors):
+    // GET /api/interactions/visitors/list/{userId} → array de usuários
     @GET("api/interactions/visitors/list/{userId}")
-    suspend fun getVisitorsList(@Path("userId") userId: String): Map<String, Any?>
+    suspend fun getVisitorsList(@Path("userId") userId: String): List<User>
 
     @POST("api/interactions/visitors/clear/{userId}")
     suspend fun clearVisitors(@Path("userId") userId: String): Map<String, Any?>
 
+    // Galeria de presentes — MESMA rota do web (api.getGifts):
+    // GET /api/gifts → array puro de presentes
     @GET("api/gifts")
-    suspend fun getGifts(): Map<String, Any?>
+    suspend fun getGifts(): List<Map<String, Any?>>
 
     @GET("api/categories")
     suspend fun getCategories(): Map<String, Any?>
@@ -578,7 +627,7 @@ interface LiveGoApi {
     suspend fun reportUser(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
 
     @GET("api/users/{id}/friends")
-    suspend fun getUserFriends(@Path("id") id: String): Map<String, Any?>
+    suspend fun getUserFriends(@Path("id") id: String): List<User>
 
     @GET("api/users/{id}/fans")
     suspend fun getUserFans(@Path("id") id: String): Map<String, Any?>
@@ -652,11 +701,19 @@ interface LiveGoApi {
     @POST("api/users/{id}/set-active-frame")
     suspend fun setActiveFrame(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
 
+    // Lista de conversas — MESMA rota do web (api.getConversations):
+    // GET /api/users/{userId}/messages → array [{id, friend, lastMessage, timestamp, unreadCount}]
     @GET("api/users/{id}/messages")
-    suspend fun getUserMessages(@Path("id") id: String): Map<String, Any?>
+    suspend fun getUserMessages(@Path("id") id: String): List<Conversation>
 
-    @DELETE("api/users/{id}/messages/{messageId}")
-    suspend fun deleteUserMessage(@Path("id") id: String, @Path("messageId") messageId: String): Map<String, Any?>
+    // Apagar histórico do chat — MESMA rota do web (api.deleteChatHistory):
+    // DELETE /api/users/{userId}/messages/{partnerId}?requesterId={userId}
+    @DELETE("api/users/{id}/messages/{partnerId}")
+    suspend fun deleteUserMessage(
+        @Path("id") id: String,
+        @Path("partnerId") partnerId: String,
+        @Query("requesterId") requesterId: String,
+    ): Map<String, Any?>
 
     // ── Perfil extra (campos customizados) ────────────────────────
     @GET("api/perfil/apelido") suspend fun perfilApelido(): Map<String, Any?>
@@ -956,10 +1013,6 @@ interface LiveGoApi {
     @GET("api/protection/kick/check")
     suspend fun checkProtectionKick(@Query("userId") userId: String? = null, @Query("streamId") streamId: String? = null): Map<String, Any?>
 
-    // ── Shop inventory / user items ───────────────────────────────
-    @GET("api/shop/user/{userId}/inventory")
-    suspend fun getShopInventory(@Path("userId") userId: String): Map<String, Any?>
-
     @GET("api/shop/mochilas/user/{userId}") suspend fun shopBackpacksUser(@Path("userId") userId: String): Map<String, Any?>
     @GET("api/shop/quadros/user/{userId}") suspend fun shopFramesUser(@Path("userId") userId: String): Map<String, Any?>
     @GET("api/shop/carros/user/{userId}") suspend fun shopCarsUser(@Path("userId") userId: String): Map<String, Any?>
@@ -1057,6 +1110,11 @@ object AuthStore {
     fun logout() {
         _user.value = null
         TokenStore.clear()
+    }
+
+    fun updateUser(u: User) {
+        _user.value = u
+        TokenStore.cachedUserJson = gson.toJson(u)
     }
 }
 

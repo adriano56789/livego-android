@@ -86,7 +86,7 @@ fun PKBattleScreen(pkId: String, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             // Header
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
+                Modifier.fillMaxWidth().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {

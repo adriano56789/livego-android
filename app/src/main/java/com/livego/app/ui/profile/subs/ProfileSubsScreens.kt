@@ -297,8 +297,7 @@ fun BlockListScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         scope.launch {
             try {
-                val res = ApiClient.api.getBlockList()
-                users = res.users.ifEmpty { res.data ?: res.items ?: emptyList() }
+                users = ApiClient.api.getBlockList()
             } catch (_: Exception) {}
             loading = false
         }

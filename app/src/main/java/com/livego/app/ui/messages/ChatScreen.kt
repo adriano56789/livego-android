@@ -45,13 +45,23 @@ fun ChatScreen(
     fun load(scrollToEnd: Boolean = false) {
         scope.launch {
             try {
-                val res = ApiClient.api.getDirectMessages(partnerId)
+                // Mesma rota do web: GET /api/messages/chats/{partnerId}/messages?currentUserId={me}
+                val res = ApiClient.api.getDirectMessages(partnerId, me?.id ?: "")
                 messages = (res.messages.ifEmpty { res.data ?: emptyList() })
                     .sortedBy { it.timestamp?.toString() ?: "" }
                 if (scrollToEnd) {
                     if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
                 }
-                ApiClient.api.markMessagesRead(mapOf("userId" to partnerId))
+                // PUT /api/messages/read {messageIds, userId} — marca como lidas as
+                // mensagens recebidas do parceiro (o GET já marca no backend também)
+                val unreadIds = messages
+                    .filter { it.from == partnerId && it.status != "read" }
+                    .mapNotNull { it.id.takeIf(String::isNotEmpty) }
+                if (unreadIds.isNotEmpty() && me?.id != null) {
+                    ApiClient.api.markMessagesRead(
+                        mapOf("messageIds" to unreadIds, "userId" to me!!.id)
+                    )
+                }
             } catch (_: Exception) {
             } finally {
                 loading = false
@@ -65,12 +75,15 @@ fun ChatScreen(
         while (true) { delay(4000); load() }
     }
 
-    // Tenta resolver o parceiro via busca
+    // Resolve o parceiro via GET /api/users/{id} (mesma fonte do web)
     LaunchedEffect(partnerId) {
         try {
-            val res = ApiClient.api.searchUsersByName(partnerId)
-            partner = (res.users.ifEmpty { res.data ?: res.items ?: emptyList() })
-                .firstOrNull { it.id == partnerId }
+            val res = ApiClient.api.getUser(partnerId)
+            val json = com.google.gson.Gson().toJson(res)
+            partner = try {
+                com.google.gson.Gson().fromJson(json, User::class.java)
+            } catch (_: Exception) { null }
+            if (partner?.id.isNullOrEmpty()) partner = null
         } catch (_: Exception) {}
     }
 
@@ -80,9 +93,13 @@ fun ChatScreen(
         input = ""
         scope.launch {
             try {
-                ApiClient.api.sendDirectMessage(
-                    partnerId,
-                    mapOf("text" to text, "message" to text, "senderId" to (me?.id ?: "")),
+                // POST /api/chats/send {from,to,text} — mesma rota do web
+                ApiClient.api.sendChatMessage(
+                    mapOf(
+                        "from" to (me?.id ?: ""),
+                        "to" to partnerId,
+                        "text" to text,
+                    ),
                 )
                 load(scrollToEnd = true)
             } catch (_: Exception) {}
@@ -120,13 +137,17 @@ fun ChatScreen(
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
                 items(messages) { m ->
-                    val mine = m.userId == me?.id || m.user == me?.name
+                    // Campos reais da API: from/to/senderName/senderAvatar/text
+                    val mine = m.from == me?.id || m.userId == me?.id
+                    val senderName = m.senderName ?: m.user
+                    val senderAvatar = m.senderAvatar ?: m.avatarUrl ?: m.avatar
+                    val body = m.text ?: m.message ?: ""
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                     ) {
                         if (!mine) {
-                            UserAvatarUrl2(m.avatar ?: m.avatarUrl, m.user, 28.dp)
+                            UserAvatarUrl2(senderAvatar, senderName, 28.dp)
                             Spacer(Modifier.width(6.dp))
                         }
                         Column(
@@ -138,13 +159,13 @@ fun ChatScreen(
                         ) {
                             if (!mine) {
                                 Text(
-                                    m.user ?: "", color = AccentGold,
+                                    senderName ?: "", color = AccentGold,
                                     fontSize = 10.sp, fontWeight = FontWeight.Bold,
                                 )
                                 Spacer(Modifier.height(2.dp))
                             }
                             Text(
-                                m.message ?: m.text ?: "", color = Color.White,
+                                body, color = Color.White,
                                 fontSize = 14.sp,
                             )
                         }
