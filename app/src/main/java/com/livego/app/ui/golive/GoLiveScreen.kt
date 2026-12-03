@@ -184,8 +184,11 @@ fun GoLiveScreen(
             draftStreamId = id
             id
         } catch (e: Exception) {
-            error = "Falha ao preparar transmissão. Tente novamente."
-            null
+            // Fallback local igual ao web (localStream.id = currentUser.id):
+            // o draft não pode travar a live — publish/save usam o mesmo id.
+            android.util.Log.e("GoLive", "createStream falhou — draft local", e)
+            draftStreamId = uid
+            uid
         }
     }
 
@@ -281,27 +284,6 @@ fun GoLiveScreen(
         // Toque em qualquer lugar restaura a UI (web: cameraPreview.showUi no backdrop)
         if (!isUiVisible) {
             Box(Modifier.fillMaxSize().clickable { isUiVisible = true })
-        }
-
-        // ===== Header: 3 botões glass no topo direito (web: switch cam / hide UI / close) =====
-        // Web: com UI oculta, só o botão fechar permanece visível.
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (isUiVisible) {
-                GlassIconButton(onClick = { beautySession?.switchCamera() }) {
-                    Icon(Icons.Default.Cameraswitch, "Alternar Câmera", tint = Color.White,
-                        modifier = Modifier.size(18.dp))
-                }
-                GlassIconButton(onClick = { isUiVisible = false }) {
-                    Icon(Icons.Default.ExpandLess, "Ocultar interface", tint = Color.White,
-                        modifier = Modifier.size(18.dp))
-                }
-            }
-            GlassIconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, "Fechar", tint = Color.White, modifier = Modifier.size(18.dp))
-            }
         }
 
         // ===== Conteúdo (visível quando isUiVisible) =====
@@ -681,6 +663,28 @@ fun GoLiveScreen(
             }
         }
 
+        // ===== Header: 3 botões glass no topo direito (web: switch cam / hide UI / close) =====
+        // Fica DEPOIS do conteúdo na composição = z-20 do web (senão o scroll
+        // da coluna cobre os botões e os cliques não chegam).
+        // Web: com UI oculta, só o botão fechar permanece visível.
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (isUiVisible) {
+                GlassIconButton(onClick = { beautySession?.switchCamera() }) {
+                    Icon(Icons.Default.Cameraswitch, "Alternar Câmera", tint = Color.White,
+                        modifier = Modifier.size(18.dp))
+                }
+                GlassIconButton(onClick = { isUiVisible = false }) {
+                    ExpandCornersIcon(Modifier.size(18.dp))
+                }
+            }
+            GlassIconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, "Fechar", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        }
+
         // ===== Modais =====
         if (showCategorySheet) {
             CategorySheet(
@@ -717,6 +721,49 @@ fun GoLiveScreen(
 }
 
 // ── Componentes auxiliares ──────────────────────────────────────────
+
+/** Ícone "expandir" do web (ExpandIcon.tsx): 4 cantos com traço diagonal. */
+@Composable
+private fun ExpandCornersIcon(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val w = 1.5f * u
+        // Cada canto: linha vertical + horizontal + diagonal (viewBox 24)
+        val v = 4.5f * u   // comprimento do braço
+        val d = 5.25f * u  // ponta do traço diagonal
+        val i = 3.75f * u  // inset do canto
+        val c = size.width / 2f
+        val y = size.height / 2f
+        // TL
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, i),
+            androidx.compose.ui.geometry.Offset(i, i + v), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, i),
+            androidx.compose.ui.geometry.Offset(i + v, i), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, i),
+            androidx.compose.ui.geometry.Offset(i + d, i + d), w)
+        // TR
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, i),
+            androidx.compose.ui.geometry.Offset(2 * c - i, i + v), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, i),
+            androidx.compose.ui.geometry.Offset(2 * c - i - v, i), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, i),
+            androidx.compose.ui.geometry.Offset(2 * c - i - d, i + d), w)
+        // BL
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(i, 2 * y - i - v), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(i + v, 2 * y - i), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(i + d, 2 * y - i - d), w)
+        // BR
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(2 * c - i, 2 * y - i - v), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(2 * c - i - v, 2 * y - i), w)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(2 * c - i, 2 * y - i),
+            androidx.compose.ui.geometry.Offset(2 * c - i - d, 2 * y - i - d), w)
+    }
+}
 
 @Composable
 private fun GlassIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {

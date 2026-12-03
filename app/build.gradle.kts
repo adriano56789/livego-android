@@ -102,7 +102,7 @@ dependencies {
     implementation("androidx.media3:media3-datasource-okhttp:1.4.1")
 
     // WebRTC (playback WHEP / publish WHIP do SRS)
-    implementation("org.webrtc:google-webrtc:1.0.32006")
+    implementation("io.github.webrtc-sdk:android:150.7871.01")
 
     // Tencent Effect (XMagic / painel de beleza)
     implementation("com.tencent.mediacloud:TencentEffect_S1-07:latest.release")

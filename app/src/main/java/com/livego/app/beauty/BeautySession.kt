@@ -1,9 +1,17 @@
 package com.livego.app.beauty
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.AttributeSet
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
 import com.tencent.demo.opengl.view.CameraSize
 import com.tencent.demo.opengl.view.CustomTextureProcessor
 import com.tencent.demo.opengl.view.GLCameraXView
@@ -19,8 +27,13 @@ import com.tencent.xmagic.XmagicConstant
  * Sessão de beleza: câmera GL + XMagic (TEBeautyKit) + painel de efeitos.
  * Equivalente ao TECameraBaseActivity do TEBeautyDemo, adaptado para Compose
  * (o preview é embutido via AndroidView e o painel fica na base da tela).
+ *
+ * Sem licença XMagic válida, cai no modo "raw": PreviewView do CameraX mostra
+ * a câmera direto (mesmo comportamento do web, que nunca trava sem licença).
  */
 class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProcessor {
+
+    private val viewCtx: Context = context
 
     val root: LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -31,8 +44,21 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
     }
 
     private val cameraView = GLCameraXView(context)
+    private val previewView = PreviewView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        )
+        scaleType = PreviewView.ScaleType.FILL_CENTER
+        visibility = View.GONE
+    }
     private var panelView: TEPanelView? = null
     private var beautyKit: TEBeautyKit? = null
+
+    // Modo raw (sem licença): PreviewView + CameraX no lugar do pipeline GL.
+    @Volatile private var rawMode = false
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var rawBound = false
+    private var lensFacing = CameraSelector.LENS_FACING_FRONT
 
     @Volatile var ready = false
         private set
@@ -58,9 +84,16 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
                     postMain { onReady?.invoke() }
                 }
             } else {
-                error = "Licença XMagic inválida ($result): $reason"
+                // Sem licença válida: câmera crua via CameraX PreviewView —
+                // a prévia nunca pode ficar preta/verde (igual ao web).
+                error = "Efeitos de beleza indisponíveis — câmera sem efeitos"
                 val msg = error
-                postMain { onLicenseError?.invoke(msg ?: "Licença XMagic inválida") }
+                postMain {
+                    onLicenseError?.invoke(msg ?: "Licença XMagic indisponível")
+                    enterRawMode()
+                    ready = true
+                    onReady?.invoke()
+                }
             }
         }
     }
@@ -75,6 +108,7 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
             postMain { onCameraError?.invoke() }
         }
         root.addView(cameraView)
+        root.addView(previewView)
 
         TEBeautyKit.setTELicense(
             context.applicationContext,
@@ -82,6 +116,51 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
             LicenseConstant.XMAGIC_LICENSE_KEY,
             licenseListener
         )
+    }
+
+    private fun enterRawMode() {
+        if (rawMode) return
+        rawMode = true
+        cameraView.visibility = View.GONE
+        previewView.visibility = View.VISIBLE
+    }
+
+    private fun findLifecycleOwner(ctx: Context): LifecycleOwner? {
+        var c: Context? = ctx
+        while (c is ContextWrapper) {
+            if (c is LifecycleOwner) return c
+            c = c.baseContext
+        }
+        return null
+    }
+
+    /** Liga o preview cru do CameraX (câmera frontal, fallback traseira). */
+    private fun bindRawPreview() {
+        if (rawBound) return
+        val owner = findLifecycleOwner(viewCtx) ?: return
+        val future = ProcessCameraProvider.getInstance(viewCtx)
+        future.addListener({
+            try {
+                val provider = future.get()
+                cameraProvider = provider
+                val selector = CameraSelector.Builder()
+                    .requireLensFacing(lensFacing).build()
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
+                provider.unbindAll()
+                provider.bindToLifecycle(owner, selector, preview)
+                rawBound = true
+            } catch (e: Exception) {
+                if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
+                    lensFacing = CameraSelector.LENS_FACING_BACK
+                    bindRawPreview()
+                } else {
+                    android.util.Log.e("BeautySession", "bindRawPreview falhou", e)
+                    postMain { onCameraError?.invoke() }
+                }
+            }
+        }, ContextCompat.getMainExecutor(viewCtx))
     }
 
     private fun initPanel(context: Context, kit: TEBeautyKit) {
@@ -101,16 +180,24 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
     }
 
     fun start() {
-        cameraView.startPreview()
+        if (rawMode) bindRawPreview() else cameraView.startPreview()
         beautyKit?.onResume()
     }
 
     fun stop() {
-        cameraView.stopPreview()
+        if (rawMode) {
+            cameraProvider?.unbindAll()
+            rawBound = false
+        } else {
+            cameraView.stopPreview()
+        }
         beautyKit?.onPause()
     }
 
     fun release() {
+        cameraProvider?.unbindAll()
+        cameraProvider = null
+        rawBound = false
         cameraView.release()
         beautyKit?.onDestroy()
         beautyKit = null
@@ -118,7 +205,17 @@ class BeautySession(context: Context) : TEPanelViewCallback, CustomTextureProces
         ready = false
     }
 
-    fun switchCamera() = cameraView.switchCamera()
+    fun switchCamera() {
+        if (rawMode) {
+            lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT)
+                CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT
+            cameraProvider?.unbindAll()
+            rawBound = false
+            bindRawPreview()
+        } else {
+            cameraView.switchCamera()
+        }
+    }
 
     /** Mostra/oculta o painel de efeitos (TEPanelView) sem destruir a sessão.
      *  Equivalente ao botão "Efeitos de Beleza" do StreamToolsPanel web. */

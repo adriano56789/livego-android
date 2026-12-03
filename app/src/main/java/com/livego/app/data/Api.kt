@@ -43,17 +43,17 @@ interface LiveGoApi {
     ): Map<String, Any?>
 
     @POST("api/streams")
-    suspend fun createStream(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun createStream(@Body body: Any): Map<String, Any?>
 
     @POST("api/streams/{id}/publish")
     suspend fun publishStream(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/live-message")
-    suspend fun sendLiveMessage(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun sendLiveMessage(@Body body: Any): Map<String, Any?>
 
     // ── Auth / conta ────────────────────────────────────────────────
     @POST("api/auth/register")
-    suspend fun register(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun register(@Body body: Any): Map<String, Any?>
 
     @POST("api/auth/logout")
     suspend fun logout(): Map<String, Any?>
@@ -62,10 +62,10 @@ interface LiveGoApi {
     suspend fun getMe(): Map<String, Any?>
 
     @PUT("api/users/me")
-    suspend fun updateMe(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateMe(@Body body: Any): Map<String, Any?>
 
     @POST("api/upload/avatar")
-    suspend fun uploadAvatar(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun uploadAvatar(@Body body: Any): Map<String, Any?>
 
     @GET("api/age-verification/status")
     suspend fun ageVerificationStatus(): Map<String, Any?>
@@ -78,16 +78,16 @@ interface LiveGoApi {
     suspend fun getOnlineUsers(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/live/pay-fee")
-    suspend fun payEntryFee(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun payEntryFee(@Body body: Any): Map<String, Any?>
 
     @POST("api/live/set-private-fee")
-    suspend fun setPrivateFee(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setPrivateFee(@Body body: Any): Map<String, Any?>
 
     @POST("api/live/grant-access")
-    suspend fun grantAccess(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun grantAccess(@Body body: Any): Map<String, Any?>
 
     @POST("api/live/end")
-    suspend fun endLive(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun endLive(@Body body: Any): Map<String, Any?>
 
     @GET("api/history/streams")
     suspend fun getLiveHistory(@Query("userId") userId: String): Map<String, Any?>
@@ -110,7 +110,7 @@ interface LiveGoApi {
 
     // Marcar como lidas — PUT /api/messages/read {messageIds, userId}
     @PUT("api/messages/read")
-    suspend fun markMessagesRead(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun markMessagesRead(@Body body: Any): Map<String, Any?>
 
     @DELETE("api/messages/chats/{conversationId}")
     suspend fun deleteConversation(@Path("conversationId") conversationId: String): Map<String, Any?>
@@ -139,7 +139,7 @@ interface LiveGoApi {
     // Follow — MESMA rota do web (api.followUser):
     // POST /api/users/{followedId}/toggle-follow
     @POST("api/users/{id}/toggle-follow")
-    suspend fun toggleFollow(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleFollow(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     // Blocklist — MESMA rota do web (api.getBlockedUsers):
     // GET /api/users/me/blocklist → array puro de usuários
@@ -147,7 +147,7 @@ interface LiveGoApi {
     suspend fun getBlockList(): List<User>
 
     @POST("api/users/me/blocklist")
-    suspend fun blockUser(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun blockUser(@Body body: Any): Map<String, Any?>
 
     // Desbloquear — MESMA rota do web (api.unblockUser):
     // DELETE /api/users/{userId}/unblock
@@ -158,10 +158,10 @@ interface LiveGoApi {
     suspend fun getFriendRequests(): FriendsResponse
 
     @POST("api/invitations/send")
-    suspend fun sendFriendRequest(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun sendFriendRequest(@Body body: Any): Map<String, Any?>
 
     @POST("api/invitations/{id}/respond")
-    suspend fun respondFriendRequest(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun respondFriendRequest(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     // ── Ranking / top fans ─────────────────────────────────────────
     @GET("api/ranking/{userId}")
@@ -198,14 +198,14 @@ interface LiveGoApi {
     suspend fun purchaseShopItem(
         @Path("category") category: String,
         @Path("itemId") itemId: String,
-        @Body body: Map<String, Any?>,
+        @Body body: Any,
     ): Map<String, Any?>
 
     @POST("api/shop/{category}/{itemId}/equip")
     suspend fun equipShopItem(
         @Path("category") category: String,
         @Path("itemId") itemId: String,
-        @Body body: Map<String, Any?>,
+        @Body body: Any,
     ): Map<String, Any?>
 
     // Inventário do usuário — GET /api/shop/user/{userId}/inventory
@@ -222,13 +222,13 @@ interface LiveGoApi {
     suspend fun getPackages(): PackagesResponse
 
     @POST("api/checkout/pack")
-    suspend fun checkoutPack(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun checkoutPack(@Body body: Any): Map<String, Any?>
 
     @POST("api/checkout/pix")
-    suspend fun checkoutPix(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun checkoutPix(@Body body: Any): Map<String, Any?>
 
     @POST("api/checkout/credit-card")
-    suspend fun checkoutCard(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun checkoutCard(@Body body: Any): Map<String, Any?>
 
     @GET("api/wallet/purchases/history/{userId}")
     suspend fun getPurchaseHistory(@Path("userId") userId: String): Map<String, Any?>
@@ -241,7 +241,7 @@ interface LiveGoApi {
 
     // ── Saques (PandaBlue) ─────────────────────────────────────────
     @POST("api/pandablue/withdraw")
-    suspend fun requestWithdrawal(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun requestWithdrawal(@Body body: Any): Map<String, Any?>
 
     @GET("api/pandablue/connect/status")
     suspend fun pandaConnectStatus(): Map<String, Any?>
@@ -255,13 +255,13 @@ interface LiveGoApi {
     ): Map<String, Any?>
 
     @POST("api/pandablue/connect/onboarding")
-    suspend fun pandaOnboarding(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pandaOnboarding(@Body body: Any): Map<String, Any?>
 
     @POST("api/withdrawals/pix")
-    suspend fun withdrawPix(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun withdrawPix(@Body body: Any): Map<String, Any?>
 
     @POST("api/withdrawals/bank")
-    suspend fun withdrawBank(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun withdrawBank(@Body body: Any): Map<String, Any?>
 
     @GET("api/withdrawals/history/{userId}")
     suspend fun getWithdrawalHistory(@Path("userId") userId: String): Map<String, Any?>
@@ -281,13 +281,13 @@ interface LiveGoApi {
     suspend fun getActivePk(@Path("streamId") streamId: String): Map<String, Any?>
 
     @POST("api/pk/start")
-    suspend fun startPk(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun startPk(@Body body: Any): Map<String, Any?>
 
     @POST("api/pk/end")
-    suspend fun endPk(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun endPk(@Body body: Any): Map<String, Any?>
 
     @POST("api/pk/score")
-    suspend fun updatePkScore(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updatePkScore(@Body body: Any): Map<String, Any?>
 
     // ── Salas de voz ───────────────────────────────────────────────
     @GET("api/voice-rooms")
@@ -336,22 +336,22 @@ interface LiveGoApi {
     suspend fun rouletteGetItems(@Query("ownerId") ownerId: String): List<Map<String, Any?>>
 
     @POST("api/roulette/items")
-    suspend fun rouletteCreateItem(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rouletteCreateItem(@Body body: Any): Map<String, Any?>
 
     @PUT("api/roulette/items/{id}")
-    suspend fun rouletteUpdateItem(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rouletteUpdateItem(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @DELETE("api/roulette/items/{id}")
     suspend fun rouletteDeleteItem(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/roulette/spin")
-    suspend fun rouletteSpin(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rouletteSpin(@Body body: Any): Map<String, Any?>
 
     @GET("api/roulette/cost/{ownerId}")
     suspend fun rouletteGetCost(@Path("ownerId") ownerId: String): Map<String, Any?>
 
     @PUT("api/roulette/cost")
-    suspend fun rouletteSetCost(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rouletteSetCost(@Body body: Any): Map<String, Any?>
 
     @GET("api/roulette/spins/user/{userId}")
     suspend fun rouletteUserSpins(@Path("userId") userId: String, @Query("limit") limit: Int? = null): List<Map<String, Any?>>
@@ -361,22 +361,22 @@ interface LiveGoApi {
 
     // ── Co-host ───────────────────────────────────────────────────
     @POST("api/cohost/create")
-    suspend fun cohostCreate(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostCreate(@Body body: Any): Map<String, Any?>
 
     @PUT("api/cohost/request")
-    suspend fun cohostRequest(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostRequest(@Body body: Any): Map<String, Any?>
 
     @PUT("api/cohost/accept")
-    suspend fun cohostAccept(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostAccept(@Body body: Any): Map<String, Any?>
 
     @PUT("api/cohost/reject")
-    suspend fun cohostReject(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostReject(@Body body: Any): Map<String, Any?>
 
     @PUT("api/cohost/exit")
-    suspend fun cohostExit(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostExit(@Body body: Any): Map<String, Any?>
 
     @PUT("api/cohost/mute")
-    suspend fun cohostMute(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun cohostMute(@Body body: Any): Map<String, Any?>
 
     @DELETE("api/cohost/{id}")
     suspend fun cohostRemove(@Path("id") id: String): Map<String, Any?>
@@ -389,69 +389,69 @@ interface LiveGoApi {
     suspend fun getPkBattle(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/pk/heart")
-    suspend fun pkHeart(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pkHeart(@Body body: Any): Map<String, Any?>
 
     @POST("api/pk/finish")
-    suspend fun pkFinish(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pkFinish(@Body body: Any): Map<String, Any?>
 
     @GET("api/pk/invites/pending/{streamId}")
     suspend fun pkPendingInvites(@Path("streamId") streamId: String): Map<String, Any?>
 
     @POST("api/pk/invites/{id}/respond")
-    suspend fun pkRespondInvite(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pkRespondInvite(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/pk/{id}/contributions")
     suspend fun pkContributions(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/pk/config")
-    suspend fun pkUpdateConfig(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pkUpdateConfig(@Body body: Any): Map<String, Any?>
 
     // ── Call invitation (chamada 1:1 / multi) ─────────────────────
     @POST("api/call-invitation/invite")
-    suspend fun callInvite(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callInvite(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/request")
-    suspend fun callRequest(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callRequest(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/respond")
-    suspend fun callRespond(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callRespond(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/host-respond")
-    suspend fun callHostRespond(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callHostRespond(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/connected")
-    suspend fun callConnected(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callConnected(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/connecting")
-    suspend fun callConnecting(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callConnecting(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/end")
-    suspend fun callEnd(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callEnd(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/leave")
-    suspend fun callLeave(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callLeave(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/reconnect")
-    suspend fun callReconnect(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callReconnect(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/remove")
-    suspend fun callRemove(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callRemove(@Body body: Any): Map<String, Any?>
 
     @POST("api/call-invitation/sfu/join")
-    suspend fun callSfuJoin(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun callSfuJoin(@Body body: Any): Map<String, Any?>
 
     @GET("api/call-invitation/state/{id}")
     suspend fun callState(@Path("id") id: String): Map<String, Any?>
 
     // ── Live extra ────────────────────────────────────────────────
     @POST("api/live/invite")
-    suspend fun liveInvite(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun liveInvite(@Body body: Any): Map<String, Any?>
 
     @POST("api/live/invite/respond")
-    suspend fun liveInviteRespond(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun liveInviteRespond(@Body body: Any): Map<String, Any?>
 
     @POST("api/live/add-guest")
-    suspend fun liveAddGuest(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun liveAddGuest(@Body body: Any): Map<String, Any?>
 
     @GET("api/live/online-users")
     suspend fun liveOnlineUsers(
@@ -469,26 +469,26 @@ interface LiveGoApi {
     suspend fun getLiveStream(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/lives/{id}/end")
-    suspend fun endLiveById(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun endLiveById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     // ── Streams extra ─────────────────────────────────────────────
     @PATCH("api/streams/{id}")
-    suspend fun updateStream(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateStream(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/streams/validate-access")
-    suspend fun validateStreamAccess(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun validateStreamAccess(@Body body: Any): Map<String, Any?>
 
     @POST("api/streams/{id}/end")
-    suspend fun endStream(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun endStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/end-session")
-    suspend fun endStreamSession(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun endStreamSession(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/gift")
-    suspend fun sendStreamGift(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun sendStreamGift(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/streams/{id}/like")
-    suspend fun likeStream(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun likeStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @DELETE("api/streams/{id}/like")
     suspend fun unlikeStream(@Path("id") id: String): Map<String, Any?>
@@ -497,13 +497,13 @@ interface LiveGoApi {
     suspend fun getStreamLikes(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/streams/{id}/leave")
-    suspend fun leaveStream(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun leaveStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/save")
-    suspend fun saveStream(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun saveStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/cover")
-    suspend fun uploadStreamCover(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun uploadStreamCover(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @Multipart
     @POST("api/upload/cover/{id}")
@@ -519,10 +519,10 @@ interface LiveGoApi {
     suspend fun getHostNotice(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/streams/{id}/host-notice")
-    suspend fun postHostNotice(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun postHostNotice(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/streams/{id}/interactions")
-    suspend fun streamInteraction(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun streamInteraction(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/streams/{id}/urls")
     suspend fun getStreamUrls(@Path("id") id: String): Map<String, Any?>
@@ -531,29 +531,29 @@ interface LiveGoApi {
     suspend fun getManualStreams(): Map<String, Any?>
 
     @POST("api/streams/{id}/toggle-mic")
-    suspend fun toggleStreamMic(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleStreamMic(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/toggle-sound")
-    suspend fun toggleStreamSound(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleStreamSound(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/toggle-auto-follow")
-    suspend fun toggleAutoFollow(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleAutoFollow(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/streams/{id}/toggle-auto-invite")
-    suspend fun toggleAutoInvite(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleAutoInvite(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @PUT("api/streams/{id}/quality")
-    suspend fun setStreamQuality(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setStreamQuality(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     // ── Interactions / moderação ──────────────────────────────────
     @POST("api/interactions/streams/{id}/kick")
-    suspend fun kickUser(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun kickUser(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/interactions/streams/{id}/mute")
-    suspend fun muteUser(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun muteUser(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/interactions/streams/{id}/moderator")
-    suspend fun setModerator(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setModerator(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/interactions/streams/{id}/moderators")
     suspend fun getModerators(@Path("id") id: String): Map<String, Any?>
@@ -562,7 +562,7 @@ interface LiveGoApi {
     suspend fun getMutedUsers(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/interactions/streams/{id}/private-invite")
-    suspend fun privateInvite(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun privateInvite(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/interactions/streams/invited-streams")
     suspend fun getInvitedStreams(): Map<String, Any?>
@@ -571,10 +571,10 @@ interface LiveGoApi {
     suspend fun getLivePresents(@Path("streamId") streamId: String): Map<String, Any?>
 
     @POST("api/interactions/photos/upload/{userId}")
-    suspend fun uploadInteractionPhoto(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun uploadInteractionPhoto(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/interactions/effects/purchase-frame/{frameId}")
-    suspend fun purchaseFrameEffect(@Path("frameId") frameId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun purchaseFrameEffect(@Path("frameId") frameId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/interactions/effects/frames")
     suspend fun getFrameEffects(): Map<String, Any?>
@@ -604,14 +604,14 @@ interface LiveGoApi {
     suspend fun getGift(@Path("id") id: String): Map<String, Any?>
 
     @PUT("api/gifts/{id}")
-    suspend fun updateGift(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateGift(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     // ── Usuários extra ────────────────────────────────────────────
     @GET("api/users/{id}")
     suspend fun getUser(@Path("id") id: String): Map<String, Any?>
 
     @PATCH("api/users/{id}")
-    suspend fun updateUser(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateUser(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @DELETE("api/users/{id}")
     suspend fun deleteUser(@Path("id") id: String): Map<String, Any?>
@@ -620,27 +620,27 @@ interface LiveGoApi {
     suspend fun visitUser(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/online")
-    suspend fun setUserOnline(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun setUserOnline(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/users/{id}/offline")
-    suspend fun setUserOffline(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun setUserOffline(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/users/{id}/status")
     suspend fun getUserStatus(@Path("id") id: String): Map<String, Any?>
 
     @PUT("api/users/{id}/status")
-    suspend fun setUserStatus(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setUserStatus(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/block")
-    suspend fun blockUserById(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun blockUserById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/users/{id}/unblock")
-    suspend fun unblockUserById(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun unblockUserById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
     @DELETE("api/users/{id}/unblock")
     suspend fun unblockUserByIdDelete(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/report")
-    suspend fun reportUser(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun reportUser(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/users/{id}/friends")
     suspend fun getUserFriends(@Path("id") id: String): List<User>
@@ -655,28 +655,28 @@ interface LiveGoApi {
     suspend fun getLikedPhotos(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/toggle-follow")
-    suspend fun toggleFollowById(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun toggleFollowById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/users/{id}/avatar-protection")
     suspend fun getAvatarProtection(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/avatar-protection")
-    suspend fun setAvatarProtection(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setAvatarProtection(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/location-permission")
-    suspend fun setLocationPermission(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setLocationPermission(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/users/{id}/location-permission")
     suspend fun getLocationPermission(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/privacy/activity")
-    suspend fun setActivityPrivacy(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setActivityPrivacy(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/privacy/location")
-    suspend fun setLocationPrivacy(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setLocationPrivacy(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/add-diamonds")
-    suspend fun addDiamonds(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun addDiamonds(@Body body: Any): Map<String, Any?>
 
     @GET("api/users/me/photos")
     suspend fun getMyPhotos(): Map<String, Any?>
@@ -694,28 +694,28 @@ interface LiveGoApi {
     suspend fun setMainPhoto(@Path("id") id: String, @Path("photoId") photoId: String): Map<String, Any?>
 
     @PUT("api/users/{id}/photos/reorder")
-    suspend fun reorderPhotos(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun reorderPhotos(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @DELETE("api/users/{id}/photos/{photoId}")
     suspend fun deletePhoto(@Path("id") id: String, @Path("photoId") photoId: String): Map<String, Any?>
 
     @POST("api/photos/{id}/like")
-    suspend fun likePhoto(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun likePhoto(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/users/{id}/frames")
     suspend fun getUserFrames(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/frames/buy")
-    suspend fun buyFrame(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun buyFrame(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/frames/equip")
-    suspend fun equipFrame(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun equipFrame(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/frames/unequip")
-    suspend fun unequipFrame(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun unequipFrame(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/users/{id}/set-active-frame")
-    suspend fun setActiveFrame(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setActiveFrame(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     // Lista de conversas — MESMA rota do web (api.getConversations):
     // GET /api/users/{userId}/messages → array [{id, friend, lastMessage, timestamp, unreadCount}]
@@ -733,29 +733,29 @@ interface LiveGoApi {
 
     // ── Perfil extra (campos customizados) ────────────────────────
     @GET("api/perfil/apelido") suspend fun perfilApelido(): Map<String, Any?>
-    @PUT("api/perfil/apelido") suspend fun putPerfilApelido(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/apelido") suspend fun putPerfilApelido(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/apresentacao") suspend fun perfilApresentacao(): Map<String, Any?>
-    @PUT("api/perfil/apresentacao") suspend fun putPerfilApresentacao(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/apresentacao") suspend fun putPerfilApresentacao(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/estado-emocional") suspend fun perfilEstadoEmocional(): Map<String, Any?>
-    @PUT("api/perfil/estado-emocional") suspend fun putPerfilEstadoEmocional(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/estado-emocional") suspend fun putPerfilEstadoEmocional(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/genero") suspend fun perfilGenero(): Map<String, Any?>
-    @PUT("api/perfil/genero") suspend fun putPerfilGenero(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/genero") suspend fun putPerfilGenero(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/residencia") suspend fun perfilResidencia(): Map<String, Any?>
-    @PUT("api/perfil/residencia") suspend fun putPerfilResidencia(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/residencia") suspend fun putPerfilResidencia(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/aniversario") suspend fun perfilAniversario(): Map<String, Any?>
-    @PUT("api/perfil/aniversario") suspend fun putPerfilAniversario(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/aniversario") suspend fun putPerfilAniversario(@Body body: Any): Map<String, Any?>
     @GET("api/perfil/tags") suspend fun perfilTags(): Map<String, Any?>
-    @PUT("api/perfil/tags") suspend fun putPerfilTags(@Body body: Map<String, Any?>): Map<String, Any?>
+    @PUT("api/perfil/tags") suspend fun putPerfilTags(@Body body: Any): Map<String, Any?>
 
     // ── Mensagens extra ───────────────────────────────────────────
     @GET("api/messages/chats/{userId}/messages")
     suspend fun getChatMessages(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/chats/send")
-    suspend fun sendChatMessage(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun sendChatMessage(@Body body: Any): Map<String, Any?>
 
     @PUT("api/messages/read")
-    suspend fun markAllMessagesRead(@Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun markAllMessagesRead(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @DELETE("api/messages/{id}")
     suspend fun deleteMessage(@Path("id") id: String): Map<String, Any?>
@@ -768,23 +768,23 @@ interface LiveGoApi {
     suspend fun calculateLevel(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/level/{userId}/add-exp")
-    suspend fun addExp(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun addExp(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/level/{userId}/multi-add")
-    suspend fun multiAddLevel(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun multiAddLevel(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     // ── Wallet extra ──────────────────────────────────────────────
     @POST("api/wallet/earnings/calculate")
-    suspend fun calculateEarningsPost(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun calculateEarningsPost(@Body body: Any): Map<String, Any?>
 
     @POST("api/wallet/withdraw/{userId}")
-    suspend fun walletWithdraw(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun walletWithdraw(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/wallet/gifts/sync-all")
-    suspend fun syncAllGifts(@Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun syncAllGifts(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/wallet/gifts/sync/{userId}")
-    suspend fun syncUserGifts(@Path("userId") userId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun syncUserGifts(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/wallet/gifts/validate/{userId}")
     suspend fun validateUserGifts(@Path("userId") userId: String): Map<String, Any?>
@@ -802,13 +802,13 @@ interface LiveGoApi {
     suspend fun pandaBanks(): Map<String, Any?>
 
     @POST("api/pandablue/method")
-    suspend fun pandaSetMethod(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pandaSetMethod(@Body body: Any): Map<String, Any?>
 
     @POST("api/pandablue/payment-intent")
-    suspend fun pandaPaymentIntent(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pandaPaymentIntent(@Body body: Any): Map<String, Any?>
 
     @POST("api/pandablue/checkout/session")
-    suspend fun pandaCheckoutSession(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun pandaCheckoutSession(@Body body: Any): Map<String, Any?>
 
     @GET("api/pandablue/checkout/status/{id}")
     suspend fun pandaCheckoutStatus(@Path("id") id: String): Map<String, Any?>
@@ -820,13 +820,13 @@ interface LiveGoApi {
     suspend fun withdrawalStatus(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/purchase/confirm")
-    suspend fun confirmPurchase(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun confirmPurchase(@Body body: Any): Map<String, Any?>
 
     @GET("api/checkout/order")
     suspend fun getCheckoutOrder(@Query("id") id: String? = null): Map<String, Any?>
 
     @POST("api/checkout/order")
-    suspend fun createCheckoutOrder(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun createCheckoutOrder(@Body body: Any): Map<String, Any?>
 
     @GET("api/payments/pix/status/{id}")
     suspend fun pixStatus(@Path("id") id: String): Map<String, Any?>
@@ -837,37 +837,37 @@ interface LiveGoApi {
 
     // ── Voice rooms extra ─────────────────────────────────────────
     @POST("api/voice-rooms")
-    suspend fun createVoiceRoom(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun createVoiceRoom(@Body body: Any): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/end")
-    suspend fun endVoiceRoom(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun endVoiceRoom(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/heartbeat")
-    suspend fun voiceRoomHeartbeat(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun voiceRoomHeartbeat(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/invite-cohost")
-    suspend fun voiceInviteCohost(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceInviteCohost(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/invite-cohost/respond")
-    suspend fun voiceCohostRespond(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceCohostRespond(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/leave")
-    suspend fun leaveVoiceRoom(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun leaveVoiceRoom(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/mute")
-    suspend fun voiceRoomMute(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceRoomMute(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/pay-entry")
-    suspend fun voiceRoomPayEntry(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceRoomPayEntry(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/slot")
-    suspend fun voiceRoomSlot(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceRoomSlot(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @DELETE("api/voice-rooms/{id}/slot")
-    suspend fun voiceRoomSlotDelete(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun voiceRoomSlotDelete(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/voice-rooms/{id}/speaking")
-    suspend fun voiceRoomSpeaking(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun voiceRoomSpeaking(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/voice-rooms/{id}/ranking")
     suspend fun voiceRoomRanking(@Path("id") id: String): Map<String, Any?>
@@ -880,7 +880,7 @@ interface LiveGoApi {
     suspend fun markNotificationRead(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/notifications/settings/{userId}")
-    suspend fun updateNotificationSettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateNotificationSettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/notifications/settings/{userId}")
     suspend fun getNotificationSettings(@Path("userId") userId: String): Map<String, Any?>
@@ -892,22 +892,22 @@ interface LiveGoApi {
     suspend fun getTranslationSettings(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/translation-settings/{userId}")
-    suspend fun updateTranslationSettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateTranslationSettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
     @PUT("api/translation-settings/{userId}")
-    suspend fun putTranslationSettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun putTranslationSettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     // ── Idade / verificação ───────────────────────────────────────
     @GET("api/age-verification/challenge")
     suspend fun ageVerificationChallenge(): Map<String, Any?>
 
     @POST("api/age-verification/verify")
-    suspend fun ageVerificationVerify(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun ageVerificationVerify(@Body body: Any): Map<String, Any?>
 
     @POST("api/age-verification/estimate-age")
-    suspend fun ageVerificationEstimate(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun ageVerificationEstimate(@Body body: Any): Map<String, Any?>
 
     @POST("api/age-verification/document")
-    suspend fun ageVerificationDocument(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun ageVerificationDocument(@Body body: Any): Map<String, Any?>
 
     // ── Google account link ───────────────────────────────────────
     @GET("api/accounts/google")
@@ -917,14 +917,14 @@ interface LiveGoApi {
     suspend fun getGoogleConnected(): Map<String, Any?>
 
     @POST("api/accounts/google/disconnect")
-    suspend fun disconnectGoogle(@Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun disconnectGoogle(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     // ── Uploads ───────────────────────────────────────────────────
     @POST("api/upload/chat")
-    suspend fun uploadChatFile(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun uploadChatFile(@Body body: Any): Map<String, Any?>
 
     @POST("api/upload/avatar/{userId}")
-    suspend fun uploadUserAvatar(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun uploadUserAvatar(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     // ── Rooms / video quality / zoom / misc ───────────────────────
     @GET("api/rooms")
@@ -937,40 +937,40 @@ interface LiveGoApi {
     suspend fun getVideoQuality(@Path("userId") userId: String): Map<String, Any?>
 
     @PUT("api/video-quality/{userId}/resolution")
-    suspend fun setVideoQualityResolution(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setVideoQualityResolution(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/video-quality/{userId}/reset")
-    suspend fun resetVideoQuality(@Path("userId") userId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun resetVideoQuality(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/video-quality/{userId}/denoise")
-    suspend fun setVideoQualityDenoise(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setVideoQualityDenoise(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/zoom/user/{userId}")
     suspend fun getZoom(@Path("userId") userId: String): Map<String, Any?>
 
     @PUT("api/zoom/user/{userId}")
-    suspend fun setZoom(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun setZoom(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/zoom/user/{userId}/reset")
-    suspend fun resetZoom(@Path("userId") userId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun resetZoom(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/rtc/ice-servers")
     suspend fun getIceServers(): Map<String, Any?>
 
     @POST("api/rtc/v1/play")
-    suspend fun rtcPlay(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rtcPlay(@Body body: Any): Map<String, Any?>
 
     @POST("api/rtc/v1/publish")
-    suspend fun rtcPublish(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun rtcPublish(@Body body: Any): Map<String, Any?>
 
     @POST("api/rtc/v1/stop/{id}")
-    suspend fun rtcStop(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun rtcStop(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/location/ip")
     suspend fun getIpLocation(): Map<String, Any?>
 
     @POST("api/location/update")
-    suspend fun updateLocation(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateLocation(@Body body: Any): Map<String, Any?>
 
     @GET("api/location/user")
     suspend fun getUserLocation(): Map<String, Any?>
@@ -979,16 +979,16 @@ interface LiveGoApi {
     suspend fun getBeautySettings(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/settings/beauty/{userId}")
-    suspend fun updateBeautySettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateBeautySettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/settings/private-stream/{userId}")
     suspend fun getPrivateStreamSettings(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/settings/private-stream/{userId}")
-    suspend fun updatePrivateStreamSettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updatePrivateStreamSettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/settings/gift-notifications/{userId}")
-    suspend fun updateGiftNotifications(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateGiftNotifications(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/settings/gift-notifications/{userId}")
     suspend fun getGiftNotificationSettings(@Path("userId") userId: String): Map<String, Any?>
@@ -997,25 +997,25 @@ interface LiveGoApi {
     suspend fun getPushSettings(@Path("userId") userId: String): Map<String, Any?>
 
     @POST("api/settings/push/{userId}")
-    suspend fun updatePushSettings(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updatePushSettings(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @POST("api/settings/pip/toggle/{userId}")
-    suspend fun togglePip(@Path("userId") userId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    suspend fun togglePip(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @POST("api/chat-permission/update/{streamId}")
-    suspend fun updateChatPermission(@Path("streamId") streamId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun updateChatPermission(@Path("streamId") streamId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/chat-permission/status/{streamId}")
     suspend fun getChatPermissionStatus(@Path("streamId") streamId: String): Map<String, Any?>
 
     @POST("api/protection/ban")
-    suspend fun protectionBan(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun protectionBan(@Body body: Any): Map<String, Any?>
 
     @POST("api/protection/unban")
-    suspend fun protectionUnban(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun protectionUnban(@Body body: Any): Map<String, Any?>
 
     @POST("api/protection/violation")
-    suspend fun protectionViolation(@Body body: Map<String, Any?>): Map<String, Any?>
+    suspend fun protectionViolation(@Body body: Any): Map<String, Any?>
 
     @GET("api/protection/violations")
     suspend fun getViolations(): Map<String, Any?>
@@ -1036,41 +1036,41 @@ interface LiveGoApi {
     @GET("api/shop/aneis/user/{userId}") suspend fun shopRingsUser(@Path("userId") userId: String): Map<String, Any?>
     @GET("api/shop/avatars/user/{userId}") suspend fun shopAvatarsUser(@Path("userId") userId: String): Map<String, Any?>
     @GET("api/shop/avatars/current/{userId}") suspend fun shopAvatarCurrent(@Path("userId") userId: String): Map<String, Any?>
-    @POST("api/shop/bolhas/{id}/gift") suspend fun giftBubble(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
-    @POST("api/shop/mochilas/{id}/purchase") suspend fun purchaseBackpack(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
-    @POST("api/shop/quadros/{id}/purchase") suspend fun purchaseQuadro(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
-    @POST("api/shop/carros/{id}/purchase") suspend fun purchaseCarro(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
-    @POST("api/shop/aneis/{id}/purchase") suspend fun purchaseAneis(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
-    @POST("api/shop/avatars/{id}/purchase") suspend fun purchaseAvatar(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    @POST("api/shop/bolhas/{id}/gift") suspend fun giftBubble(@Path("id") id: String, @Body body: Any): Map<String, Any?>
+    @POST("api/shop/mochilas/{id}/purchase") suspend fun purchaseBackpack(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+    @POST("api/shop/quadros/{id}/purchase") suspend fun purchaseQuadro(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+    @POST("api/shop/carros/{id}/purchase") suspend fun purchaseCarro(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+    @POST("api/shop/aneis/{id}/purchase") suspend fun purchaseAneis(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+    @POST("api/shop/avatars/{id}/purchase") suspend fun purchaseAvatar(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     // ── Beauty store ──────────────────────────────────────────────
     @GET("api/beauty-store/{userId}") suspend fun beautyStoreGet(@Path("userId") userId: String): Map<String, Any?>
     @GET("api/beauty-store/{userId}/all") suspend fun beautyStoreAll(@Path("userId") userId: String): Map<String, Any?>
-    @POST("api/beauty-store/{userId}/reset") suspend fun beautyStoreReset(@Path("userId") userId: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
-    @PUT("api/beauty-store/{userId}/te-panel") suspend fun beautyStoreTePanel(@Path("userId") userId: String, @Body body: Map<String, Any?>): Map<String, Any?>
+    @POST("api/beauty-store/{userId}/reset") suspend fun beautyStoreReset(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+    @PUT("api/beauty-store/{userId}/te-panel") suspend fun beautyStoreTePanel(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     // ── Estorno / proteções ───────────────────────────────────────
     @GET("api/estorno/reasons") suspend fun estornoReasons(): Map<String, Any?>
-    @POST("api/estorno/request") suspend fun estornoRequest(@Body body: Map<String, Any?>): Map<String, Any?>
-    @POST("api/estorno/review") suspend fun estornoReview(@Body body: Map<String, Any?>): Map<String, Any?>
+    @POST("api/estorno/request") suspend fun estornoRequest(@Body body: Any): Map<String, Any?>
+    @POST("api/estorno/review") suspend fun estornoReview(@Body body: Any): Map<String, Any?>
     @GET("api/estorno/status/{id}") suspend fun estornoStatus(@Path("id") id: String): Map<String, Any?>
 
     @GET("api/fraud/chargeback/withdrawable/{userId}") suspend fun chargebackWithdrawable(@Path("userId") userId: String): Map<String, Any?>
 
     @GET("api/transaction-protection/check-block-status/{userId}/{targetId}") suspend fun checkBlockStatus(@Path("userId") userId: String, @Path("targetId") targetId: String): Map<String, Any?>
-    @POST("api/transaction-protection/register-block-attempt") suspend fun registerBlockAttempt(@Body body: Map<String, Any?>): Map<String, Any?>
+    @POST("api/transaction-protection/register-block-attempt") suspend fun registerBlockAttempt(@Body body: Any): Map<String, Any?>
     @GET("api/blocks/check/{userId}/{targetId}") suspend fun checkBlocked(@Path("userId") userId: String, @Path("targetId") targetId: String): Map<String, Any?>
 
     // ── Admin / debug / histórico ─────────────────────────────────
     @GET("api/admin/history") suspend fun adminHistory(): Map<String, Any?>
-    @POST("api/admin/withdraw") suspend fun adminWithdraw(@Body body: Map<String, Any?>): Map<String, Any?>
-    @POST("api/admin/withdrawal-method") suspend fun adminWithdrawalMethod(@Body body: Map<String, Any?>): Map<String, Any?>
-    @POST("api/history/streams") suspend fun postHistoryStream(@Body body: Map<String, Any?>): Map<String, Any?>
+    @POST("api/admin/withdraw") suspend fun adminWithdraw(@Body body: Any): Map<String, Any?>
+    @POST("api/admin/withdrawal-method") suspend fun adminWithdrawalMethod(@Body body: Any): Map<String, Any?>
+    @POST("api/history/streams") suspend fun postHistoryStream(@Body body: Any): Map<String, Any?>
     @GET("api/batch-status") suspend fun batchStatus(): Map<String, Any?>
-    @POST("api/debug/reconcile") suspend fun debugReconcile(@Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    @POST("api/debug/reconcile") suspend fun debugReconcile(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     // ── Effects purchase / cards ──────────────────────────────────
-    @POST("api/effects/purchase/{id}") suspend fun purchaseEffect(@Path("id") id: String, @Body body: Map<String, Any?> = emptyMap()): Map<String, Any?>
+    @POST("api/effects/purchase/{id}") suspend fun purchaseEffect(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
     @GET("api/cards/{id}") suspend fun getCard(@Path("id") id: String): Map<String, Any?>
     @DELETE("api/cards/{id}") suspend fun deleteCard(@Path("id") id: String): Map<String, Any?>
 }
