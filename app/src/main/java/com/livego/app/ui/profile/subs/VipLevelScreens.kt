@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
-import com.livego.app.data.ShopItem
 import com.livego.app.data.User
 import com.livego.app.data.VipPlan
 import com.livego.app.ui.components.*
@@ -481,54 +480,6 @@ private fun UserListScreen(
 }
 
 // ══════════════════════════════════════════════════════════════════
-// Mercado de molduras (MarketScreen web)
+// Mercado de molduras — movido para ui/shop/MarketScreen.kt (réplica
+// fiel do MarketScreen web: abas, bolhas, modais, footer).
 // ══════════════════════════════════════════════════════════════════
-@Composable
-fun MarketScreen(onBack: () -> Unit) {
-    var items by remember { mutableStateOf<List<ShopItem>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        scope.launch {
-            try {
-                items = ApiClient.api.getFrames()
-            } catch (_: Exception) {}
-            loading = false
-        }
-    }
-
-    Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Mercado", onBack)
-        if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (items.isEmpty()) EmptyState(Icons.Default.CardGiftcard, "Nenhum item no mercado.")
-        else LazyVerticalGridCompat(items)
-    }
-}
-
-@Composable
-private fun LazyVerticalGridCompat(items: List<ShopItem>) {
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
-        contentPadding = PaddingValues(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(items) { item ->
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(BgCard).padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(item.icon ?: "🖼️", fontSize = 32.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(item.name, color = TextPrimary, fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                Text("💎 ${item.price}", color = Color(0xFFFBBF24), fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}

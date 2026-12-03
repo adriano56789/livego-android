@@ -2,6 +2,7 @@ package com.livego.app.data
 
 import android.content.Context
 import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.livego.app.core.Env
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -577,6 +578,14 @@ interface LiveGoApi {
 
     @GET("api/interactions/effects/frames")
     suspend fun getFrameEffects(): Map<String, Any?>
+
+    // Versões "raw" — o backend pode devolver array puro ou objeto;
+    // JsonElement cobre os dois casos (usado pela tela Market/Loja).
+    @GET("api/interactions/effects/frames")
+    suspend fun getAvatarFramesRaw(): JsonElement
+
+    @GET("api/shop/bolhas/user/{userId}")
+    suspend fun getUserBolhasRaw(@Path("userId") userId: String): JsonElement
 
     @GET("api/interactions/effects/beauty")
     suspend fun getBeautyEffects(): Map<String, Any?>

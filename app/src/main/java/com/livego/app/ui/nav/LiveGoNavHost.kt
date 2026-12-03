@@ -25,6 +25,7 @@ import com.livego.app.ui.pk.PKBattleScreen
 import com.livego.app.ui.profile.*
 import com.livego.app.ui.profile.subs.*
 import com.livego.app.ui.settings.*
+import com.livego.app.ui.shop.MarketScreen
 import com.livego.app.ui.shop.ShopScreen
 import com.livego.app.ui.stream.StreamRoomScreen
 import com.livego.app.ui.voiceroom.VoiceRoomScreen
@@ -429,7 +430,10 @@ fun LiveGoNavHost() {
             )
         }
         composable(Routes.MARKET) {
-            MarketScreen(onBack = { nav.popBackStack() })
+            MarketScreen(
+                onBack = { nav.popBackStack() },
+                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+            )
         }
         composable(
             Routes.WALLET,

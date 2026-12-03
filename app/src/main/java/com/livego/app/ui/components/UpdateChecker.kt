@@ -45,8 +45,11 @@ fun UpdateChecker() {
     var downloadId by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
 
-    // Verifica ao abrir e a cada 30 min enquanto o app está aberto
+    // Verifica ao abrir e a cada 30 min enquanto o app está aberto.
+    // Só em build de produção (release) — builds debug locais não
+    // devem pedir atualização da VPS.
     LaunchedEffect(Unit) {
+        if (BuildConfig.DEBUG) return@LaunchedEffect
         delay(2500) // espera a rede estabilizar após o boot
         while (true) {
             if (!dismissed) {
