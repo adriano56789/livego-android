@@ -38,6 +38,7 @@ import com.google.gson.JsonParser
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.User
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.modals.bodyToMap
 import com.livego.app.ui.theme.*
@@ -369,6 +370,10 @@ fun MarketScreen(
 
     val equippedBubbleId = user?.activeBubbleId
     fun isBubbleOwned(t: BubbleTheme) = ownedBubbles.contains(t.id) || equippedBubbleId == t.id
+    fun isFrameOwned(f: MarketFrame): Boolean {
+        val exp = ownedFrames[f.id] ?: return false
+        return remainingDays(exp) > 0
+    }
 
     // ── Ações ──────────────────────────────────────────────────────
     fun showToast(msg: String) { toast = msg }
@@ -532,10 +537,6 @@ fun MarketScreen(
 
     // Estado derivado do frame selecionado (igual web)
     val sel = selectedFrame
-    fun isFrameOwned(f: MarketFrame): Boolean {
-        val exp = ownedFrames[f.id] ?: return false
-        return remainingDays(exp) > 0
-    }
     val selOwnedExp = sel?.let { ownedFrames[it.id] }
     val selIsOwned = sel != null && selOwnedExp != null && remainingDays(selOwnedExp) > 0
     val selIsEquipped = selIsOwned && sel?.id == activeFrameId
@@ -590,24 +591,6 @@ fun MarketScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(98.dp), contentAlignment = Alignment.Center) {
-                    // Quadro selecionado — anel decorativo ao redor do avatar
-                    if (activeTab == MARKET_TABS[0] && sel != null) {
-                        val v = sel.visual
-                        Box(
-                            Modifier.fillMaxSize()
-                                .clip(RoundedCornerShape(30.dp))
-                                .background(Color.Transparent)
-                                .border(
-                                    3.dp,
-                                    Brush.sweepGradient(listOf(v.c1, v.c2, v.c1, v.c2)),
-                                    RoundedCornerShape(30.dp),
-                                )
-                                .padding(4.dp)
-                                .clip(RoundedCornerShape(26.dp))
-                                .background(Color(0xFF1C1C1E)),
-                        )
-                        Text(v.emoji, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp))
-                    }
                     Box(
                         Modifier.size(70.dp).clip(CircleShape)
                             .background(Color(0xFF1C1C1E)),
@@ -626,6 +609,11 @@ fun MarketScreen(
                                 color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                             )
                         }
+                    }
+                    // Quadro selecionado — SVG real do frame (igual web:
+                    // <SelectedFrameComponent> 98px centralizado sobre o avatar)
+                    if (activeTab == MARKET_TABS[0] && sel != null) {
+                        AvatarFrameArt(sel.id, Modifier.size(98.dp), size = null)
                     }
                 }
             }
@@ -860,19 +848,12 @@ private fun MarketFrameCell(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Ícone do quadro (~55% da largura, quadrado)
+            // Arte real do quadro (SVG do front-end — igual web <frame.component/>)
             Box(
                 Modifier.fillMaxWidth(0.55f).aspectRatio(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                val v = frame.visual
-                Box(
-                    Modifier.fillMaxSize().clip(CircleShape)
-                        .background(Brush.sweepGradient(listOf(v.c1, v.c2, v.c1, v.c2))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(v.emoji, fontSize = 22.sp)
-                }
+                AvatarFrameArt(frame.id, Modifier.fillMaxSize(), size = null)
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -1379,10 +1360,10 @@ private fun BuyBubbleDialog(
             Text("Selecione a Duração:", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DurationOption("7 Dias", theme.price7, effective == 7) { onDuration(7) }
-                DurationOption("30 Dias", theme.price30, effective == 30) { onDuration(30) }
+                DurationOption("7 Dias", theme.price7, effective == 7, { onDuration(7) }, Modifier.weight(1f))
+                DurationOption("30 Dias", theme.price30, effective == 30, { onDuration(30) }, Modifier.weight(1f))
                 if (showPermanent) {
-                    DurationOption("Permanente", theme.pricePerm, effective == 999) { onDuration(999) }
+                    DurationOption("Permanente", theme.pricePerm, effective == 999, { onDuration(999) }, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -1461,9 +1442,9 @@ private fun BuyBubbleDialog(
 }
 
 @Composable
-private fun DurationOption(label: String, price: Int, selected: Boolean, onClick: () -> Unit) {
+private fun DurationOption(label: String, price: Int, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        Modifier.weight(1f)
+        modifier
             .clip(RoundedCornerShape(16.dp))
             .background(if (selected) Color(0xFFEEF2FF) else Color.White)
             .border(1.dp, if (selected) Color(0xFF4F46E5) else Color(0xFFE2E8F0), RoundedCornerShape(16.dp))

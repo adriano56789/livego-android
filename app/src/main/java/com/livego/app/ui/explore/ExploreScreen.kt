@@ -40,6 +40,7 @@ fun ExploreScreen(
     onBack: () -> Unit,
     onOpenPhoto: (String, Int) -> Unit = { _, _ -> },
     onViewProfile: (String) -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     var items by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -87,6 +88,7 @@ fun ExploreScreen(
                 Spacer(Modifier.width(48.dp))
             }
 
+            Box(Modifier.weight(1f)) {
             if (loading) {
                 LoadingBox(Modifier.fillMaxSize())
             } else if (items.isEmpty()) {
@@ -192,6 +194,10 @@ fun ExploreScreen(
                     }
                 }
             }
+            }
+
+            // Bottom nav (FooterNav.tsx — visível na aba /video do web)
+            bottomBar?.invoke()
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.livego.app.data.AuthStore
 import com.livego.app.data.PurchasePackage
+import com.livego.app.ui.components.LiveGoFooterNav
 import com.livego.app.ui.explore.ExploreScreen
 import com.livego.app.ui.golive.GoLiveScreen
 import com.livego.app.ui.home.HomeScreen
@@ -111,6 +112,28 @@ fun LiveGoNavHost() {
     var pendingPackage by remember { mutableStateOf<PurchasePackage?>(null) }
     var pendingMethod by remember { mutableStateOf("pix_card") }
 
+    // Troca de aba inferior — igual ao web (rotas /, /video, /messages, /profile):
+    // volta sempre para a HOME na base, sem empilhar telas.
+    fun goTab(route: String) {
+        nav.navigate(route) {
+            popUpTo(Routes.HOME)
+            launchSingleTop = true
+        }
+    }
+
+    // FooterNav compartilhado — visível só nas 4 abas principais (igual web)
+    fun tabBar(active: String): @Composable () -> Unit = {
+        LiveGoFooterNav(
+            activeTab = active,
+            user = user,
+            onHome = { goTab(Routes.HOME) },
+            onVideo = { goTab(Routes.EXPLORE) },
+            onGoLive = { nav.navigate(Routes.GOLIVE) },
+            onMessages = { goTab(Routes.MESSAGES) },
+            onProfile = { goTab(Routes.PROFILE) },
+        )
+    }
+
     NavHost(
         navController = nav,
         startDestination = if (loggedIn) Routes.HOME else Routes.LOGIN,
@@ -147,6 +170,7 @@ fun LiveGoNavHost() {
                 onBack = { nav.popBackStack() },
                 onOpenPhoto = { _, _ -> },
                 onViewProfile = { id -> nav.navigate(Routes.broadcaster(id)) },
+                bottomBar = tabBar("video"),
             )
         }
         composable(Routes.SEARCH) {
@@ -217,6 +241,7 @@ fun LiveGoNavHost() {
                 onOpenChat = { uid -> nav.navigate(Routes.chat(uid)) },
                 onOpenUser = { uid -> nav.navigate(Routes.broadcaster(uid)) },
                 onOpenStream = { id -> nav.navigate(Routes.stream(id)) },
+                bottomBar = tabBar("messages"),
             )
         }
         composable(
@@ -253,6 +278,7 @@ fun LiveGoNavHost() {
                 onOpenVisitors = { nav.navigate(Routes.visitors(user?.id ?: "")) },
                 onEditProfile = { nav.navigate(Routes.EDIT_PROFILE) },
                 onEnterMyStream = {},
+                bottomBar = tabBar("profile"),
             )
         }
         composable(

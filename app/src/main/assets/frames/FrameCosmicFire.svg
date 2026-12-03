@@ -1,0 +1,44 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="roseGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#Fecdd3"/>
+      <stop offset="50%" stop-color="#F43F5E"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="44" fill="none" stroke="url(#roseGold)" stroke-width="1" stroke-dasharray="15 30"/>
+  <circle cx="50" cy="50" r="40" fill="none" stroke="url(#roseGold)" stroke-width="1" stroke-dasharray="30 15" opacity="0.5"/>
+  <circle cx="50" cy="50" r="42" fill="none" stroke="#fecdd3" stroke-width="2"/>
+  <g transform="rotate(10 50 50) translate(50, 8) scale(1.0)">
+    <path d="M0,0 C-4,-4 -6,-10 0,-12 C6,-10 4,-4 0,0" fill="#fbcfe8"/>
+    <path d="M0,0 C4,4 10,6 12,0 C10,-6 4,-4 0,0" fill="#f9a8d4"/>
+    <path d="M0,0 C4,-4 10,-6 12,0 C10,6 4,4 0,0" fill="#f472b6" transform="scale(-1, 1)"/>
+    <circle cx="0" cy="-4" r="1.5" fill="#fde047"/>
+  </g>
+  <g transform="rotate(80 50 50) translate(50, 8) scale(1.1)">
+    <path d="M0,0 C-4,-4 -6,-10 0,-12 C6,-10 4,-4 0,0" fill="#fbcfe8"/>
+    <path d="M0,0 C4,4 10,6 12,0 C10,-6 4,-4 0,0" fill="#f9a8d4"/>
+    <path d="M0,0 C4,-4 10,-6 12,0 C10,6 4,4 0,0" fill="#f472b6" transform="scale(-1, 1)"/>
+    <circle cx="0" cy="-4" r="1.5" fill="#fde047"/>
+  </g>
+  <g transform="rotate(160 50 50) translate(50, 8) scale(1.2)">
+    <path d="M0,0 C-4,-4 -6,-10 0,-12 C6,-10 4,-4 0,0" fill="#fbcfe8"/>
+    <path d="M0,0 C4,4 10,6 12,0 C10,-6 4,-4 0,0" fill="#f9a8d4"/>
+    <path d="M0,0 C4,-4 10,-6 12,0 C10,6 4,4 0,0" fill="#f472b6" transform="scale(-1, 1)"/>
+    <circle cx="0" cy="-4" r="1.5" fill="#fde047"/>
+  </g>
+  <g transform="rotate(250 50 50) translate(50, 8) scale(1.0)">
+    <path d="M0,0 C-4,-4 -6,-10 0,-12 C6,-10 4,-4 0,0" fill="#fbcfe8"/>
+    <path d="M0,0 C4,4 10,6 12,0 C10,-6 4,-4 0,0" fill="#f9a8d4"/>
+    <path d="M0,0 C4,-4 10,-6 12,0 C10,6 4,4 0,0" fill="#f472b6" transform="scale(-1, 1)"/>
+    <circle cx="0" cy="-4" r="1.5" fill="#fde047"/>
+  </g>
+  <g transform="rotate(310 50 50) translate(50, 8) scale(1.1)">
+    <path d="M0,0 C-4,-4 -6,-10 0,-12 C6,-10 4,-4 0,0" fill="#fbcfe8"/>
+    <path d="M0,0 C4,4 10,6 12,0 C10,-6 4,-4 0,0" fill="#f9a8d4"/>
+    <path d="M0,0 C4,-4 10,-6 12,0 C10,6 4,4 0,0" fill="#f472b6" transform="scale(-1, 1)"/>
+    <circle cx="0" cy="-4" r="1.5" fill="#fde047"/>
+  </g>
+  <path d="M70,20 Q75,15 80,22 Q75,25 70,20 Z" fill="#fbcfe8" transform="rotate(20 75 20)"/>
+  <path d="M20,80 Q15,75 10,82 Q15,85 20,80 Z" fill="#f9a8d4" transform="rotate(40 15 80)"/>
+</svg>

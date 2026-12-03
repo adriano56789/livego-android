@@ -31,6 +31,8 @@ data class User(
     val vipSubscriptionDate: String? = null,
     val vipExpirationDate: String? = null,
     val isAvatarProtected: Boolean? = null,
+    val streamPreviewEnabled: Boolean? = null,
+    val screenSecurityEnabled: Boolean? = null,
     val isLive: Boolean? = null,
     val streamStatus: String? = null,
     val currentStreamId: String? = null,

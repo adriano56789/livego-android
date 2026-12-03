@@ -34,6 +34,7 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.modals.bodyToMap
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -50,6 +51,8 @@ fun FrameScreen(
 ) {
     val userId = AuthStore.currentUser?.id ?: ""
     val scope = rememberCoroutineScope()
+    // Catálogo real da API: GET /api/interactions/effects/frames → array
+    // [{id,name,price,duration}] (mesma fonte do web shopAPI.frames.getAll)
     var frames by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var userFrames by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var equippedId by remember { mutableStateOf("") }
@@ -60,13 +63,20 @@ fun FrameScreen(
         scope.launch {
             loading = true
             try {
-                val all = ApiClient.api.getFrameEffects()
-                frames = (all["frames"] ?: all["items"] ?: all["data"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
+                val raw = ApiClient.api.getAvatarFramesRaw()
+                val arr = raw.takeIf { it.isJsonArray }?.asJsonArray
+                    ?: com.google.gson.JsonParser.parseString("[]").asJsonArray
+                frames = arr.mapNotNull { el ->
+                    if (!el.isJsonObject) return@mapNotNull null
+                    el.asJsonObject.entrySet().associate { it.key to it.value.asString }
+                }
             } catch (_: Exception) { frames = emptyList() }
             try {
+                // GET /api/users/{id}/frames → {ownedFrames:[{frameId,expirationDate}], activeFrameId}
                 val uf = ApiClient.api.getUserFrames(userId)
-                userFrames = (uf["frames"] ?: uf["userFrames"] ?: uf["data"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
-                equippedId = (uf["currentFrameId"] ?: uf["equippedFrameId"] ?: "").toString()
+                userFrames = (uf["ownedFrames"] ?: uf["frames"] ?: uf["userFrames"]
+                    ?: uf["data"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
+                equippedId = (uf["activeFrameId"] ?: uf["currentFrameId"]).toString()
             } catch (_: Exception) { }
             loading = false
         }
@@ -103,14 +113,11 @@ fun FrameScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
-                        if (image.isNotEmpty() && !image.startsWith("http").not()) {
+                        if (image.isNotEmpty()) {
                             AsyncImage(image, null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                         } else {
-                            Box(
-                                Modifier.fillMaxSize().clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(AccentPurple, AccentPink))),
-                                contentAlignment = Alignment.Center,
-                            ) { Text("🖼️", fontSize = 30.sp) }
+                            // Sem imagem na API → arte SVG real do quadro (como no market)
+                            AvatarFrameArt(fid, Modifier.size(80.dp), size = null)
                         }
                         if (isEquipped) {
                             Box(
@@ -139,7 +146,10 @@ fun FrameScreen(
                                 }
                                 scope.launch {
                                     try {
-                                        ApiClient.api.buyFrame(userId, bodyToMap(JSONObject().put("frameId", fid)))
+                                        // Web envia {frameId, price:100, duration:3} — backend ignora duration
+                                        ApiClient.api.buyFrame(userId, bodyToMap(JSONObject().apply {
+                                            put("frameId", fid); put("price", priceInt); put("duration", 3)
+                                        }))
                                         diamonds -= priceInt
                                         load()
                                         onToast?.invoke("Moldura comprada!", ToastType.SUCCESS)

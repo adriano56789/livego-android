@@ -93,6 +93,9 @@ dependencies {
     // Imagens
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Molduras de avatar SVG (mesmos arquivos do front-end web)
+    implementation("com.caverock:androidsvg:1.4")
+
     // Vídeo (player nativo p/ fotos/vídeos do perfil, PiP, floating player)
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")

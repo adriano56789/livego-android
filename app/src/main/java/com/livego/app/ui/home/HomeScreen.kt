@@ -36,6 +36,7 @@ import coil.compose.AsyncImage
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.Streamer
+import com.livego.app.ui.components.LiveGoFooterNav
 import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.delay
@@ -233,8 +234,9 @@ fun HomeScreen(
             }
         }
 
-        // ── Bottom nav (FooterNav.tsx) ─────────────────────────────
-        FooterNavWeb(
+        // ── Bottom nav (FooterNav.tsx — componente compartilhado) ──
+        LiveGoFooterNav(
+            activeTab = "home",
             user = user,
             onHome = {},
             onVideo = onExplore,
@@ -439,113 +441,4 @@ private fun countryNameOf(raw: String?): String {
     if (c.isEmpty()) return "Global"
     val code = if (c.length > 2) COUNTRY_NAME_TO_CODE[c] ?: "" else c
     return COUNTRY_NAMES[code] ?: c.uppercase()
-}
-
-// ── Bottom nav — réplica do FooterNav.tsx ────────────────────────────
-@Composable
-private fun FooterNavWeb(
-    user: com.livego.app.data.User?,
-    onHome: () -> Unit,
-    onVideo: () -> Unit,
-    onGoLive: () -> Unit,
-    onMessages: () -> Unit,
-    onProfile: () -> Unit,
-) {
-    Surface(color = GlassSurfaceStrong) {
-        Row(
-            Modifier.fillMaxWidth().height(84.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            // AO VIVO (home — só ícone, sem label, igual ao web)
-            NavSlot(Modifier.weight(1f), active = true, onClick = onHome) {
-                Icon(
-                    Icons.Outlined.Home, "Ao vivo",
-                    tint = Color.White, modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(" ", fontSize = 10.sp) // placeholder de altura igual ao web
-            }
-
-            // VÍDEO
-            NavSlot(Modifier.weight(1f), active = false, onClick = onVideo) {
-                Icon(
-                    Icons.Filled.PlayArrow, "Vídeo",
-                    tint = Color(0xFF9CA3AF), modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text("VÍDEO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9CA3AF))
-            }
-
-            // GO LIVE (centro — gradiente roxo + AO VIVO glow + dots)
-            // altura fixa do slot para o círculo não vazar sobre os vizinhos
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Text(
-                    "AO VIVO",
-                    fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                    color = LiveGlowRed,
-                )
-                Spacer(Modifier.height(4.dp))
-                Box(
-                    Modifier.size(56.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(GoLivePurple1, GoLivePurple2)))
-                        .clickable(onClick = onGoLive),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.PlayArrow, "Go Live",
-                        tint = Color.White, modifier = Modifier.size(24.dp),
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                // Pontos pulsantes abaixo do botão
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(LiveRed))
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(LiveRed.copy(alpha = 0.75f)))
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(LiveRed.copy(alpha = 0.75f)))
-                }
-                Spacer(Modifier.height(2.dp))
-            }
-
-            // MENSAGEM
-            NavSlot(Modifier.weight(1f), active = false, onClick = onMessages) {
-                Icon(
-                    Icons.Outlined.Email, "Mensagens",
-                    tint = Color(0xFF9CA3AF), modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text("MENSAGEM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9CA3AF))
-            }
-
-            // PERFIL
-            NavSlot(Modifier.weight(1f), active = false, onClick = onProfile) {
-                UserAvatarUrl(
-                    user?.avatarUrl ?: user?.avatar, user?.name,
-                    size = 24.dp,
-                    modifier = Modifier.border(1.dp, Color.Gray, CircleShape),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text("PERFIL", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9CA3AF))
-            }
-        }
-    }
-}
-
-@Composable
-private fun NavSlot(
-    modifier: Modifier,
-    active: Boolean,
-    onClick: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier.clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom,
-        content = content,
-    )
 }

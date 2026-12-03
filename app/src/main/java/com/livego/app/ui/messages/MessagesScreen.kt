@@ -53,6 +53,7 @@ fun MessagesScreen(
     onOpenUser: (String) -> Unit = {},
     onOpenStream: (String) -> Unit = {},
     onOpenFriendRequests: () -> Unit = {},
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     var tab by remember { mutableStateOf(0) } // 0=Mensagens 1=Amigos
     var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
@@ -136,6 +137,9 @@ fun MessagesScreen(
                 )
             }
         }
+
+        // Bottom nav (FooterNav.tsx — visível na aba /messages do web)
+        bottomBar?.invoke()
     }
 
     // ===== Modal: apagar histórico (long-press) =====

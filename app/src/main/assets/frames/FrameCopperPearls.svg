@@ -1,0 +1,20 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="emeraldGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#A16207"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="88" height="88" rx="8" fill="none" stroke="url(#emeraldGold)" stroke-width="4"/>
+  <rect x="12" y="12" width="76" height="76" rx="4" fill="none" stroke="url(#emeraldGold)" stroke-width="1" stroke-dasharray="4 2"/>
+  <rect x="18" y="18" width="64" height="64" rx="2" fill="none" stroke="url(#emeraldGold)" stroke-width="2"/>
+  <g transform="translate(6,6)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(82,6)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(6,82)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(82,82)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(44,2)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(44,86)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(2,44)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+  <g transform="translate(86,44)"><path d="M6,0 L12,6 L6,12 L0,6 Z" fill="#10B981" stroke="#047857" stroke-width="1"/><path d="M6,2 L10,6 L6,10 L2,6 Z" fill="#6EE7B7"/></g>
+</svg>

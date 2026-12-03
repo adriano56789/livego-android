@@ -11,12 +11,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Copyright
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -186,7 +198,7 @@ internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 // ══════════════════════════════════════════════════════════════════
-// Configurações (SettingsScreen web — lista de opções)
+// Configurações (SettingsScreen web — lista plana igual ao site)
 // ══════════════════════════════════════════════════════════════════
 @Composable
 fun SettingsScreen(
@@ -195,94 +207,167 @@ fun SettingsScreen(
     onOpenRoute: (String) -> Unit = {},
 ) {
     val me by AuthStore.user.collectAsState()
-    var showLogout by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        TopBar("Configurações", onBack)
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsGroup("Conta") {
-                SettingsRow("Editar Perfil", onClick = { onOpenRoute("edit-profile") })
-                SettingsRow("Dados cadastrais", onClick = { onOpenRoute("cadastral-data") })
-                SettingsRow("Informações básicas", onClick = { onOpenRoute("basic-info") })
-                SettingsRow("Molduras", onClick = { onOpenRoute("frames") })
-                SettingsRow("Contas conectadas", onClick = { onOpenRoute("connected-accounts") })
-                SettingsRow("Excluir conta", onClick = { onOpenRoute("delete-account") })
+    fun togglePref(key: String, newVal: Boolean, apply: (User) -> User) {
+        val original = me ?: return
+        AuthStore.updateUser(apply(original))
+        scope.launch {
+            try {
+                val res = ApiClient.api.updateUser(original.id, mapOf(key to newVal))
+                val fresh = res["user"] ?: res["data"]
+                if (fresh != null) {
+                    AuthStore.updateUser(
+                        com.google.gson.Gson().fromJson(
+                            com.google.gson.Gson().toJson(fresh), User::class.java,
+                        ),
+                    )
+                }
+            } catch (_: Exception) {
+                AuthStore.updateUser(original)
             }
-            SettingsGroup("Privacidade") {
-                SettingsRow("Privacidade", onClick = { onOpenRoute("privacy-settings") })
-                SettingsRow("Lives privadas", onClick = { onOpenRoute("private-live-settings") })
-                SettingsRow("Proteção de avatar", onClick = { onOpenRoute("avatar-protection") })
-                SettingsRow("Lista de bloqueados", onClick = { onOpenRoute("block-list") })
-            }
-            SettingsGroup("Notificações") {
-                SettingsRow("Notificações", onClick = { onOpenRoute("notification-settings") })
-                SettingsRow("Notificações push", onClick = { onOpenRoute("push-settings") })
-                SettingsRow("Notificações de presentes", onClick = { onOpenRoute("gift-notifications") })
-                SettingsRow("Quem pode me enviar mensagens", onClick = { onOpenRoute("who-can-message") })
-            }
-            SettingsGroup("Transmissão") {
-                SettingsRow("Timer da Batalha PK", onClick = { onOpenRoute("pk-timer-settings") })
-                SettingsRow("Qualidade de vídeo", onClick = { onOpenRoute("video-quality") })
-                SettingsRow("Zoom da câmera", onClick = { onOpenRoute("zoom-settings") })
-                SettingsRow("Tradução", onClick = { onOpenRoute("translation-settings") })
-                SettingsRow("Verificação etária", onClick = { onOpenRoute("age-verification-settings") })
-                SettingsRow("Ganhos", onClick = { onOpenRoute("earnings-info") })
-            }
-            SettingsGroup("App") {
-                SettingsRow("Idioma", onClick = { onOpenRoute("language") }, trailing = { Text("Português", color = TextSecondary, fontSize = 13.sp) })
-                SettingsRow("Versão do app", onClick = { onOpenRoute("app-version") })
-                SettingsRow("Direitos autorais", onClick = { onOpenRoute("copyright") })
-                SettingsRow("Central de ajuda", onClick = { onOpenRoute("faq") })
-            }
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { showLogout = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0x33EF4444)),
-            ) { Text("Sair da conta", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.height(32.dp))
         }
     }
 
-    if (showLogout) {
-        ConfirmDialog(
-            title = "Sair",
-            message = "Deseja sair da sua conta?",
-            confirmText = "Sair",
-            destructive = true,
-            onConfirm = { AuthStore.logout(); onLogout() },
-            onDismiss = { showLogout = false },
-        )
+    Column(Modifier.fillMaxSize().background(BgDark)) {
+        TopBar("Configurações", onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            // ── Toggle: prévia das transmissões (igual ao topo do web) ──
+            SettingsToggleRow(
+                icon = Icons.Default.PlayCircle,
+                title = "Mostrar prévia das transmissões",
+                desc = "Ative para ver a transmissão passando direto nos cards, sem precisar entrar na live.",
+                checked = me?.streamPreviewEnabled == true,
+                onToggle = { v ->
+                    togglePref("streamPreviewEnabled", v) { u -> u.copy(streamPreviewEnabled = v) }
+                },
+            )
+
+            // ── Itens de menu (mesma ordem do web) ──
+            SettingsNavRow(Icons.Default.Link, "Contas Conectadas") { onOpenRoute("connected-accounts") }
+            SettingsNavRow(Icons.Default.Notifications, "Configurações de notificação") { onOpenRoute("notification-settings") }
+            SettingsNavRow(Icons.Default.CardGiftcard, "Notificações de Presente") { onOpenRoute("gift-notifications") }
+            SettingsNavRow(Icons.Default.Email, "Convite privado ao vivo") { onOpenRoute("private-live-settings") }
+            SettingsNavRow(Icons.Default.Lock, "Configurações de privacidade") { onOpenRoute("privacy-settings") }
+            SettingsNavRow(Icons.Default.CreditCard, "Informações de Ganhos") { onOpenRoute("earnings-info") }
+            SettingsNavRow(Icons.Default.Language, "Idioma") { onOpenRoute("language") }
+            SettingsNavRow(Icons.Default.Copyright, "Direitos Autorais") { onOpenRoute("copyright") }
+            SettingsNavRow(Icons.Default.Smartphone, "Versão do aplicativo") { onOpenRoute("app-version") }
+            SettingsNavRow(Icons.Default.Search, "Ajuste de Zoom") { onOpenRoute("zoom-settings") }
+            SettingsNavRow(Icons.Default.Delete, "Excluir Conta", destructive = true) { onOpenRoute("delete-account") }
+
+            // ── Toggle: proteção de tela (igual ao fim da lista do web) ──
+            SettingsToggleRow(
+                icon = Icons.Default.Lock,
+                title = "Bloquear prints e gravação de tela",
+                desc = "Ao marcar, quem tentar tirar print ou gravar a tela verá tudo preto (no app Android). Também bloqueia salvar, copiar, baixar ou compartilhar sua foto e seus vídeos — inclusive por bot do Telegram. A live continua podendo ser compartilhada.",
+                checked = me?.screenSecurityEnabled == true,
+                onToggle = { v ->
+                    togglePref("screenSecurityEnabled", v) { u -> u.copy(screenSecurityEnabled = v) }
+                },
+            )
+        }
+
+        // ── Footer: botão Sair (vermelho #EA334D, rounded-full) ──
+        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 32.dp)) {
+            Button(
+                onClick = onLogout,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(26.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA334D)),
+            ) {
+                Text("Sair", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
-@Composable
-private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column {
-        Text(title, color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BgCard),
-            content = content,
-        )
-    }
-}
+private val SettingsIconGray = Color(0xFFD1D5DB)
+private val SettingsChevronGray = Color(0xFF52525B)
+private val SettingsDescGray = Color(0xFF71717A)
+private val SettingsRed = Color(0xFFEF4444)
 
 @Composable
-private fun ColumnScope.SettingsRow(label: String, onClick: () -> Unit = {}, trailing: @Composable (() -> Unit)? = null) {
+private fun SettingsNavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        trailing?.invoke()
-        if (trailing == null) {
-            Text("›", color = TextFaint, fontSize = 18.sp)
+        Icon(
+            icon, null,
+            tint = if (destructive) SettingsRed else SettingsIconGray,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            label,
+            color = if (destructive) SettingsRed else Color.White,
+            fontSize = 15.sp,
+            modifier = Modifier.weight(1f),
+        )
+        if (!destructive) {
+            Icon(Icons.Default.ChevronRight, null, tint = SettingsChevronGray, modifier = Modifier.size(20.dp))
         }
     }
-    Hairline(Modifier.padding(start = 14.dp))
+}
+
+@Composable
+private fun SettingsToggleRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    desc: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Row(Modifier.weight(1f)) {
+            Icon(icon, null, tint = SettingsIconGray, modifier = Modifier.size(20.dp).padding(top = 1.dp))
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(title, color = Color.White, fontSize = 15.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(desc, color = SettingsDescGray, fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        LiveSwitch(checked = checked, onCheckedChange = onToggle)
+    }
+}
+
+// Switch custom igual ao CustomSwitch do web: 46x26, trilho teal #00DADE,
+// bolinha branca 18dp.
+@Composable
+private fun LiveSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Box(
+        Modifier.size(width = 46.dp, height = 26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (checked) Color(0xFF00DADE) else Color(0xFF3E4146))
+            .clickable { onCheckedChange(!checked) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .align(
+                    androidx.compose.ui.BiasAlignment(
+                        horizontalBias = if (checked) 1f else -1f,
+                        verticalBias = 0f,
+                    ),
+                )
+                .padding(horizontal = 4.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════
