@@ -197,7 +197,7 @@ fun ChatScreen(
                 onClick = ::send,
                 containerColor = AccentPink,
                 contentColor = Color.White,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(48.dp),
                 shape = RoundedCornerShape(22.dp),
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, "Enviar", modifier = Modifier.size(18.dp))

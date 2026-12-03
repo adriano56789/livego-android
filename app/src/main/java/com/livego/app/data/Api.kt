@@ -504,6 +504,13 @@ interface LiveGoApi {
     @POST("api/streams/{id}/cover")
     suspend fun uploadStreamCover(@Path("id") id: String, @Body body: Map<String, Any?>): Map<String, Any?>
 
+    @Multipart
+    @POST("api/upload/cover/{id}")
+    suspend fun uploadStreamCoverFile(
+        @Path("id") id: String,
+        @Part cover: okhttp3.MultipartBody.Part,
+    ): Map<String, Any?>
+
     @GET("api/streams/{id}/status")
     suspend fun getStreamStatus(@Path("id") id: String): Map<String, Any?>
 

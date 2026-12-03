@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import coil.compose.AsyncImage
 import com.livego.app.beauty.BeautySession
 import com.livego.app.data.ApiClient
@@ -98,6 +101,7 @@ fun GoLiveScreen(
     // ── Estado do formulário (useStreamManager web) ──────────────
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var coverUrl by remember { mutableStateOf<String?>(null) }
     var selectedCategory by remember { mutableStateOf("popular") }
     var selectedRegion by remember { mutableStateOf(user?.country?.lowercase() ?: "global") }
     var isPrivate by remember { mutableStateOf(false) }
@@ -197,6 +201,42 @@ fun GoLiveScreen(
         } catch (_: Exception) { false }
     }
 
+    // Seleção de capa — equivalente ao <input type="file"> do web
+    val coverPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val sid = ensureDraft()
+                    if (sid == null) {
+                        error = "Falha ao preparar transmissão. Tente novamente."; return@launch
+                    }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes == null || bytes.isEmpty()) {
+                        error = "Não foi possível ler a imagem."; return@launch
+                    }
+                    val mime = (context.contentResolver.getType(uri) ?: "image/jpeg")
+                        .toMediaTypeOrNull() ?: "image/jpeg".toMediaType()
+                    val part = okhttp3.MultipartBody.Part.createFormData(
+                        "cover", "cover.jpg", bytes.toRequestBody(mime)
+                    )
+                    val res = ApiClient.api.uploadStreamCoverFile(sid, part)
+                    if (res["success"] == true) {
+                        val stream = res["stream"] as? Map<*, *>
+                        coverUrl = (res["coverUrl"] ?: stream?.get("coverUrl")
+                            ?: stream?.get("cover"))?.toString()
+                        showToast("Capa da live atualizada!")
+                    } else {
+                        error = "Falha ao enviar a capa."
+                    }
+                } catch (e: Exception) {
+                    error = "Falha ao enviar a capa: ${e.message}"
+                }
+            }
+        }
+    }
+
     // Pré-criação do draft (web: 1,5s após abrir, se não for sala de voz)
     LaunchedEffect(Unit) {
         delay(1500)
@@ -274,19 +314,27 @@ fun GoLiveScreen(
             ) {
                 // ── StreamConfigForm: capa + título + descrição + Salvar ──
                 Row(verticalAlignment = Alignment.Top) {
-                    // Botão de capa 64×64
+                    // Botão de capa 64×64 — abre seletor de imagem e faz upload (web: file input)
                     Box(
                         Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
                             .background(Color(0xCC1F1F1F))
-                            .clickable { /* upload de capa — web usa file input */ },
+                            .clickable { coverPicker.launch("image/*") },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("+", color = Color(0xFFB0B0B0), fontSize = 24.sp,
-                                fontWeight = FontWeight.Light)
-                            Text("Adicionar Capa", color = Color(0xFFB0B0B0),
-                                fontSize = 10.sp, maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (coverUrl != null) {
+                            AsyncImage(
+                                model = coverUrl, contentDescription = "Capa da live",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("+", color = Color(0xFFB0B0B0), fontSize = 24.sp,
+                                    fontWeight = FontWeight.Light)
+                                Text("Adicionar Capa", color = Color(0xFFB0B0B0),
+                                    fontSize = 10.sp, maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
                         }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -362,7 +410,7 @@ fun GoLiveScreen(
                         Modifier.clip(RoundedCornerShape(999.dp))
                             .background(PillBg)
                             .clickable { showCategorySheet = true }
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Text(
                             CATEGORIES.firstOrNull { it.key == selectedCategory }?.label ?: "Popular",
@@ -373,7 +421,7 @@ fun GoLiveScreen(
                         Modifier.clip(RoundedCornerShape(999.dp))
                             .background(PillBg)
                             .clickable { showRegionSheet = true }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RegionFlag(selectedRegion, 16.dp)
@@ -518,7 +566,7 @@ fun GoLiveScreen(
                             Spacer(Modifier.width(6.dp))
                             // Botão salvar 💾
                             Box(
-                                Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
+                                Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
                                     .background(if (savingFee) ToolsPurple.copy(alpha = 0.3f) else ToolsPurple.copy(alpha = 0.2f))
                                     .clickable(enabled = !savingFee) {
                                         savingFee = true
@@ -672,13 +720,18 @@ fun GoLiveScreen(
 
 @Composable
 private fun GlassIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    // Área de toque 48dp (recomendação Android) com visual de 32dp — igual ao web
     Box(
-        Modifier.size(32.dp).clip(CircleShape)
-            .background(Color(0x661A1D1F))
-            .border(1.dp, Color(0x14FFFFFF), CircleShape)
-            .clickable(onClick = onClick),
+        Modifier.size(48.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { content() }
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape)
+                .background(Color(0x661A1D1F))
+                .border(1.dp, Color(0x14FFFFFF), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
 }
 
 /** Linha do StreamToolsPanel: [top border] icon + label + trailing/chevron */

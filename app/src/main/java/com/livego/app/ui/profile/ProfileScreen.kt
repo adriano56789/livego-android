@@ -116,7 +116,7 @@ fun ProfileScreen(
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(0xFFEF4444))
                             .clickable { onEnterMyStream() }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Text("AO VIVO", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }

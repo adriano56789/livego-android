@@ -148,7 +148,7 @@ fun VoiceRoomScreen(roomId: String, onBack: () -> Unit) {
                 onClick = { micOn = !micOn },
                 containerColor = if (micOn) AccentPink else BgCard2,
                 contentColor = Color.White,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(48.dp),
                 shape = CircleShape,
             ) {
                 Icon(

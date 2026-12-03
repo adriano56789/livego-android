@@ -127,7 +127,7 @@ fun HomeScreen(
             )
             Spacer(Modifier.weight(1f))
             // Sino de notificações
-            IconButton(onClick = onOpenNotifications, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onOpenNotifications, modifier = Modifier.size(48.dp)) {
                 Icon(
                     Icons.Outlined.Notifications, "Notificações",
                     tint = Color.White.copy(alpha = 0.9f),
@@ -135,7 +135,7 @@ fun HomeScreen(
                 )
             }
             // Bandeira do país / globo
-            IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
                 val cc = countryCodeOf(user?.country)
                 if (cc.isNotEmpty()) {
                     AsyncImage(
@@ -153,7 +153,7 @@ fun HomeScreen(
                 }
             }
             // Busca
-            IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
                 Icon(
                     Icons.Outlined.Search, "Buscar",
                     tint = Color.White.copy(alpha = 0.9f),

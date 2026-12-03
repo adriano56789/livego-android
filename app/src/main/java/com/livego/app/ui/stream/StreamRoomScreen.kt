@@ -347,7 +347,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
             // Ferramentas da live (roleta, co-host, PK, etc.)
             IconButton(
                 onClick = { showTools = true },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
                     .clip(CircleShape).background(Color(0x66000000)),
             ) {
                 Text("🛠️", fontSize = 18.sp)
@@ -433,7 +433,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
                         likes += if (isLiked) 1 else -1
                         if (likes < 0) likes = 0
                     },
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         Icons.Default.Favorite,
@@ -449,7 +449,7 @@ fun StreamRoomScreen(streamId: String, onBack: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(
                     onClick = { showGifts = !showGifts },
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Text("🎁", fontSize = 24.sp)
                 }
