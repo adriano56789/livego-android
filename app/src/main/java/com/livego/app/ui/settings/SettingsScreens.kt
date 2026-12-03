@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -241,36 +242,105 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDeleted: () -> Unit) {
     }
 }
 
-// ── EarningsInfoScreen ───────────────────────────────────────────────
+// ── EarningsInfoScreen — réplica fiel do web (página estática,
+// sem chamada de API: só texto da política de ganhos) ────────────────
 @Composable
 fun EarningsInfoScreen(onBack: () -> Unit) {
-    var info by remember { mutableStateOf<Map<String, Any?>>(emptyMap()) }
-    LaunchedEffect(Unit) {
-        val userId = AuthStore.currentUser?.id ?: return@LaunchedEffect
-        try { info = ApiClient.api.getEarnings(userId) } catch (_: Exception) { }
-    }
-    SettingsScaffold("Informações de ganhos", onBack) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Como funcionam os ganhos", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        // Header: voltar + título à esquerda (igual EarningsInfoScreen.tsx)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Voltar",
+                    tint = Color.White, modifier = Modifier.size(24.dp),
+                )
+            }
             Text(
-                "Seus ganhos vêm de presentes recebidos nas lives. Uma porcentagem é retida pela plataforma e o restante fica disponível para saque.",
-                color = TextSecondary, fontSize = 13.sp,
+                "Informações de Ganhos",
+                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 10.dp),
             )
-            EarningsRow("Ganhos totais", (info["total_earnings"] ?: info["totalEarnings"] ?: 0).toString())
-            EarningsRow("Disponível", (info["available"] ?: info["available_balance"] ?: 0).toString())
-            EarningsRow("Sacado", (info["earnings_withdrawn"] ?: info["withdrawn"] ?: 0).toString())
-            Spacer(Modifier.height(10.dp))
-            Text("Regras:", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("• Saques processados via PIX ou cartão\n• Taxa de plataforma aplicada sobre presentes\n• Ganhos bloqueados por chargeback", color = TextSecondary, fontSize = 12.sp)
         }
-    }
-}
 
-@Composable
-private fun EarningsRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(BgCard).padding(14.dp)) {
-        Text(label, color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(value, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 80.dp),
+        ) {
+            // Título grande
+            Text(
+                "Nossa Política de 'Ganhos'",
+                color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+            )
+
+            // Seção 1 — Conversão
+            Text(
+                "Conversão de Ganhos para Dinheiro",
+                color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "A conversão dos seus 'Ganhos' acumulados na plataforma para Reais (BRL) é totalmente gratuita. Não há nenhuma taxa oculta neste processo. Seu saldo de Ganhos é convertido usando a taxa de câmbio atual da plataforma.",
+                color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
+            )
+            Spacer(Modifier.height(24.dp))
+
+            // Seção 2 — Taxa de saque
+            Text(
+                "Taxa de Saque",
+                color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Quando você solicita um saque, uma taxa de serviço é aplicada para cobrir os custos operacionais e de processamento de pagamento. A divisão é transparente:",
+                color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
+            )
+            Spacer(Modifier.height(16.dp))
+
+            // Card dourado — 80% streamer
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x991C1F26))
+                    .border(1.dp, Color(0x4DC5A880), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Text(
+                    "80% para Você (Streamer)",
+                    color = Color(0xFFE7C594), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26C5A880)))
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "A maior parte do valor é sua! Acreditamos em recompensar nossos criadores de conteúdo.",
+                    color = Color(0xFFD4D4D8), fontSize = 14.sp, lineHeight = 22.sp,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            // Card escuro — 20% plataforma
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x661C1F26))
+                    .border(1.dp, Color(0x0AFFFFFF), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Text(
+                    "20% para a Plataforma",
+                    color = Color(0xFFF4F4F5), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                Text(
+                    "Esta taxa nos ajuda a manter a plataforma segura, desenvolver novos recursos e oferecer suporte à comunidade.",
+                    color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
+                )
+            }
+        }
     }
 }
 
