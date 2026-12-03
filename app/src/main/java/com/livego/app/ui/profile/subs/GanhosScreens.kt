@@ -161,7 +161,9 @@ fun GanhosTab(onConfigure: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.height(8.dp))
@@ -308,8 +310,7 @@ fun GanhosTab(onConfigure: () -> Unit) {
                 }
             },
             enabled = !withdrawDisabled,
-            modifier = Modifier.fillMaxWidth().height(54.dp)
-                .padding(top = 8.dp, bottom = 32.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7A3BE9)),
         ) {

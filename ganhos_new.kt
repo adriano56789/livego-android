@@ -524,8 +524,7 @@ fun GanhosTab(onConfigure: () -> Unit) {
                 }
             },
             enabled = !withdrawDisabled,
-            modifier = Modifier.fillMaxWidth().height(54.dp)
-                .padding(top = 8.dp, bottom = 32.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7A3BE9)),
         ) {

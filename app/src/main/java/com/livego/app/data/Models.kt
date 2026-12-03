@@ -38,6 +38,9 @@ data class User(
     val currentStreamId: String? = null,
     val location: String? = null,
     val platformEarnings: Double? = null,
+    val ageVerified: Boolean? = null,
+    val ageVerificationStatus: String? = null,
+    val isVerified: Boolean? = null,
     @SerializedName("withdrawal_method")
     val withdrawalMethod: Map<String, Any?>? = null,
 )
@@ -88,6 +91,10 @@ data class ChatMessage(
     val isInterim: Boolean? = null,
     val isRoulette: Boolean? = null,
     val isGift: Boolean? = null,
+    val gender: String? = null,
+    val age: Int? = null,
+    val isModerator: Boolean? = null,
+    val username: String? = null,
     val activeBubbleId: String? = null,
     val activeFrameId: String? = null,
     val giftName: String? = null,

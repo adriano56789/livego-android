@@ -12,11 +12,11 @@ android {
         applicationId = "com.livego.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 48
-        versionName = "2.0.8"
+        versionCode = 49
+        versionName = "2.0.9"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -62,6 +62,18 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Assets do SDK Tencent Effect (beleza paga) — não usados; painel
+            // de beleza próprio virá no futuro. Corta ~90MB do APK.
+            excludes += listOf(
+                "assets/MotionRes/**",
+                "assets/Light3DPlugin/**",
+                "assets/LightSegmentPlugin/**",
+                "assets/LightCore/**",
+                "assets/LightHandPlugin/**",
+                "assets/LightBodyPlugin/**",
+                "assets/beauty_panel/**",
+                "assets/lut/**",
+            )
         }
     }
 }

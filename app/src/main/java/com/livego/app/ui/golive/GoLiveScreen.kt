@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,7 +35,12 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import coil.compose.AsyncImage
-import com.livego.app.beauty.BeautySession
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.ui.theme.*
@@ -48,7 +52,7 @@ private val PillBg = Color(0xCC2A2A2E)      // #2a2a2e/80
 private val PillText = Color(0xFFE2E2E2)
 private val ToolsPurple = Color(0xFF9747FF)
 private val CyanBright = Color(0xFF00E5FF)
-private val GlassStrongLocal = Color(0xB316191F) // glass-strong web
+private val GlassStrongLocal = Color(0xFF16191F) // opaco para não vazar texto atrás dos modais
 private val RowDivider = Color(0x10FFFFFF) // border-[#ffffff10]
 private val ResSelectedBg = Color(0x40BD00FF)
 private val ResSelectedBorder = Color(0x80BD00FF)
@@ -111,7 +115,6 @@ fun GoLiveScreen(
 
     // ── Estado de UI ─────────────────────────────────────────────
     var isUiVisible by remember { mutableStateOf(true) }
-    var showBeautyPanel by remember { mutableStateOf(false) }
     var showCategorySheet by remember { mutableStateOf(false) }
     var showRegionSheet by remember { mutableStateOf(false) }
     var showManual by remember { mutableStateOf(false) }
@@ -135,9 +138,6 @@ fun GoLiveScreen(
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         )
     }
-    var beautySession by remember { mutableStateOf<BeautySession?>(null) }
-    var beautyError by remember { mutableStateOf<String?>(null) }
-
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants -> cameraPerm = grants[android.Manifest.permission.CAMERA] == true }
@@ -146,7 +146,40 @@ fun GoLiveScreen(
             arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
         )
     }
-    DisposableEffect(Unit) { onDispose { beautySession?.release() } }
+    // Câmera crua via CameraX — mesmo fluxo do web (getUserMedia → <video>).
+    // O painel de beleza próprio do LiveGo entra aqui depois (sem SDK pago).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var lensFacing by remember { mutableStateOf(CameraSelector.LENS_FACING_FRONT) }
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var previewViewReady by remember { mutableStateOf(false) }
+    val previewView = remember {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.PERFORMANCE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { cameraProvider?.unbindAll() }
+    }
+    LaunchedEffect(cameraPerm, lensFacing, previewViewReady) {
+        if (!cameraPerm || !previewViewReady) return@LaunchedEffect
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            try {
+                val provider = future.get()
+                cameraProvider = provider
+                provider.unbindAll()
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
+                provider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.Builder().requireLensFacing(lensFacing).build(),
+                    preview,
+                )
+            } catch (_: Exception) {}
+        }, ContextCompat.getMainExecutor(context))
+    }
 
     // Resolução preferida da câmera — lida do banco como o web (beauty settings)
     LaunchedEffect(user?.id) {
@@ -253,37 +286,21 @@ fun GoLiveScreen(
         // ===== Preview da câmera em tela cheia =====
         if (cameraPerm) {
             AndroidView(
-                factory = { ctx ->
-                    BeautySession(ctx).also { s ->
-                        beautySession = s
-                        s.onReady = {
-                            s.start()
-                            s.setPanelVisible(showBeautyPanel)
-                        }
-                        s.onLicenseError = { beautyError = it }
-                        s.onCameraError = {
-                            beautyError = "Câmera indisponível neste dispositivo"
-                        }
-                    }.root
+                factory = {
+                    previewViewReady = true
+                    previewView
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-            LaunchedEffect(showBeautyPanel) {
-                beautySession?.setPanelVisible(showBeautyPanel)
-            }
-            beautyError?.let {
-                Text(it, color = Color(0xFFEF4444), fontSize = 12.sp,
-                    modifier = Modifier.align(Alignment.Center))
-            }
         } else {
             Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                 Text("Permita o acesso à câmera para ver a prévia", color = Color(0xFFA0A6A4), fontSize = 13.sp)
             }
         }
 
-        // Toque em qualquer lugar restaura a UI (web: cameraPreview.showUi no backdrop)
+        // Toque em qualquer lugar (exceto rodapé) restaura a UI (web: cameraPreview.showUi no backdrop)
         if (!isUiVisible) {
-            Box(Modifier.fillMaxSize().clickable { isUiVisible = true })
+            Box(Modifier.fillMaxSize().padding(bottom = 90.dp).clickable { isUiVisible = true })
         }
 
         // ===== Conteúdo (visível quando isUiVisible) =====
@@ -439,9 +456,9 @@ fun GoLiveScreen(
                     ToolRow(icon = "📖", label = "Manual de Transmissão ao Vivo") {
                         showManual = true
                     }
-                    // Efeitos de Beleza → abre/fecha o painel XMagic
+                    // Efeitos de Beleza → painel próprio do LiveGo (em breve)
                     ToolRow(icon = "✨", label = "Efeitos de Beleza") {
-                        showBeautyPanel = !showBeautyPanel
+                        showToast("Painel de beleza próprio em breve")
                     }
                     // Resolução da Câmera (expansível)
                     ToolRow(
@@ -583,7 +600,6 @@ fun GoLiveScreen(
                     )
                 }
 
-                error?.let { Text(it, color = Color(0xFFEF4444), fontSize = 12.sp) }
                 toast?.let {
                     Text(it, color = CyanBright, fontSize = 13.sp,
                         modifier = Modifier.fillMaxWidth()
@@ -591,88 +607,86 @@ fun GoLiveScreen(
                             .padding(10.dp))
                 }
             }
+        }
 
-            // ===== Rodapé: botão Iniciar (oculto com painel de beleza aberto) =====
-            if (!showBeautyPanel) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .padding(16.dp),
-                ) {
-                    Button(
-                        onClick = {
-                            val uid = user?.id
-                            if (uid.isNullOrEmpty()) {
-                                error = "Faça login para transmitir"; return@Button
-                            }
-                            loading = true
-                            error = null
-                            scope.launch {
-                                try {
-                                    if (isVoiceRoom) {
-                                        // POST /api/voice-rooms — cria a sala e abre
-                                        val res = ApiClient.api.createVoiceRoom(mapOf(
-                                            "hostId" to uid,
-                                            "name" to title.ifBlank { "Sala de ${user?.name ?: "host"}" },
-                                            "category" to "voice_chat",
-                                            "minLevelToSpeak" to 1,
-                                            "isPrivate" to isPrivate,
-                                            "entryFee" to entryFee,
-                                        ))
-                                        val room = res["room"] as? Map<*, *>
-                                        val roomId = (room?.get("roomId") ?: room?.get("id")
-                                            ?: res["roomId"])?.toString()
-                                        if (res["success"] == true && roomId != null) {
-                                            onOpenVoiceRoom(roomId)
-                                        } else {
-                                            error = "Falha ao criar sala de voz."
-                                        }
+        // ===== Rodapé: botão Iniciar (sempre visível) =====
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(16.dp),
+        ) {
+                Button(
+                    onClick = {
+                        val uid = user?.id
+                        if (uid.isNullOrEmpty()) {
+                            showToast("Faça login para transmitir"); return@Button
+                        }
+                        loading = true
+                        scope.launch {
+                            try {
+                                if (isVoiceRoom) {
+                                    val res = ApiClient.api.createVoiceRoom(mapOf(
+                                        "hostId" to uid,
+                                        "name" to title.ifBlank { "Sala de ${user?.name ?: "host"}" },
+                                        "category" to "voice_chat",
+                                        "minLevelToSpeak" to 1,
+                                        "isPrivate" to isPrivate,
+                                        "entryFee" to entryFee,
+                                    ))
+                                    val room = res["room"] as? Map<*, *>
+                                    val roomId = (room?.get("roomId") ?: room?.get("id")
+                                        ?: res["roomId"])?.toString()
+                                    if (res["success"] == true && roomId != null) {
+                                        onOpenVoiceRoom(roomId)
                                     } else {
-                                        // Fluxo normal: draft → publish → abre a sala
-                                        val sid = ensureDraft()
-                                        if (sid == null) {
-                                            error = "Falha ao preparar transmissão. Tente novamente."
-                                        } else {
-                                            ApiClient.api.publishStream(sid)
-                                            onOpenStream(sid)
-                                        }
+                                        showToast("Falha ao criar sala de voz.")
                                     }
-                                } catch (e: Exception) {
-                                    error = "Erro ao iniciar: ${e.message}"
-                                } finally {
-                                    loading = false
+                                } else {
+                                    val sid = ensureDraft()
+                                    if (sid == null) {
+                                        showToast("Falha ao preparar transmissão. Tente novamente.")
+                                    } else {
+                                        ApiClient.api.publishStream(sid)
+                                        onOpenStream(sid)
+                                    }
                                 }
+                            } catch (e: Exception) {
+                                showToast("Erro ao iniciar: ${e.message}")
+                            } finally {
+                                loading = false
                             }
+                        }
+                    },
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isVoiceRoom) Color(0xFF0891B2) else Color(0xFF22C55E),
+                    ),
+                ) {
+                    Text(
+                        when {
+                            loading -> "Criando..."
+                            isVoiceRoom -> "Entrar na Sala"
+                            else -> "Iniciar Transmissão"
                         },
-                        enabled = !loading,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isVoiceRoom) Color(0xFF0891B2) else Color(0xFF22C55E),
-                        ),
-                    ) {
-                        Text(
-                            when {
-                                loading -> "Criando..."
-                                isVoiceRoom -> "Entrar na Sala"
-                                else -> "Iniciar Transmissão"
-                            },
-                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                        )
-                    }
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                    )
                 }
             }
-        }
 
         // ===== Header: 3 botões glass no topo direito (web: switch cam / hide UI / close) =====
         // Fica DEPOIS do conteúdo na composição = z-20 do web (senão o scroll
         // da coluna cobre os botões e os cliques não chegam).
         // Web: com UI oculta, só o botão fechar permanece visível.
         Row(
-            Modifier.align(Alignment.TopEnd).padding(16.dp),
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (isUiVisible) {
-                GlassIconButton(onClick = { beautySession?.switchCamera() }) {
+                GlassIconButton(onClick = {
+                    lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT)
+                        CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT
+                }) {
                     Icon(Icons.Default.Cameraswitch, "Alternar Câmera", tint = Color.White,
                         modifier = Modifier.size(18.dp))
                 }
