@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
@@ -247,6 +248,62 @@ fun LiveGoLogo(modifier: Modifier = Modifier) {
             style = androidx.compose.ui.text.TextStyle(brush = grad),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+// LinkIcon — dois elos entrelaçados (estilo Heroicons "link").
+@Composable
+fun LinkIcon(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    androidx.compose.foundation.Canvas(modifier.size(24.dp)) {
+        val s = size.minDimension / 24f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 1.7f * s,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        withTransform({
+            rotate(45f, pivot = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2))
+        }) {
+            drawRoundRect(
+                color = tint,
+                topLeft = androidx.compose.ui.geometry.Offset(5.5f * s, 6.5f * s),
+                size = androidx.compose.ui.geometry.Size(5.5f * s, 11f * s),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.75f * s),
+                style = stroke
+            )
+            drawRoundRect(
+                color = tint,
+                topLeft = androidx.compose.ui.geometry.Offset(13f * s, 6.5f * s),
+                size = androidx.compose.ui.geometry.Size(5.5f * s, 11f * s),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.75f * s),
+                style = stroke
+            )
+        }
+    }
+}
+
+// SmartphoneIcon — retângulo de celular com traço inferior (estilo Heroicons "device-phone-mobile").
+@Composable
+fun SmartphoneIcon(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    androidx.compose.foundation.Canvas(modifier.size(24.dp)) {
+        val s = size.minDimension / 24f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 1.7f * s,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = androidx.compose.ui.geometry.Offset(6f * s, 2f * s),
+            size = androidx.compose.ui.geometry.Size(12f * s, 20f * s),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * s),
+            style = stroke
+        )
+        drawLine(
+            color = tint,
+            start = androidx.compose.ui.geometry.Offset(10.5f * s, 18.5f * s),
+            end = androidx.compose.ui.geometry.Offset(13.5f * s, 18.5f * s),
+            strokeWidth = 1.7f * s,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
         )
     }
 }
