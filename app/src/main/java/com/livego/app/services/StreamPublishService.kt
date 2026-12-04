@@ -147,6 +147,7 @@ class StreamPublishService(
         val engine = PublishEngine(
             context = appContext,
             scope = scope,
+            captureMedia = { media },
         )
         publishEngine = engine
         engineListeners.forEach { it(engine) }

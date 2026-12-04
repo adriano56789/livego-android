@@ -138,6 +138,10 @@ interface LiveGoApi {
     @GET("api/search/users")
     suspend fun searchUsersByName(@Query("q") q: String): UsersResponse
 
+    // GET /api/users — lista de usuários (avatarGuard compara hashes de avatar)
+    @GET("api/users")
+    suspend fun getAllUsers(): List<User>
+
     // Fans/seguindo/amigos — MESMAS rotas do web (api.getFansUsers etc.):
     // GET /api/users/{id}/fans|following|friends → array puro de usuários
     @GET("api/users/{id}/fans")

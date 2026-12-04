@@ -13,7 +13,7 @@ class LiveKitVoiceService {
         fun onRemoteAudioRemoved(peerId: String) {}
     }
 
-    private var callbacks = Callbacks()
+    private var callbacks: Callbacks = object : Callbacks {}
     private var roomId = ""
     private var userId = ""
     private var isMuted = false

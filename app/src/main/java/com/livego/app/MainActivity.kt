@@ -9,17 +9,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.livego.app.data.AuthStore
+import com.livego.app.hooks.GlobalNotifications
+import com.livego.app.ui.components.ToastHost
 import com.livego.app.ui.components.UpdateChecker
 import com.livego.app.ui.nav.LiveGoNavHost
 import com.livego.app.ui.theme.LiveGoTheme
+import com.livego.app.ui.web.AppShell
+import com.livego.app.ui.web.AppShellBridge
+import com.livego.app.ui.web.PKInviteModalContent
+import com.livego.app.ui.web.live.InAppNotificationBanner
 
 class MainActivity : ComponentActivity() {
 
@@ -51,6 +59,26 @@ class MainActivity : ComponentActivity() {
 
                 val focusManager = LocalFocusManager.current
                 val keyboardController = LocalSoftwareKeyboardController.current
+                val scope = rememberCoroutineScope()
+
+                // AppShellBridge — contexto global do App.tsx
+                AppShellBridge.appContext = applicationContext
+                AppShellBridge.registerSocketListeners(scope)
+
+                // useGlobalNotifications do web — banners socket globais
+                LaunchedEffect(me?.id) {
+                    val uid = me?.id ?: ""
+                    if (uid.isEmpty()) return@LaunchedEffect
+                    val gn = GlobalNotifications(
+                        scope = scope,
+                        enabled = true,
+                        userId = uid,
+                        streamerLiveEnabled = { true },
+                        skipInvitesWhenInStream = { AppShellBridge.state.activeStream != null },
+                        onNotification = { n -> AppShellBridge.showNotification(n) },
+                    )
+                    gn.start()
+                }
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -69,8 +97,37 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                     ) {
-                        LiveGoNavHost()
-                        UpdateChecker()
+                        // AppShell — shell global do App.tsx: overlays +
+                        // modais + banners por cima do NavHost.
+                        AppShell(
+                            state = AppShellBridge.state,
+                            isLoadingCurrentUser = false,
+                            hasCurrentUser = true, // auth routing é do NavHost
+                            content = { LiveGoNavHost() },
+                            pkInviteModal = { invite ->
+                                PKInviteModalContent(
+                                    invite = invite as? org.json.JSONObject,
+                                    onAccept = { AppShellBridge.acceptPKInvite(it) },
+                                    onReject = { AppShellBridge.rejectPKInvite(it) },
+                                    isAccepting = AppShellBridge.pkInviteAction == "accepting",
+                                    isRejecting = AppShellBridge.pkInviteAction == "rejecting",
+                                )
+                            },
+                            toastStack = {
+                                AppShellBridge.toasts.lastOrNull()?.let { t ->
+                                    ToastHost(toast = t)
+                                }
+                            },
+                            inAppNotificationBanner = {
+                                InAppNotificationBanner(
+                                    notifications = AppShellBridge.notifications,
+                                    onDismiss = { AppShellBridge.dismissNotification(it) },
+                                    onAction = { n -> AppShellBridge.onNotificationAction(scope, n) },
+                                    onSecondaryAction = { n -> AppShellBridge.onNotificationSecondary(scope, n) },
+                                )
+                            },
+                            updateAvailableModal = { UpdateChecker() },
+                        )
                     }
                 }
             }

@@ -78,10 +78,10 @@ interface FaceLandmarkerDetector {
 private const val NOSE_TIP = 1
 private const val LEFT_EYE_OUTER = 33
 private const val RIGHT_EYE_OUTER = 263
-private const val CENTER_BAND = 0.16
-private const val TURN_THRESHOLD = 0.30
-private const val SCALE_FWD = 1.15
-private const val SCALE_BACK = 0.87
+private const val CENTER_BAND = 0.16f
+private const val TURN_THRESHOLD = 0.30f
+private const val SCALE_FWD = 1.15f
+private const val SCALE_BACK = 0.87f
 private const val TURN_HOLD_FRAMES = 3
 private const val DETECT_INTERVAL_MS = 120L
 private const val CENTER_TIMEOUT_MS = 3500L
@@ -171,7 +171,8 @@ fun runLivenessCheck(
                     }
                 }
 
-                val bmp = frameSource() ?: run { delay(DETECT_INTERVAL_MS); continue }
+                val bmp = frameSource()
+                if (bmp == null) { delay(DETECT_INTERVAL_MS); continue }
                 val frame = detector?.detect(bmp)
                 if (frame == null || frame.landmarks.size <= RIGHT_EYE_OUTER) {
                     callbacks.onFace?.invoke(false)
@@ -227,8 +228,8 @@ fun runLivenessCheck(
                             else -> 0f
                         }
                         maxYaw = maxOf(maxYaw, abs(turnScore))
-                        val progress = ((turnScore + TURN_THRESHOLD) / (2 * TURN_THRESHOLD))
-                            .coerceIn(0.0, 1.0)
+                        val progress = (((turnScore + TURN_THRESHOLD) / (2 * TURN_THRESHOLD))
+                            .coerceIn(0f, 1f)).toDouble()
                         callbacks.onProgress?.invoke(progress)
 
                         val confirmed = when (direction) {
@@ -242,9 +243,9 @@ fun runLivenessCheck(
                             if (++turnHold >= TURN_HOLD_FRAMES) {
                                 // anti-spoof: exige piscada OU prova de flash
                                 if (!needAntiSpoof || blinkSeen || lumaDelta >= FLASH_LUMA_DELTA) {
-                                    val conf = ((maxYaw / TURN_THRESHOLD).coerceIn(0.0, 1.0) * 0.7 +
-                                        (if (blinkSeen) 0.2 else 0f) +
-                                        (if (lumaDelta >= FLASH_LUMA_DELTA) 0.1 else 0f)).coerceIn(0.0, 1.0)
+                                    val conf = (((maxYaw / TURN_THRESHOLD).coerceIn(0f, 1f).toDouble() * 0.7 +
+                                        (if (blinkSeen) 0.2 else 0.0) +
+                                        (if (lumaDelta >= FLASH_LUMA_DELTA) 0.1 else 0.0)).coerceIn(0.0, 1.0))
                                     finish(LivenessResult(true, direction, conf, captureFaceCrop(bmp, frame.landmarks)))
                                     return@launch
                                 }

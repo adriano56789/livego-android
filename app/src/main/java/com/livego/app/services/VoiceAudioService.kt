@@ -1,6 +1,7 @@
 package com.livego.app.services
 
 import android.util.Log
+import com.livego.app.player.SdpObserverAdapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,7 +97,7 @@ class VoiceAudioService(
 
         val pc = createPC(peerId)
         peerConnections[peerId] = pc
-        pc.addTrack(local, listOf(MediaStream("local")))
+        pc.addTrack(local, listOf("local"))
 
         pc.createOffer(object : SdpObserverAdapter() {
             override fun onCreateSuccess(sdp: SessionDescription?) {
@@ -123,23 +124,28 @@ class VoiceAudioService(
     private fun setupSignalingListeners() {
         val onEvent = onEventFn ?: return
         cleanupFns += onEvent("voice_webrtc_offer") { data ->
-            val from = data["from"]?.toString() ?: return@let
+            val from = data["from"]?.toString()
             val to = data["to"]?.toString()
-            if (to != userId && from != userId) return@let
-            val sdp = data["sdp"]?.toString() ?: return@let
-            scope.launch(Dispatchers.Main) { handleOffer(from, sdp) }
+            val sdp = data["sdp"]?.toString()
+            if (from != null && sdp != null && (to == userId || to == null)) {
+                scope.launch(Dispatchers.Main) { handleOffer(from, sdp) }
+            }
         }
         cleanupFns += onEvent("voice_webrtc_answer") { data ->
-            val from = data["from"]?.toString() ?: return@let
-            val sdp = data["sdp"]?.toString() ?: return@let
-            scope.launch(Dispatchers.Main) { handleAnswer(from, sdp) }
+            val from = data["from"]?.toString()
+            val sdp = data["sdp"]?.toString()
+            if (from != null && sdp != null) {
+                scope.launch(Dispatchers.Main) { handleAnswer(from, sdp) }
+            }
         }
         cleanupFns += onEvent("voice_webrtc_ice") { data ->
-            val from = data["from"]?.toString() ?: return@let
-            val candidate = data["candidate"]?.toString() ?: return@let
-            val mid = data["sdpMid"]?.toString()
-            val idx = (data["sdpMLineIndex"] as? Number)?.toInt() ?: 0
-            peerConnections[from]?.addIceCandidate(IceCandidate(mid, idx, candidate))
+            val from = data["from"]?.toString()
+            val candidate = data["candidate"]?.toString()
+            if (from != null && candidate != null) {
+                val mid = data["sdpMid"]?.toString()
+                val idx = (data["sdpMLineIndex"] as? Number)?.toInt() ?: 0
+                peerConnections[from]?.addIceCandidate(IceCandidate(mid, idx, candidate))
+            }
         }
     }
 
@@ -147,7 +153,7 @@ class VoiceAudioService(
         if (peerConnections.containsKey(from)) return
         val pc = createPC(from)
         peerConnections[from] = pc
-        localAudioTrack?.let { pc.addTrack(it, listOf(MediaStream("local"))) }
+        localAudioTrack?.let { pc.addTrack(it, listOf("local")) }
         val offer = SessionDescription(SessionDescription.Type.OFFER, sdp)
         pc.setRemoteDescription(object : SdpObserverAdapter() {
             override fun onSetSuccess() {

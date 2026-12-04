@@ -1,5 +1,6 @@
 package com.livego.app.services
 
+import com.google.gson.JsonElement
 import com.livego.app.data.ApiClient
 import com.livego.app.data.ShopItem
 import org.json.JSONArray
@@ -203,9 +204,10 @@ object ShopAPI {
             val res = ApiClient.api.buyFrame(userId, mapOf(
                 "frameId" to frameId, "price" to 100, "durationDays" to 3,
             ))
-            (res["success"] as? Boolean ?: false) to
-                ((res["user"] as? Map<*, *>)?.get("diamonds") as? Number)?.toInt() ?: 0
-        } catch (_: Exception) { false to 0 }
+            val ok = res["success"] as? Boolean ?: false
+            val diamonds = ((res["user"] as? Map<*, *>)?.get("diamonds") as? Number)?.toInt() ?: 0
+            Pair(ok, diamonds)
+        } catch (_: Exception) { Pair(false, 0) }
     }
 
     suspend fun framesEquip(frameId: String?, userId: String): Boolean {

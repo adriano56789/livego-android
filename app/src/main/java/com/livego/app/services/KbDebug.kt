@@ -40,7 +40,13 @@ object KbDebug {
                 put("t", now)
                 put("tag", tag)
                 // métricas de janela preenchidas pelo caller via extra
-                extra?.keys()?.forEach { k -> put(k, extra.get(k)) }
+                extra?.let { ex ->
+                    val keys = ex.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next() as String
+                        put(k, ex.opt(k))
+                    }
+                }
             }
             synchronized(ring) {
                 ring.add(entry)

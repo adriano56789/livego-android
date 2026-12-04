@@ -30,14 +30,14 @@ class SrsPlayerEngine(
     private var autoMuted = false
     private var userMuted = false
     private var attachJob: Job? = null
-    private val listeners = mutableMapOf<String, MutableSet<(Array<Any?>) -> Unit>>()
+    private val listeners = mutableMapOf<String, MutableSet<(Array<out Any?>) -> Unit>>()
 
     var onPlaying: (() -> Unit)? = null
     var onAutoplayMuted: (() -> Unit)? = null
     var onStateChanged: ((PlayerState, PlayerState) -> Unit)? = null
     var onError: ((String, String) -> Unit)? = null
 
-    fun on(event: String, cb: (Array<Any?>) -> Unit): () -> Unit {
+    fun on(event: String, cb: (Array<out Any?>) -> Unit): () -> Unit {
         listeners.getOrPut(event) { mutableSetOf() }.add(cb)
         return { listeners[event]?.remove(cb) }
     }

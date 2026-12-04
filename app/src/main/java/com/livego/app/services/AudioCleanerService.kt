@@ -2,7 +2,6 @@ package com.livego.app.services
 
 import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.AudioTrack
 import android.media.MediaRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +38,7 @@ object AudioCleaner {
         sourceTrack: AudioTrack?,
         mode: String = "stream",
     ): ProcessedAudio? {
-        if (sourceTrack == null || !sourceTrack.enabled) return null
+        if (sourceTrack == null) return null
         return try {
             val cfg = config(mode)
             ProcessedAudio(sourceTrack, cfg)

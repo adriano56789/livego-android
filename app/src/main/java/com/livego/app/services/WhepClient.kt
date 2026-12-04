@@ -5,6 +5,8 @@ import android.util.Log
 import com.livego.app.data.ApiClient
 import com.livego.app.player.SdpObserverAdapter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -98,7 +100,7 @@ object WhepClient {
         )
 
         // validate-access em PARALELO com SDP (regra do web)
-        val accessDeferred = kotlinx.coroutines.async(Dispatchers.IO) {
+        val accessDeferred = async(Dispatchers.IO) {
             try { validateAccess(streamKey) } catch (e: Exception) { null }
         }
 
@@ -130,7 +132,7 @@ object WhepClient {
         val playToken = access?.get("playToken")?.toString() ?: ""
 
         val url = buildWhepUrl(streamKey, layer) + "&playToken=$playToken"
-        val answerSdp = postWhep(url, offer.description)
+        val answerSdp = postWhep(url, offer)
         val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
         suspendCancellableCoroutine<Unit> { cont ->
             pc.setRemoteDescription(object : SdpObserverAdapter() {
@@ -147,7 +149,7 @@ object WhepClient {
     private fun trickleIce(candidate: IceCandidate?) {
         val c = candidate ?: return
         val url = whepResourceUrl ?: return
-        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) { // lint: GlobalScope intencional — trickle ICE fire-and-forget
             try {
                 val body = org.json.JSONObject().apply {
                     put("candidate", c.sdp); put("sdpMid", c.sdpMid); put("sdpMLineIndex", c.sdpMLineIndex)

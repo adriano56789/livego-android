@@ -18,14 +18,14 @@ import kotlinx.coroutines.withContext
 // via tasks-vision — MESMO modelo do ageVerificationService web.
 // Nada roda sozinho — o chamador decide quando pagar o custo de inferência.
 
-interface FaceDetection {
-    val box: RectF
-    val landmarks68: List<Pair<Float, Float>>?  // 478 pts normalizados (MediaPipe)
-    val descriptor: FloatArray?                  // FaceLandmarker não emite — null
-    val expressions: Map<String, Float>?         // blendshapes mapeados
-    val age: Float?                              // não disponível — null
-    val gender: String?                          // não disponível — null
-}
+data class FaceDetection(
+    val box: RectF,
+    val landmarks68: List<Pair<Float, Float>>?,  // 478 pts normalizados (MediaPipe)
+    val descriptor: FloatArray?,                  // FaceLandmarker não emite — null
+    val expressions: Map<String, Float>?,         // blendshapes mapeados
+    val age: Float?,                              // não disponível — null
+    val gender: String?,                          // não disponível — null
+)
 data class RectF(val x: Float, val y: Float, val width: Float, val height: Float)
 
 data class FaceApiResult(
@@ -81,10 +81,17 @@ fun releaseFaceApi() {
     modelsReady = false
 }
 
-private fun toRect(b: com.google.mediapipe.tasks.components.containers.BoundingBox): RectF =
-    RectF(b.xCenter - b.width / 2, b.yCenter - b.height / 2, b.width, b.height)
+/** Bounding box em pixels calculada dos landmarks normalizados (0..1). */
+private fun landmarksToRect(pts: List<Pair<Float, Float>>, w: Int, h: Int): RectF {
+    if (pts.isEmpty()) return RectF(0f, 0f, 0f, 0f)
+    val minX = pts.minOf { it.first } * w
+    val minY = pts.minOf { it.second } * h
+    val maxX = pts.maxOf { it.first } * w
+    val maxY = pts.maxOf { it.second } * h
+    return RectF(minX, minY, maxX - minX, maxY - minY)
+}
 
-private const val EXPR_MAP = mapOf(
+private val EXPR_MAP = mapOf(
     "browInnerUp" to "surprised", "eyeBlinkLeft" to "blink_l", "eyeBlinkRight" to "blink_r",
     "eyeSquintLeft" to "squint_l", "eyeSquintRight" to "squint_r",
     "mouthSmileLeft" to "smile_l", "mouthSmileRight" to "smile_r",
@@ -99,13 +106,11 @@ private suspend fun detectAll(source: Bitmap): FaceApiResult = withContext(Dispa
     mpImage.close()
     val dets = mutableListOf<FaceDetection>()
     val normLandmarks = result.faceLandmarks()
-    val boxes = result.faceBoundingBoxes()
-    val blendshapes = result.faceBlendshapes()
-    val count = maxOf(normLandmarks.size, boxes.size)
+    val blendshapes = result.faceBlendshapes().orElse(emptyList())
+    val count = maxOf(normLandmarks.size, blendshapes.size)
     for (i in 0 until count) {
-        val box = boxes.getOrNull(i)?.let { toRect(it) }
-            ?: RectF(0f, 0f, 0f, 0f)
         val pts = normLandmarks.getOrNull(i)?.map { it.x() to it.y() }
+        val box = landmarksToRect(pts ?: emptyList(), source.width, source.height)
         val expr = blendshapes.getOrNull(i)?.let { cats ->
             val m = mutableMapOf<String, Float>()
             for (c in cats) {

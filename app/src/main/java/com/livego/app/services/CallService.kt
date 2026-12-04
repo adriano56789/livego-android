@@ -5,6 +5,7 @@ import android.util.Log
 import com.livego.app.data.ApiClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
@@ -49,7 +50,7 @@ class CallService(
     private var micEnabled = true
     private var cameraEnabled = true
     private var destroyed = false
-    private var listeners = CallListeners()
+    private var listeners: CallListeners = object : CallListeners {}
 
     val currentState get() = state
     val info get() = callInfo
@@ -135,7 +136,7 @@ class CallService(
         setState(CallState.requesting)
 
         // captura de câmera EM PARALELO com o respond (regra do web — gesto)
-        val camDeferred = kotlinx.coroutines.async(Dispatchers.IO) {
+        val camDeferred = scope.async(Dispatchers.IO) {
             publishEngineFactory?.invoke()
         }
 
@@ -165,8 +166,8 @@ class CallService(
         try {
             val media = camDeferred.await()
             if (media != null) {
-                publishEngine = PublishEngine(context, scope)
-                publishEngine?.start(guestKey)
+                publishEngine = PublishEngine(context, scope) { media }
+                publishEngine?.start(guestKey, preCaptured = media)
             }
             setState(CallState.active)
         } catch (e: Exception) {

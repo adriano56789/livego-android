@@ -6,6 +6,9 @@ import android.media.Image
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 // Réplica de services/ageEstimator.ts — envia o crop do rosto ao SERVIDOR
 // para estimativa de idade (ONNX no backend). A attestation JWT assinada é

@@ -25,7 +25,6 @@ var preferredCameraResolution: CameraResolution = CameraResolution.P720
     private set
 
 fun setPreferredCameraResolution(r: CameraResolution) { preferredCameraResolution = r }
-fun getPreferredCameraResolution(): CameraResolution = preferredCameraResolution
 
 data class CameraStatus(
     val available: Boolean = false,

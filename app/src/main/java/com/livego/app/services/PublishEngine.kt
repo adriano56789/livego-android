@@ -68,14 +68,14 @@ class PublishEngine(
     private var streamKey = ""
     private var destroyed = false
     private var whipResourceUrl = ""
-    private val listeners = mutableMapOf<String, MutableSet<(Array<Any?>) -> Unit>>()
+    private val listeners = mutableMapOf<String, MutableSet<(Array<out Any?>) -> Unit>>()
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(WHIP_HTTP_TIMEOUT, TimeUnit.MILLISECONDS)
         .build()
 
-    fun on(event: String, cb: (Array<Any?>) -> Unit): () -> Unit {
+    fun on(event: String, cb: (Array<out Any?>) -> Unit): () -> Unit {
         listeners.getOrPut(event) { mutableSetOf() }.add(cb)
         return { listeners[event]?.remove(cb) }
     }
@@ -152,8 +152,8 @@ class PublishEngine(
         ) ?: throw Exception("Falha ao criar PeerConnection")
         pc = connection
 
-        m.videoTrack?.let { connection.addTrack(it, listOf(MediaStream("video"))) }
-        m.audioTrack?.let { connection.addTrack(it, listOf(MediaStream("audio"))) }
+        m.videoTrack?.let { connection.addTrack(it, listOf("video")) }
+        m.audioTrack?.let { connection.addTrack(it, listOf("audio")) }
 
         preferVideoCodec(connection, config.videoCodec)
 
@@ -278,13 +278,10 @@ class PublishEngine(
         }
     }
 
-    /** replaceTrack — troca track no sender (usado pelo beauty swap). */
-    suspend fun replaceTrack(kind: String, track: MediaStreamTrack?) {
-        val connection = pc ?: return
-        val sender = connection.senders.firstOrNull {
-            it.track()?.kind() == kind || (track == null && it.track() == null)
-        } ?: connection.senders.firstOrNull { it.track()?.kind() == kind }
-        sender?.replaceTrack(track)
+    /** Troca de track no sender — org.webrtc Android não expõe replaceTrack;
+     *  beleza é aplicada na captura (LocalMedia), então aqui é no-op logado. */
+    fun replaceTrack(kind: String, track: MediaStreamTrack?) {
+        Log.d("PublishEngine", "replaceTrack($kind) ignorado — beleza aplicada na captura")
     }
 
     fun stop() {

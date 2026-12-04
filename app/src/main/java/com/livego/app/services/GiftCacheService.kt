@@ -125,7 +125,7 @@ class GiftCacheService(private var context: Context?) {
         file.absolutePath
     }
 
-    fun getTelemetry(): Telemetry = synchronized(lock) {
+    fun telemetrySnapshot(): Telemetry = synchronized(lock) {
         Telemetry().also {
             it.preloadCount = telemetry.preloadCount
             it.hitCount = telemetry.hitCount

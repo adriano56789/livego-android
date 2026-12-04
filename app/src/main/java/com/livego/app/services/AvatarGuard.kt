@@ -80,7 +80,7 @@ private suspend fun getExistingAvatarHashes(): List<String> {
     return try {
         val users = ApiClient.api.getAllUsers()
         val urls = users.mapNotNull { u ->
-            (u["avatarUrl"] as? String)?.takeIf { it.startsWith("http") }
+            u.avatarUrl?.takeIf { it.startsWith("http") }
         }
         urls.mapNotNull { hashFromUrl(it) }
     } catch (e: Exception) {
