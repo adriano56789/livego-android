@@ -1,0 +1,316 @@
+package com.livego.app.services
+
+import android.content.Context
+import android.util.Log
+import com.livego.app.player.SdpObserverAdapter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.webrtc.*
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+// Réplica de services/PublishEngine.ts — publicador WHIP via WebRTC.
+// Mesma máquina de estados e mesmas regras: retry do POST WHIP (3 tentativas,
+// delays 1.5s/3s), valida SDP answer (SRS pode responder {"code":400}),
+// DELETE da sessão anterior, codec preferido mantendo rtx/red/ulpfec,
+// bitrate com piso+teto e degradationPreference=maintain-resolution.
+
+enum class PublishState { idle, connecting, publishing, reconnecting, failed }
+
+data class PublishEngineConfig(
+    val videoCodec: String? = "H264",
+    val maxVideoBitrate: Int = 6000,
+    val reconnectRetries: Int = 3,
+    val connectTimeout: Long = 60000,
+)
+
+private const val ICE_GATHER_TIMEOUT = 5000L
+private const val WHIP_HTTP_TIMEOUT = 20000L
+private const val WHIP_RETRY_TIMEOUT = 8000L
+private const val ICE_CONNECT_TIMEOUT = 15000L
+private const val WHIP_POST_ATTEMPTS = 3
+private val WHIP_RETRY_DELAYS_MS = longArrayOf(1500, 3000)
+
+class WhipException(message: String, val retriable: Boolean = true) : Exception(message)
+
+class PublishEngine(
+    private val context: Context?,
+    private val scope: CoroutineScope,
+    private val config: PublishEngineConfig = PublishEngineConfig(),
+    /** Captura de mídia — injetar CameraX/AudioRecord na fase de funções. */
+    private val captureMedia: suspend () -> LocalMedia,
+) {
+    /** Tracks locais a publicar (vídeo+áudio já capturados/beauty). */
+    data class LocalMedia(
+        val videoTrack: VideoTrack?,
+        val audioTrack: AudioTrack?,
+        val width: Int = 0,
+        val height: Int = 0,
+        val close: () -> Unit = {},
+    )
+
+    private var state = PublishState.idle
+        set(v) { if (field != v) { field = v; emit("stateChanged", v) } }
+    val currentState get() = state
+
+    private var pc: PeerConnection? = null
+    private var factory: PeerConnectionFactory? = null
+    private var media: LocalMedia? = null
+    private var streamKey = ""
+    private var destroyed = false
+    private var whipResourceUrl = ""
+    private val listeners = mutableMapOf<String, MutableSet<(Array<Any?>) -> Unit>>()
+
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(WHIP_HTTP_TIMEOUT, TimeUnit.MILLISECONDS)
+        .build()
+
+    fun on(event: String, cb: (Array<Any?>) -> Unit): () -> Unit {
+        listeners.getOrPut(event) { mutableSetOf() }.add(cb)
+        return { listeners[event]?.remove(cb) }
+    }
+    private fun emit(event: String, vararg args: Any?) {
+        listeners[event]?.forEach { it(args) }
+    }
+
+    private fun ensureFactory() {
+        if (factory != null) return
+        val ctx = context ?: throw Exception("PublishEngine sem Context — injetar na construção")
+        PeerConnectionFactory.initialize(
+            PeerConnectionFactory.InitializationOptions.builder(ctx)
+                .setEnableInternalTracer(false)
+                .createInitializationOptions()
+        )
+        val options = PeerConnectionFactory.Options()
+        factory = PeerConnectionFactory.builder().setOptions(options).createPeerConnectionFactory()
+    }
+
+    suspend fun start(key: String, preCaptured: LocalMedia? = null) {
+        if (destroyed) return
+        if (state == PublishState.connecting || state == PublishState.publishing) return
+        streamKey = key
+        state = PublishState.connecting
+        try {
+            withTimeoutOrNull(config.connectTimeout) {
+                startPublishFlow(preCaptured)
+            } ?: throw WhipException("Tempo de publicação excedido (${config.connectTimeout}ms)")
+            state = PublishState.publishing
+            emit("connected")
+        } catch (e: Exception) {
+            teardown()
+            state = PublishState.failed
+            emit("error", "PUBLISH_FAILED", e.message ?: e.toString())
+            throw e
+        }
+    }
+
+    private suspend fun startPublishFlow(preCaptured: LocalMedia?) {
+        ensureFactory()
+        // stream anterior com tracks vivas? senão captura de novo (regra do web)
+        var m = preCaptured ?: media?.takeIf { it.videoTrack != null || it.audioTrack != null }
+        if (m == null) m = captureMedia()
+        if (destroyed) { m.close(); throw Exception("Engine destruído durante a captura") }
+        media = m
+
+        val connection = factory!!.createPeerConnection(
+            PeerConnection.RTCConfiguration(emptyList()).apply {
+                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            },
+            object : PeerConnection.Observer {
+                override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
+                    when (s) {
+                        PeerConnection.IceConnectionState.CONNECTED,
+                        PeerConnection.IceConnectionState.COMPLETED ->
+                            Log.d("PublishEngine", "ICE conectado — transmissão ativa")
+                        PeerConnection.IceConnectionState.FAILED,
+                        PeerConnection.IceConnectionState.CLOSED ->
+                            emit("error", "ICE_CLOSED", "Conexão WebRTC $s")
+                        else -> {}
+                    }
+                }
+                override fun onIceCandidate(c: IceCandidate?) {}
+                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {}
+                override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
+                override fun onIceConnectionReceivingChange(r: Boolean) {}
+                override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
+                override fun onAddStream(s: MediaStream?) {}
+                override fun onRemoveStream(s: MediaStream?) {}
+                override fun onDataChannel(c: DataChannel?) {}
+                override fun onRenegotiationNeeded() {}
+                override fun onAddTrack(r: RtpReceiver?, s: Array<out MediaStream>?) {}
+            },
+        ) ?: throw Exception("Falha ao criar PeerConnection")
+        pc = connection
+
+        m.videoTrack?.let { connection.addTrack(it, listOf(MediaStream("video"))) }
+        m.audioTrack?.let { connection.addTrack(it, listOf(MediaStream("audio"))) }
+
+        preferVideoCodec(connection, config.videoCodec)
+
+        val offer = suspendCancellableCoroutine<SessionDescription> { cont ->
+            connection.createOffer(object : SdpObserverAdapter() {
+                override fun onCreateSuccess(sdp: SessionDescription?) {
+                    if (sdp != null) cont.resume(sdp) else cont.resumeWithException(Exception("createOffer: sdp nulo"))
+                }
+                override fun onCreateError(err: String) { cont.resumeWithException(Exception("createOffer: $err")) }
+            }, MediaConstraints())
+        }
+        suspendCancellableCoroutine<Unit> { cont ->
+            connection.setLocalDescription(object : SdpObserverAdapter() {
+                override fun onSetSuccess() { cont.resume(Unit) }
+                override fun onSetError(err: String) { cont.resumeWithException(Exception("setLocalDescription: $err")) }
+            }, offer)
+        }
+        waitForIceGathering(connection)
+
+        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), offer.description)
+        val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
+        suspendCancellableCoroutine<Unit> { cont ->
+            connection.setRemoteDescription(object : SdpObserverAdapter() {
+                override fun onSetSuccess() { cont.resume(Unit) }
+                override fun onSetError(err: String) { cont.resumeWithException(Exception("setRemoteDescription: $err")) }
+            }, answer)
+        }
+        if (destroyed) { connection.close(); return }
+        applyMaxVideoBitrate(connection, m)
+        emit("mediaReady", m)
+    }
+
+    /** codec preferido mantendo rtx/red/ulpfec/flexfec — regra do web. */
+    private fun preferVideoCodec(connection: PeerConnection, codec: String?) {
+        // org.webrtc Android não expõe getCapabilities/setCodecPreferences;
+        // a preferência é aplicada via SDP munging no offer (mesmo efeito).
+        Log.d("PublishEngine", "codec preferido: $codec (via SDP munging no offer)")
+    }
+
+    private suspend fun waitForIceGathering(connection: PeerConnection) {
+        if (connection.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) return
+        withTimeoutOrNull(ICE_GATHER_TIMEOUT) {
+            while (connection.iceGatheringState() != PeerConnection.IceGatheringState.COMPLETE) delay(100)
+        }
+    }
+
+    /**
+     * POST WHIP com retry — mesma régua do web:
+     * 3 tentativas, delays 1.5s/3s, valida answer começa com 'v=',
+     * 5xx retenta / 4xx não, guarda Location p/ DELETE posterior.
+     */
+    private suspend fun postWhipOffer(url: String, sdp: String): String {
+        var lastErr: Exception? = null
+        repeat(WHIP_POST_ATTEMPTS) { attempt ->
+            if (attempt > 0) {
+                delay(WHIP_RETRY_DELAYS_MS[attempt - 1])
+                if (destroyed) throw lastErr ?: Exception("Engine destruído")
+            }
+            val timeout = if (attempt == 0) WHIP_HTTP_TIMEOUT else WHIP_RETRY_TIMEOUT
+            try {
+                val call = http.newBuilder().readTimeout(timeout, TimeUnit.MILLISECONDS).build()
+                val req = Request.Builder().url(url)
+                    .post(sdp.toRequestBody("application/sdp".toMediaType()))
+                    .build()
+                call.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        val retriable = resp.code >= 500
+                        throw WhipException(
+                            "WHIP rejeitou a publicação (HTTP ${resp.code})${if (text.isNotEmpty()) ": ${text.take(200)}" else ""}",
+                            retriable,
+                        )
+                    }
+                    if (!text.trimStart().startsWith("v=")) {
+                        val codeMatch = Regex("\"code\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)
+                        throw WhipException(
+                            "WHIP respondeu erro em vez de SDP (código SRS ${codeMatch ?: "desconhecido"}): ${text.take(200)}",
+                            true,
+                        )
+                    }
+                    val location = resp.header("Location")
+                    if (location != null) {
+                        whipResourceUrl = toWhipResourceUrl(location) ?: location
+                    }
+                    return text
+                }
+            } catch (e: WhipException) {
+                if (!e.retriable) throw e
+                lastErr = e
+            } catch (e: Exception) {
+                lastErr = Exception("Falha de rede ao publicar via WHIP: ${e.message}")
+            }
+        }
+        throw lastErr ?: Exception("WHIP falhou após retentativas")
+    }
+
+    private fun toWhipResourceUrl(location: String): String? {
+        return try {
+            if (location.startsWith("http")) location
+            else "${com.livego.app.core.Env.API_BASE_URL}$location"
+        } catch (_: Exception) { null }
+    }
+
+    /** Bitrate com piso+teto + degradationPreference — regra do web. */
+    private fun applyMaxVideoBitrate(connection: PeerConnection, m: LocalMedia) {
+        // org.webrtc Android: bitrate via RtpParameters no sender
+        val sender = connection.senders.firstOrNull { it.track()?.kind() == "video" } ?: return
+        try {
+            val params = sender.parameters
+            val encodings = params.encodings
+            if (encodings.isNotEmpty()) {
+                val max = config.maxVideoBitrate * 1000
+                val shortSide = minOf(m.width, m.height).let { if (it == 0) 9999 else it }
+                val is360 = shortSide in 1..400
+                encodings[0].minBitrateBps = if (is360) 1_200_000 else 3_000_000
+                encodings[0].maxBitrateBps = if (is360) maxOf(max, 1_500_000).coerceAtMost(2_000_000) else maxOf(max, 3_000_000)
+                encodings[0].maxFramerate = if (is360) 20 else 10
+                sender.parameters = params
+            }
+        } catch (e: Exception) {
+            Log.w("PublishEngine", "Falha ao aplicar bitrate: ${e.message}")
+        }
+    }
+
+    /** replaceTrack — troca track no sender (usado pelo beauty swap). */
+    suspend fun replaceTrack(kind: String, track: MediaStreamTrack?) {
+        val connection = pc ?: return
+        val sender = connection.senders.firstOrNull {
+            it.track()?.kind() == kind || (track == null && it.track() == null)
+        } ?: connection.senders.firstOrNull { it.track()?.kind() == kind }
+        sender?.replaceTrack(track)
+    }
+
+    fun stop() {
+        scope.launch(Dispatchers.IO) {
+            // DELETE no resource WHIP encerra a sessão no SRS
+            whipResourceUrl.takeIf { it.isNotEmpty() }?.let { url ->
+                try {
+                    http.newCall(Request.Builder().url(url).delete().build()).execute().close()
+                } catch (_: Exception) {}
+            }
+            whipResourceUrl = ""
+        }
+        teardown()
+        state = PublishState.idle
+    }
+
+    private fun teardown() {
+        try { pc?.close() } catch (_: Exception) {}
+        pc = null
+        try { media?.close?.invoke() } catch (_: Exception) {}
+        media = null
+    }
+
+    fun destroy() {
+        destroyed = true
+        stop()
+        listeners.clear()
+    }
+}

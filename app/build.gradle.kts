@@ -135,6 +135,14 @@ dependencies {
     // SDKs locais (XMagic/efeitos) — AARs copiados para app/libs
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
+    // Visão computacional (services/documentScanner, faceApi, ageVerification)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
+    // Push notifications (services/webPushService — equivalente ao Web Push)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
