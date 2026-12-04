@@ -30,8 +30,24 @@ interface LiveGoApi {
         @Query("country") country: String? = null,
     ): StreamsResponse
 
-    @GET("api/streams/{id}")
-    suspend fun getStream(@Path("id") id: String): Map<String, Any?>
+    // GET /api/lives/:id → { success, stream: <Streamer doc> } — MESMA rota do
+    // web (api.getLiveDetails). O doc Streamer tem id=hostId, streamKey, viewers,
+    // isPrivate, entryFee, diamonds etc.
+    @GET("api/lives/{id}")
+    suspend fun getLiveDetails(@Path("id") id: String): Map<String, Any?>
+
+    // Histórico de chat da live — web usa /api/streams/:id/live-messages?limit=50
+    // → { messages: [...] } (LiveMessage TTL 24h). NÃO confundir com /messages
+    // (chat privado por chatId).
+    @GET("api/streams/{id}/live-messages")
+    suspend fun getLiveMessages(
+        @Path("id") id: String,
+        @Query("limit") limit: Int = 50,
+    ): Map<String, Any?>
+
+    // online-users devolve ARRAY puro de User & { value } (web getStreamOnlineUsers)
+    @GET("api/streams/{id}/online-users")
+    suspend fun getStreamOnlineUsers(@Path("id") id: String): List<Map<String, Any?>>
 
     @GET("api/streams/{id}/messages")
     suspend fun getStreamMessages(@Path("id") id: String): List<ChatMessage>
@@ -1023,8 +1039,12 @@ interface LiveGoApi {
     @GET("api/protection/bans/{userId}")
     suspend fun getProtectionBans(@Path("userId") userId: String): Map<String, Any?>
 
+    // Web: checkStreamBan → GET /api/protection/ban/check?hostId=&userId=
     @GET("api/protection/ban/check")
-    suspend fun checkProtectionBan(@Query("userId") userId: String? = null): Map<String, Any?>
+    suspend fun checkProtectionBan(
+        @Query("hostId") hostId: String? = null,
+        @Query("userId") userId: String? = null,
+    ): Map<String, Any?>
 
     @GET("api/protection/kick/check")
     suspend fun checkProtectionKick(@Query("userId") userId: String? = null, @Query("streamId") streamId: String? = null): Map<String, Any?>

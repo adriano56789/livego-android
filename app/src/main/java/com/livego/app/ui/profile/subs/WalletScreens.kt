@@ -133,7 +133,7 @@ fun WalletScreen(
         }
 
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState())
+            Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
         ) {
             if (tab == 0) {

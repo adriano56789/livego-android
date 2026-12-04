@@ -33,6 +33,21 @@ class WhepPlayer(private val context: Context) {
     private var onRemoteStream: ((MediaStream) -> Unit)? = null
     private var onFailed: ((String) -> Unit)? = null
     private var scope = CoroutineScope(Dispatchers.Main)
+    @Volatile private var audioMuted = false
+
+    /** Mute do áudio remoto (toggle de som da live/PK — igual web). */
+    fun setAudioMuted(m: Boolean) {
+        audioMuted = m
+        try {
+            remoteStream?.audioTracks?.forEach { it.setEnabled(!m) }
+        } catch (_: Exception) {}
+    }
+
+    private fun applyAudioMute(stream: MediaStream) {
+        try {
+            stream.audioTracks.forEach { it.setEnabled(!audioMuted) }
+        } catch (_: Exception) {}
+    }
 
     fun setCallbacks(
         scope: CoroutineScope,
@@ -93,6 +108,7 @@ class WhepPlayer(private val context: Context) {
             override fun onAddStream(stream: MediaStream?) {
                 stream?.let {
                     remoteStream = it
+                    applyAudioMute(it)
                     it.videoTracks.firstOrNull()?.addSink(videoSink)
                     onRemoteStream?.invoke(it)
                 }
@@ -100,7 +116,16 @@ class WhepPlayer(private val context: Context) {
             override fun onRemoveStream(stream: MediaStream?) {}
             override fun onDataChannel(channel: DataChannel?) {}
             override fun onRenegotiationNeeded() {}
-            override fun onAddTrack(receiver: RtpReceiver?, streams: Array<out MediaStream>?) {}
+            override fun onAddTrack(receiver: RtpReceiver?, streams: Array<out MediaStream>?) {
+                // Unified Plan: áudio/vídeo chegam por track, não por stream.
+                receiver?.track()?.let { track ->
+                    if (track.kind() == "audio") {
+                        try { track.setEnabled(!audioMuted) } catch (_: Exception) {}
+                    } else if (track.kind() == "video") {
+                        try { (track as? VideoTrack)?.addSink(videoSink) } catch (_: Exception) {}
+                    }
+                }
+            }
         }) ?: run {
             onFailed?.invoke("Falha ao criar PeerConnection")
             return

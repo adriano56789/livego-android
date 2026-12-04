@@ -51,20 +51,21 @@ object SocketManager {
     }
 
     // ── Atalhos do domínio live (payloads idênticos ao web) ──────────
-    fun joinStream(streamId: String, userId: String, userName: String) {
+    // Web: emitJoinStream emite APENAS 'join_stream' — o backend responde com
+    // user_joined_stream / user:join / online_users_updated / online_counts_updated.
+    // O caminho protobuf ('user_joined') está quebrado no backend — não emitir.
+    fun joinStream(streamId: String, userId: String, userName: String, userAvatar: String = "") {
         emit("join_stream", JSONObject().apply {
             put("streamId", streamId); put("userId", userId); put("userName", userName)
-        })
-        emit("user_joined", JSONObject().apply {
-            put("streamId", streamId); put("userId", userId)
-            put("user", JSONObject().apply { put("user_id", userId); put("user_name", userName) })
+            put("userAvatar", userAvatar)
         })
     }
 
     fun sendChat(streamId: String, userId: String, userName: String, text: String, avatarUrl: String = "") {
+        // Backend só usa streamId/userId/text (enriquece nome/avatar/nível do DB)
         emit("send_live_message", JSONObject().apply {
             put("streamId", streamId); put("userId", userId); put("userName", userName)
-            put("text", text); put("avatarUrl", avatarUrl)
+            put("text", text); put("userAvatar", avatarUrl)
         })
     }
 

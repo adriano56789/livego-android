@@ -1,6 +1,7 @@
 package com.livego.app.ui.profile.subs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
@@ -20,15 +22,19 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,8 +53,36 @@ import com.livego.app.ui.theme.*
 import kotlinx.coroutines.launch
 
 // ══════════════════════════════════════════════════════════════════
-// Perfil público de outro usuário (BroadcasterProfileScreen web)
+// Perfil público de outro usuário — réplica fiel do
+// BroadcasterProfileScreen.tsx do web (/profile/view).
+// Capa full-bleed, avatar com anel dourado/ciano, stats 4 colunas,
+// barra de top fans, abas Obras/Curtidas/Detalhes e footer Seguir/Chat.
 // ══════════════════════════════════════════════════════════════════
+
+private data class ProfilePhoto(
+    val id: String,
+    val url: String,
+    val likes: Int = 0,
+    val isLiked: Boolean = false,
+    val isVideo: Boolean = false,
+)
+
+private fun isVideoUrlLocal(url: String): Boolean {
+    val l = url.lowercase()
+    return l.contains("data:video") || l.endsWith(".mp4") || l.endsWith(".webm") ||
+        l.endsWith(".mov") || l.contains("video")
+}
+
+private fun fmtCount(n: Int): String = when {
+    n >= 1_000_000 -> "${n / 1_000_000}.${(n % 1_000_000) / 100_000}M".replace(".0M", "M")
+    n >= 1_000 -> "${n / 1_000}.${(n % 1_000) / 100}K".replace(".0K", "K")
+    else -> "$n"
+}
+
+private fun mStr(v: Any?): String = v?.toString() ?: ""
+private fun mNum(v: Any?): Int = (v as? Number)?.toInt() ?: 0
+private fun mBool(v: Any?): Boolean = v == true || v == "true" || v == 1
+
 @Composable
 fun BroadcasterProfileScreen(
     userId: String,
@@ -56,90 +90,732 @@ fun BroadcasterProfileScreen(
     onOpenChat: (String) -> Unit = {},
     onOpenStream: (String) -> Unit = {},
 ) {
-    var user by remember { mutableStateOf<User?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var isFollowing by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val me by AuthStore.user.collectAsState()
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+        as android.content.ClipboardManager
+
+    var u by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var status by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var topFans by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    var obras by remember { mutableStateOf<List<ProfilePhoto>>(emptyList()) }
+    var curtidas by remember { mutableStateOf<List<ProfilePhoto>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var loadingObras by remember { mutableStateOf(false) }
+    var loadingCurtidas by remember { mutableStateOf(false) }
+    var isFollowing by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableStateOf(0) } // 0=Obras 1=Curtidas 2=Detalhes
+    var showMenu by remember { mutableStateOf(false) }
+    var viewerPhotos by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
+
+    val isSelf = me?.id == userId
+
+    fun parsePhotos(res: Map<String, Any?>?): List<ProfilePhoto> {
+        @Suppress("UNCHECKED_CAST")
+        val arr = (res?.get("data") as? List<*>)
+            ?: (res?.get("photos") as? List<*>)
+            ?: (res?.get("obras") as? List<*>)
+            ?: emptyList<Any?>()
+        return arr.mapNotNull { it ->
+            val m = it as? Map<*, *> ?: return@mapNotNull null
+            val url = mStr(m["url"]).ifBlank { mStr(m["photoUrl"]) }
+            if (url.isBlank()) return@mapNotNull null
+            ProfilePhoto(
+                id = mStr(m["id"]).ifBlank { mStr(m["obraId"]) },
+                url = url,
+                likes = mNum(m["likes"]),
+                isLiked = mBool(m["isLiked"]),
+                isVideo = isVideoUrlLocal(url),
+            )
+        }
+    }
 
     LaunchedEffect(userId) {
         scope.launch {
             try {
-                val res = ApiClient.api.getMe()
+                val res = ApiClient.api.getUser(userId)
                 @Suppress("UNCHECKED_CAST")
-                val data = res["user"] as? Map<String, Any?> ?: res["data"] as? Map<String, Any?>
-                // busca usuário por id via streams/users
-                user = User(
-                    id = userId,
-                    name = (data?.get("name") as? String) ?: userId,
-                    avatarUrl = data?.get("avatarUrl") as? String ?: data?.get("avatar") as? String,
-                    level = (data?.get("level") as? Number)?.toInt() ?: 1,
-                    fans = (data?.get("fans") as? Number)?.toInt() ?: 0,
-                    following = (data?.get("following") as? Number)?.toInt() ?: 0,
-                    isOnline = data?.get("isOnline") as? Boolean,
-                )
+                u = (res["user"] as? Map<String, Any?>)
+                    ?: (res["data"] as? Map<String, Any?>) ?: res
+                isFollowing = mBool(u?.get("isFollowed")) || mBool(u?.get("isFollowing"))
+            } catch (_: Exception) {}
+            try {
+                status = ApiClient.api.getUserStatus(userId)
+            } catch (_: Exception) {}
+            try {
+                val r = ApiClient.api.getRanking(userId)
+                @Suppress("UNCHECKED_CAST")
+                val fansArr = (r["fans"] as? List<*>) ?: (r["data"] as? List<*>) ?: emptyList<Any?>()
+                topFans = fansArr.mapNotNull { it as? Map<String, Any?> }
+            } catch (_: Exception) {}
+            try {
+                // Registra visita (web: api.recordVisit)
+                if (!isSelf) ApiClient.api.visitUser(userId)
             } catch (_: Exception) {}
             loading = false
         }
     }
 
-    Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Perfil", onBack)
-        if (loading) {
-            LoadingBox(Modifier.fillMaxSize())
+    // Obras: do mapa do usuário ou endpoint de fotos
+    LaunchedEffect(activeTab, u) {
+        if (activeTab != 0) return@LaunchedEffect
+        loadingObras = true
+        val embedded = parsePhotos(mapOf("obras" to (u?.get("obras") ?: emptyList<Any?>())))
+        if (embedded.isNotEmpty()) {
+            obras = embedded; loadingObras = false
         } else {
+            try {
+                obras = parsePhotos(ApiClient.api.getUserPhotos(userId))
+                if (obras.isEmpty()) {
+                    obras = parsePhotos(ApiClient.api.getUserPhotoGallery(userId))
+                }
+            } catch (_: Exception) { obras = emptyList() }
+            loadingObras = false
+        }
+    }
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != 1) return@LaunchedEffect
+        loadingCurtidas = true
+        try {
+            curtidas = parsePhotos(ApiClient.api.getLikedPhotos(userId))
+        } catch (_: Exception) { curtidas = emptyList() }
+        loadingCurtidas = false
+    }
+
+    val user = u
+    val avatarUrl = user?.let { mStr(it["avatarUrl"]).ifBlank { mStr(it["avatar"]) } }
+    val coverUrl = user?.let { mStr(it["coverUrl"]).ifBlank { mStr(it["cover"]) } }
+        ?.ifBlank { avatarUrl }
+    val isLive = mBool(user?.get("isLive")) || mBool(user?.get("is_live")) ||
+        mStr(user?.get("streamStatus")) == "active" ||
+        !mStr(user?.get("currentStreamId")).isNullOrBlank()
+    val streamIdLive = mStr(user?.get("currentStreamId")).ifBlank {
+        mStr(user?.get("streamId"))
+    }
+    val isOnline = status?.let { mBool(it["is_online"]) || mBool(it["isOnline"]) }
+        ?: mBool(user?.get("isOnline")) ?: mBool(user?.get("is_online"))
+    val lastSeen = mStr(status?.get("last_seen") ?: status?.get("lastSeen"))
+    val locationText = run {
+        val city = mStr(user?.get("city")); val st = mStr(user?.get("state"))
+        if (city.isNotBlank() && st.isNotBlank()) "$city, $st"
+        else mStr(user?.get("location")).takeIf { it.isNotBlank() && it != "desconhecido" }
+            ?: "Brasil"
+    }
+
+    // Detalhes (aba 3) — mesmos campos do web detailItems
+    val detailItems = listOfNotNull(
+        ("Apelido" to mStr(user?.get("name"))).takeIf { it.second.isNotBlank() },
+        ("Gênero" to when (mStr(user?.get("gender"))) {
+            "male" -> "Masculino"; "female" -> "Feminino"; else -> ""
+        }).takeIf { it.second.isNotBlank() },
+        ("Aniversário" to mStr(user?.get("birthday"))).takeIf { it.second.isNotBlank() },
+        ("Bio" to mStr(user?.get("bio"))).takeIf { it.second.isNotBlank() },
+        ("Residência" to mStr(user?.get("residence") ?: user?.get("location")))
+            .takeIf { it.second.isNotBlank() && it.second != "desconhecido" },
+        ("Estado emocional" to mStr(user?.get("emotional_status")))
+            .takeIf { it.second.isNotBlank() },
+        ("Tags" to mStr(user?.get("tags"))).takeIf { it.second.isNotBlank() },
+        ("Profissão" to mStr(user?.get("profession"))).takeIf { it.second.isNotBlank() },
+    )
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Column(Modifier.fillMaxSize()) {
+            // ══ Scroll principal ════════════════════════════════════
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
             ) {
-                user?.let { u ->
-                    UserAvatar(u, size = 100.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(u.name, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        StatCol("${u.following}", "Seguindo")
-                        StatCol("${u.fans}", "Fans")
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    try {
-                                        val r = ApiClient.api.toggleFollow(u.id)
-                                        isFollowing = r["following"] as? Boolean ?: !isFollowing
-                                    } catch (_: Exception) {}
-                                }
-                            },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isFollowing) BgCard else AccentPink,
-                            ),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(if (isFollowing) "Seguindo" else "Seguir",
-                                color = if (isFollowing) TextPrimary else Color.White,
-                                fontWeight = FontWeight.Bold)
+                // ── Header: capa + botões + avatar ──────────────────
+                Box(
+                    Modifier.fillMaxWidth().height(300.dp)
+                        .background(Color(0xFF121214)),
+                ) {
+                    coil.compose.AsyncImage(
+                        model = coverUrl, contentDescription = "Capa",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    )
+                    // Botões topo
+                    Row(
+                        Modifier.fillMaxWidth().statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassCircleButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                "Voltar", tint = Color.White, modifier = Modifier.size(18.dp),
+                            )
                         }
-                        OutlinedButton(
-                            onClick = { onOpenChat(u.id) },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Mensagem", fontWeight = FontWeight.Bold) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isSelf) {
+                                // Editar perfil → tela de edição do app
+                                GlassCircleButton(onClick = { /* nav edit */ }) {
+                                    Icon(Icons.Default.Edit, "Editar", tint = Color.White,
+                                        modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Box {
+                                GlassCircleButton(onClick = { showMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, "Mais", tint = Color.White,
+                                        modifier = Modifier.size(18.dp))
+                                }
+                                DropdownMenu(
+                                    expanded = showMenu, onDismissRequest = { showMenu = false },
+                                    modifier = Modifier.background(Color(0xFF1C1C1E)),
+                                ) {
+                                    if (!isSelf) {
+                                        DropdownMenuItem(
+                                            text = { Text("Denunciar", color = Color.White, fontSize = 14.sp) },
+                                            onClick = {
+                                                showMenu = false
+                                                scope.launch {
+                                                    try {
+                                                        ApiClient.api.reportUser(userId,
+                                                            mapOf("reason" to "profile"))
+                                                    } catch (_: Exception) {}
+                                                }
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Bloquear", color = Color(0xFFEF4444), fontSize = 14.sp) },
+                                            onClick = {
+                                                showMenu = false
+                                                scope.launch {
+                                                    try {
+                                                        ApiClient.api.blockUserById(userId)
+                                                        onBack()
+                                                    } catch (_: Exception) {}
+                                                }
+                                            },
+                                        )
+                                    } else {
+                                        DropdownMenuItem(
+                                            text = { Text("Fechar", color = Color.White, fontSize = 14.sp) },
+                                            onClick = { showMenu = false },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Avatar central na base da capa — anel dourado→ciano
+                    Box(
+                        Modifier.align(Alignment.BottomCenter)
+                            .offset(y = 56.dp)
+                            .size(112.dp),
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize().padding(3.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.sweepGradient(
+                                        listOf(
+                                            Color(0xFFFFD700), Color(0xFF00F0FF),
+                                            Color(0xFFFFD700),
+                                        )
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier.fillMaxSize().border(
+                                    2.dp, Color.Black, CircleShape,
+                                ).clip(CircleShape).background(Color(0xFF121214)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                coil.compose.AsyncImage(
+                                    model = avatarUrl, contentDescription = userId,
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                )
+                            }
+                        }
+                        // Badge escudo verificado (canto sup. dir.)
+                        Box(
+                            Modifier.align(Alignment.TopEnd).size(22.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x991A233D))
+                                .border(1.dp, Color(0xFF00F0FF), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Default.Shield, null, tint = Color(0xFF00F0FF),
+                                modifier = Modifier.size(12.dp))
+                        }
+                        // Bandeira do país (canto inf. dir.)
+                        val countryCode = (mStr(user?.get("country")).ifBlank { "br" })
+                            .lowercase().take(2)
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).size(24.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x99000000))
+                                .border(1.dp, Color(0x33FFD700), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            coil.compose.AsyncImage(
+                                model = "https://flagcdn.com/$countryCode.svg",
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        }
+                    }
+                }
+
+                // ── Corpo: nome, id, badges, stats, top fans, abas ──
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .padding(top = 64.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Nome dourado + VIP + status online
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            user?.let { mStr(it["name"]) } ?: userId,
+                            color = Color(0xFFE1CA7A), fontSize = 24.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                        if (mBool(user?.get("isVIP"))) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.Star, "VIP", tint = Color(0xFFE1CA7A),
+                                modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        // Pill online / última vez
+                        val onlinePill = if (isOnline == true) {
+                            "Online agora" to true
+                        } else if (lastSeen.isNotBlank()) {
+                            "Visto ${lastSeen.take(10)}" to false
+                        } else "Offline" to false
+                        Row(
+                            Modifier.clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (onlinePill.second) Color(0x1A22C55E)
+                                    else Color(0x1A6B7280)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (onlinePill.second) Color(0x3322C55E)
+                                    else Color(0x336B7280),
+                                    RoundedCornerShape(999.dp),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(6.dp).clip(CircleShape)
+                                    .background(
+                                        if (onlinePill.second) Color(0xFF4ADE80)
+                                        else Color(0xFF9CA3AF)
+                                    ),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                onlinePill.first, fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (onlinePill.second) Color(0xFF4ADE80)
+                                else Color(0xFF9CA3AF),
+                            )
+                        }
+                    }
+
+                    // ID + copiar
+                    Row(
+                        Modifier.padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "ID: $userId", color = Color(0xFF9CA3AF), fontSize = 14.sp,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.Default.Link, "Copiar ID",
+                            tint = Color(0xFF6B7280), modifier = Modifier.size(14.dp)
+                                .clickable {
+                                    clipboard.setPrimaryClip(
+                                        android.content.ClipData.newPlainText("id", userId)
+                                    )
+                                },
+                        )
+                    }
+
+                    // Badges: idade/gênero + nível
+                    Row(
+                        Modifier.padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val gender = mStr(user?.get("gender"))
+                        val age = mNum(user?.get("age"))
+                        if (gender.isNotBlank() || age > 0) {
+                            val isMale = gender == "male"
+                            Row(
+                                Modifier.clip(RoundedCornerShape(6.dp))
+                                    .background(if (isMale) Color(0xFF3B82F6) else Color(0xFFEC4899))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    if (isMale) "♂" else "♀",
+                                    color = Color.White, fontSize = 11.sp,
+                                )
+                                if (age > 0) {
+                                    Spacer(Modifier.width(3.dp))
+                                    Text("$age", color = Color.White,
+                                        fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                }
+                            }
+                        }
+                        LevelBadgeCompose(mNum(user?.get("level")).coerceAtLeast(1))
+                    }
+
+                    // Divisor + localização
+                    Box(
+                        Modifier.padding(vertical = 14.dp).width(1.dp).height(12.dp)
+                            .background(Color(0xFF1F2937)),
+                    )
+                    Text(
+                        locationText, color = Color(0xFF9CA3AF), fontSize = 12.sp,
+                    )
+                }
+
+                // ── Stats 4 colunas ─────────────────────────────────
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x331C1C1E))
+                        .border(1.dp, Color(0x05FFFFFF), RoundedCornerShape(16.dp))
+                        .padding(vertical = 12.dp),
+                ) {
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("fans"))), "Fans")
+                    StatCell(Modifier.weight(1f),
+                        fmtCount(mNum(user?.get("following")).coerceAtLeast(0)), "Seguindo")
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("receptores"))), "Receptores")
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("enviados"))), "Enviados")
+                }
+
+                // ── Barra Principais fãs ─────────────────────────────
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF1C1C1E), Color(0xFF161618), Color(0x4D000000))
+                            )
+                        )
+                        .border(1.dp, Color(0x4DE1CA7A), RoundedCornerShape(12.dp))
+                        .clickable { /* top fans — web abre tela dedicada */ }
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (topFans.isNotEmpty()) {
+                            Row {
+                                topFans.take(3).forEachIndexed { i, fan ->
+                                    coil.compose.AsyncImage(
+                                        model = mStr(fan["avatarUrl"]).ifBlank {
+                                            mStr(fan["avatar"])
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(40.dp)
+                                            .offset(x = (-i * 14).dp)
+                                            .border(2.dp, Color(0xFFE1CA7A), CircleShape)
+                                            .clip(CircleShape)
+                                            .background(Color.Black),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(14.dp))
+                        }
+                        Text(
+                            "Principais fãs", color = Color(0xFFE1CA7A),
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Icon(Icons.Default.ChevronRight, null,
+                        tint = Color(0x99E1CA7A), modifier = Modifier.size(20.dp))
+                }
+
+                // ── Abas Obras / Curtidas / Detalhes ─────────────────
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    ProfileTab("Obras", Icons.Default.PlayCircle, activeTab == 0) { activeTab = 0 }
+                    ProfileTab("Curtidas", Icons.Default.Favorite, activeTab == 1) { activeTab = 1 }
+                    ProfileTab("Detalhes", Icons.Default.Info, activeTab == 2) { activeTab = 2 }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF111827)))
+
+                // ── Conteúdo da aba ─────────────────────────────────
+                when (activeTab) {
+                    0 -> PhotoGrid(obras, loadingObras, "Nenhuma obra ainda.") { list, idx ->
+                        viewerPhotos = list.map { it.url } to idx
+                    }
+                    1 -> PhotoGrid(curtidas, loadingCurtidas, "Nenhuma curtida ainda.") { list, idx ->
+                        viewerPhotos = list.map { it.url } to idx
+                    }
+                    else -> {
+                        if (detailItems.isEmpty()) {
+                            Box(Modifier.fillMaxWidth().height(160.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("Nenhum detalhe informado.", color = Color(0xFF6B7280),
+                                    fontSize = 14.sp)
+                            }
+                        } else {
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF1C1C1E))
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Text("Informações do perfil", color = Color.White,
+                                    fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                detailItems.forEach { (label, value) ->
+                                    Row {
+                                        Text(label, color = Color(0xFF9CA3AF),
+                                            fontSize = 14.sp,
+                                            modifier = Modifier.width(110.dp))
+                                        Text(value, color = Color.White, fontSize = 14.sp,
+                                            modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(110.dp))
+            }
+
+            // ══ Footer fixo: Seguir + Conversar (só se NÃO for o próprio) ══
+            if (!isSelf) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Color.Black)
+                        .border(width = 1.dp, color = Color(0x801F2937))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    val r = ApiClient.api.toggleFollowById(userId)
+                                    isFollowing = mBool(r["following"]) || mBool(r["isFollowing"])
+                                        .let { if (it) true else !isFollowing }
+                                } catch (_: Exception) {
+                                    isFollowing = !isFollowing
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isFollowing) Color(0xFF2F2F36)
+                            else Color(0xFF9333EA),
+                        ),
+                    ) {
+                        Text(
+                            if (isFollowing) "Seguindo" else "Seguir",
+                            color = if (isFollowing) Color(0xFFC9C7D4) else Color.White,
+                            fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                        )
+                    }
+                    Button(
+                        onClick = { onOpenChat(userId) },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9333EA)),
+                    ) {
+                        Text("Conversar", color = Color.White,
+                            fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             }
         }
+
+        // ══ Badge AO VIVO (canto inferior direito — clicável) ══
+        if (isLive && streamIdLive.isNotBlank()) {
+            Row(
+                Modifier.align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = if (isSelf) 24.dp else 90.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFF22C55E))
+                    .clickable { onOpenStream(streamIdLive) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
+                Spacer(Modifier.width(6.dp))
+                Text("AO VIVO", color = Color.White, fontSize = 11.sp,
+                    fontWeight = FontWeight.Black)
+            }
+        }
+    }
+
+    // Viewer de fotos em tela cheia
+    viewerPhotos?.let { (photos, idx) ->
+        FullScreenPhotoViewer(
+            photos = photos, initialIndex = idx, onClose = { viewerPhotos = null },
+        )
     }
 }
 
 @Composable
-private fun StatCol(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = TextSecondary, fontSize = 12.sp)
+private fun GlassCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(CircleShape)
+            .background(Color(0x66000000))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun StatCell(modifier: Modifier, value: String, label: String) {
+    Column(
+        modifier.clickable { },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = Color(0xFF9CA3AF), fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun LevelBadgeCompose(level: Int) {
+    val (bg, border, text) = when {
+        level >= 41 -> Triple(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFFFE4E6), Color(0xFFF43F5E), Color(0xFF9F1239))),
+            Color(0xFFFCA5A5), Color.White)
+        level >= 21 -> Triple(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFFFFBEB), Color(0xFFF59E0B), Color(0xFF78350F))),
+            Color(0xFFFDE047), Color.White)
+        level >= 11 -> Triple(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFFFEDD5), Color(0xFFD97706), Color(0xFF7C2D12))),
+            Color(0xFFFED7AA), Color.White)
+        else -> Triple(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFF3F4F6), Color(0xFFE5E7EB), Color(0xFFD1D5DB))),
+            Color(0xFF9CA3AF), Color(0xFF374151))
+    }
+    Row(
+        Modifier.clip(RoundedCornerShape(999.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(999.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Star, null, tint = text.copy(alpha = 0.8f),
+            modifier = Modifier.size(11.dp))
+        Spacer(Modifier.width(3.dp))
+        Text("Lvl. $level", color = text, fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun ProfileTab(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    isActive: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.clickable(onClick = onClick).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = if (isActive) Color.White else Color(0xFF6B7280),
+                modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(label, color = if (isActive) Color.White else Color(0xFF6B7280),
+                fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier.width(32.dp).height(3.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (isActive) Color(0xFFD900FF) else Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun PhotoGrid(
+    photos: List<ProfilePhoto>,
+    loading: Boolean,
+    emptyText: String,
+    onOpen: (List<ProfilePhoto>, Int) -> Unit,
+) {
+    if (loading) {
+        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Color(0xFF8A3FFC), modifier = Modifier.size(28.dp))
+        }
+        return
+    }
+    if (photos.isEmpty()) {
+        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+            Text(emptyText, color = Color(0xFF6B7280), fontSize = 14.sp)
+        }
+        return
+    }
+    val cols = 3
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        photos.chunked(cols).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { p ->
+                    val idx = photos.indexOf(p)
+                    Box(
+                        Modifier.weight(1f).aspectRatio(3f / 4f)
+                            .padding(1.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color(0xFF2C2C2E))
+                            .clickable { onOpen(photos, idx) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        coil.compose.AsyncImage(
+                            model = p.url, contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        )
+                        // gradiente inferior + likes
+                        Box(
+                            Modifier.fillMaxWidth().fillMaxHeight(0.35f)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color(0x99000000))
+                                    )
+                                ),
+                        )
+                        Row(
+                            Modifier.align(Alignment.BottomStart).padding(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Default.Favorite, null,
+                                tint = if (p.isLiked) Color(0xFFEF4444) else Color.White,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(fmtCount(p.likes), color = Color.White,
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (p.isVideo) {
+                            Icon(Icons.Default.PlayCircle, "Vídeo", tint = Color.White,
+                                modifier = Modifier.size(22.dp).align(Alignment.Center))
+                        }
+                    }
+                }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

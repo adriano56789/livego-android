@@ -16,7 +16,8 @@ android {
         versionName = "2.0.9"
 
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            // arm64-v8a: celulares | x86_64: emuladores BlueStacks/Android Studio
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -116,9 +117,6 @@ dependencies {
     // WebRTC (playback WHEP / publish WHIP do SRS)
     implementation("io.github.webrtc-sdk:android:150.7871.01")
 
-    // Tencent Effect (XMagic / painel de beleza)
-    implementation("com.tencent.mediacloud:TencentEffect_S1-07:latest.release")
-    implementation("com.tencent.tav:libpag:4.4.35-noffavc")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("com.github.bumptech.glide:gifdecoder:4.16.0")

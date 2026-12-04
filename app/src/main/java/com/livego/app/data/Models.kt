@@ -100,6 +100,10 @@ data class ChatMessage(
     val giftName: String? = null,
     val giftIcon: String? = null,
     val quantity: Int? = null,
+    // Violação de live (captura de tela/gravação) — bolha vermelha p/ host
+    val violationUserId: String? = null,
+    val violationUserName: String? = null,
+    val violationType: String? = null,
     // Campos reais de GET /api/messages/chats/{id}/messages (web)
     val chatId: String? = null,
     val from: String? = null,

@@ -5,6 +5,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,35 +17,47 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.input.pointer.awaitFirstDown
-import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +80,7 @@ import io.socket.emitter.Emitter
 import com.google.gson.Gson
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
@@ -115,6 +132,71 @@ private fun parseLiveMessage(json: JSONObject): ChatMessage? {
         giftName = json.optString("giftName").ifBlank { null },
         giftIcon = json.optString("giftIcon").ifBlank { null },
         quantity = json.optInt("quantity", 1).takeIf { it > 0 },
+        violationUserId = json.optString("violationUserId").ifBlank { null },
+        violationUserName = json.optString("violationUserName").ifBlank { null },
+        violationType = json.optString("violationType").ifBlank { null },
+    )
+}
+
+/** JSONObject → Map aninhado (para helpers que consomem payloads de socket). */
+private fun jsonToMap(json: JSONObject): Map<String, Any?> {
+    fun conv(v: Any?): Any? = when (v) {
+        is JSONObject -> jsonToMap(v)
+        is JSONArray -> (0 until v.length()).map { conv(v.opt(it)) }
+        JSONObject.NULL -> null
+        else -> v
+    }
+    val out = LinkedHashMap<String, Any?>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+        val k = keys.next().toString()
+        out[k] = conv(json.opt(k))
+    }
+    return out
+}
+
+/** Normaliza payload de pk_started/pk_battle para o banner do web:
+ *  nomes/avatares dos dois lados, placar scoreA/scoreB e countdown
+ *  (durationSeconds + startedAt → endsAt em epoch ms). */
+private fun pkBannerFrom(src: Map<String, Any?>): Map<String, Any?> {
+    fun pick(vararg keys: String): Any? =
+        keys.firstNotNullOfOrNull { src[it] }
+    fun side(prefix: String): Pair<String?, String?> {
+        val obj = (src["streamer$prefix"] as? Map<*, *>)
+            ?: (src["user$prefix"] as? Map<*, *>)
+            ?: (src["side$prefix"] as? Map<*, *>)
+        val name = pick(
+            "streamer${prefix}Name", "name$prefix", "user${prefix}Name",
+            "streamer${prefix}Username",
+        )?.toString() ?: obj?.get("name")?.toString()
+            ?: obj?.get("username")?.toString()
+        val avatar = pick(
+            "streamer${prefix}Avatar", "avatar$prefix", "user${prefix}Avatar",
+        )?.toString() ?: obj?.get("avatarUrl")?.toString()
+            ?: obj?.get("avatar")?.toString()
+        return name to avatar
+    }
+    val (nameA, avatarA) = side("A")
+    val (nameB, avatarB) = side("B")
+    val scoreA = (pick("scoreA", "pointsA", "aScore") as? Number)?.toInt() ?: 0
+    val scoreB = (pick("scoreB", "pointsB", "bScore") as? Number)?.toInt() ?: 0
+    val dur = (pick("durationSeconds", "duration") as? Number)?.toInt()
+        ?: (((src["battle"] as? Map<*, *>)?.get("durationSeconds")
+            ?: (src["battle"] as? Map<*, *>)?.get("duration")) as? Number)?.toInt()
+        ?: 0
+    val started = pick("startedAt", "startTime", "createTime", "createdAt")
+    val startMs = when (started) {
+        is Number -> started.toLong()
+        is String -> runCatching {
+            java.time.Instant.parse(started).toEpochMilli()
+        }.getOrElse { started.toLongOrNull() ?: System.currentTimeMillis() }
+        else -> System.currentTimeMillis()
+    }
+    return linkedMapOf(
+        "nameA" to nameA, "avatarA" to avatarA,
+        "nameB" to nameB, "avatarB" to avatarB,
+        "scoreA" to scoreA, "scoreB" to scoreB,
+        "endsAt" to (startMs + dur * 1000L).takeIf { dur > 0 },
     )
 }
 
@@ -136,6 +218,19 @@ fun StreamRoomScreen(
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
     val listState = rememberLazyListState()
+    // Web: isUserScrolledUp — botão "Novas mensagens" aparece ao rolar p/ cima
+    val chatScrolledUp by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 }
+    }
+    // Bounce do botão "Novas mensagens" (web: animate-bounce)
+    val chatBounceTransition = rememberInfiniteTransition(label = "chatBounce")
+    val chatBounce by chatBounceTransition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+        label = "chatBounceY",
+    )
+    // Foco automático do input ao abrir a barra (web: inputRef.focus())
+    val chatFocusRequester = remember { FocusRequester() }
 
     // ── Dados da sala ──────────────────────────────────────────────
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
@@ -157,8 +252,16 @@ fun StreamRoomScreen(
     var isLiked by remember { mutableStateOf(false) }
     var isFollowed by remember { mutableStateOf(false) }
     var viewers by remember { mutableIntStateOf(0) }
+    // online_users (web: onlineUsers/onlineCount — fonte do sino + ranked avatars)
+    var onlineUsers by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    var onlineCount by remember { mutableIntStateOf(0) }
     var viewerQuality by remember { mutableStateOf("auto") }
     var qualityOpen by remember { mutableStateOf(false) }
+    // Efeito de entrada (web: joinEffect — só VIP, 1x ao conectar)
+    var joinEffect by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var joinEffectShown by remember { mutableStateOf(false) }
+    // Convite ao vivo recebido (web: activeLiveInvite — popup aceitar/recusar)
+    var liveInvite by remember { mutableStateOf<Map<String, Any?>?>(null) }
 
     // ── Sala privada / bloqueios ───────────────────────────────────
     var isLocked by remember { mutableStateOf(false) }
@@ -170,6 +273,14 @@ fun StreamRoomScreen(
 
     // ── PK ─────────────────────────────────────────────────────────
     var pkBanner by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    // Countdown do banner PK (web: tick a cada segundo até pk_battle_end)
+    var pkNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(pkBanner != null) {
+        while (pkBanner != null) {
+            delay(1000)
+            pkNowMs = System.currentTimeMillis()
+        }
+    }
 
     // ── Presentes / eventos ────────────────────────────────────────
     var showGiftModal by remember { mutableStateOf(false) }
@@ -193,11 +304,32 @@ fun StreamRoomScreen(
     var userActionUser by remember { mutableStateOf<User?>(null) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
     var unreadChat by remember { mutableIntStateOf(0) }
+    var privateUnread by remember { mutableIntStateOf(0) }
     var hostNotice by remember { mutableStateOf<String?>(null) }
+    // 🛡️ Moderadores + silenciados (web: moderatorIds/mutedIds persistidos)
+    var moderatorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var mutedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // 🛠️ Estado do painel de ferramentas (web ToolsModal.tsx)
+    var isModerationMode by remember { mutableStateOf(false) }
+    var micMuted by remember { mutableStateOf(false) }
+    var soundMuted by remember { mutableStateOf(false) }
+    var autoFollowEnabled by remember { mutableStateOf(false) }
+    var autoInviteEnabled by remember { mutableStateOf(false) }
+    var hostNoticeText by remember { mutableStateOf("") }
+    var hostNoticeActive by remember { mutableStateOf(false) }
+    var showTranslationSettings by remember { mutableStateOf(false) }
+    var rouletteNotify by remember {
+        mutableStateOf(
+            context.getSharedPreferences("livego_prefs", android.content.Context.MODE_PRIVATE)
+                .getBoolean("livego_roulette_notify", true)
+        )
+    }
 
     val isBroadcaster = streamInfo?.hostId == user?.id ||
         (streamInfo?.hostId == null && streamInfo?.id == user?.id)
     val isSelfStreamer = hostUser?.id == user?.id || streamInfo?.hostId == user?.id
+    // 🛡️ PODE MODERAR: host da sala ou moderador ativo (web: canModerateUsers)
+    val canModerateUsers = isBroadcaster || user?.id in moderatorIds
 
     // ── Player WebRTC ──────────────────────────────────────────────
     val renderer = remember { SurfaceViewRenderer(context) }
@@ -229,18 +361,51 @@ fun StreamRoomScreen(
         // Entrada de outros não rola para quem está lendo histórico
         if (msg.type == "entry" && !isBroadcaster && msg.userId != user?.id) return
         val nearBottom = listState.layoutInfo.visibleItemsInfo
-            .lastOrNull()?.index == messages.size - 2
+            .any { it.index == 0 } // reverseLayout: índice 0 = mensagem mais nova (embaixo)
         if (nearBottom || msg.userId == user?.id || msg.type == "entry") {
-            scope.launch { listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0)) }
+            scope.launch { listState.animateScrollToItem(0) }
         } else {
             unreadChat += 1
         }
     }
 
+    /** Substitui mensagem com mesmo id (legendas interim atualizam a bolha). */
+    fun upsertChat(msg: ChatMessage) {
+        messages = messages.filter { it.id != msg.id }
+        appendChat(msg)
+    }
+
     fun sendMessage() {
         val text = chatInput.trim()
         if (text.isEmpty() || user?.id.isNullOrEmpty()) return
-        SocketManager.sendChat(streamId, user!!.id, user!!.name, text, user!!.avatarUrl ?: "")
+        val me = user!!
+        // 🔇 SILÊNCIO PELO HOST (web: mutedIds → toast + não envia)
+        if (me.id in mutedIds) {
+            showToast("Você foi silenciado pelo host", ToastType.ERROR)
+            chatInput = ""
+            return
+        }
+        // Web: append otimista + send_live_message; o eco do próprio userId
+        // é ignorado no handler live_message (self-skip por userId).
+        appendChat(
+            ChatMessage(
+                id = "local_${System.currentTimeMillis()}",
+                type = "chat",
+                user = me.name,
+                userId = me.id,
+                message = text,
+                avatar = me.avatarUrl ?: me.avatar,
+                level = me.level,
+                timestamp = System.currentTimeMillis(),
+                gender = me.gender,
+                age = me.age,
+                activeBubbleId = me.activeBubbleId,
+                activeFrameId = me.activeFrameId,
+            )
+        )
+        SocketManager.sendChat(
+            streamId, me.id, me.name, text, me.avatarUrl ?: me.avatar ?: ""
+        )
         chatInput = ""
     }
 
@@ -268,12 +433,238 @@ fun StreamRoomScreen(
         }
     }
 
+    // 🛡️ Ações de moderação — web: handleKickUser / handleMakeModerator /
+    //    handleMuteUser / handleMentionUser (POST /api/interactions/streams/*)
+    fun handleKickUser(target: User) {
+        // 🔐 PROTEÇÃO DO DONO (web: APP_OWNER_ID — verificação dupla)
+        if (target.id in setOf("adriano", "98501723", ":98501723")) {
+            showToast("Não é possível expulsar o dono", ToastType.ERROR)
+            return
+        }
+        scope.launch {
+            try {
+                ApiClient.api.kickUser(
+                    streamId,
+                    mapOf("userId" to target.id, "kickerId" to (user?.id ?: ""))
+                )
+                showToast("${target.name} foi expulso", ToastType.INFO)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun handleMakeModerator(target: User) {
+        val isModNow = target.id in moderatorIds
+        scope.launch {
+            try {
+                ApiClient.api.setModerator(
+                    streamId,
+                    mapOf("userId" to target.id, "hostId" to (user?.id ?: ""))
+                )
+            } catch (_: Exception) {}
+        }
+        moderatorIds = if (isModNow) moderatorIds - target.id else moderatorIds + target.id
+        showToast(
+            if (isModNow) "${target.name} removido como admin"
+            else "${target.name} agora é admin da sala",
+            if (isModNow) ToastType.INFO else ToastType.SUCCESS,
+        )
+    }
+
+    fun handleMuteUser(target: User) {
+        if (target.id == user?.id) return
+        val shouldUnmute = target.id in mutedIds
+        mutedIds = if (shouldUnmute) mutedIds - target.id else mutedIds + target.id
+        showToast(
+            if (shouldUnmute) "Silêncio de ${target.name} removido"
+            else "${target.name} foi silenciado",
+            ToastType.INFO,
+        )
+        scope.launch {
+            try {
+                ApiClient.api.muteUser(
+                    streamId,
+                    mapOf(
+                        "userId" to target.id,
+                        "kickerId" to (user?.id ?: ""),
+                        "muted" to !shouldUnmute,
+                    )
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
+    // ── Ferramentas do painel (web ToolsModal handlers) ────────────
+    fun handleToggleMic() {
+        if (!isBroadcaster) return
+        val newMuted = !micMuted
+        micMuted = newMuted // otimista (web: updateLiveSession imediato)
+        showToast(if (newMuted) "Microfone desativado." else "Microfone ativado.",
+            ToastType.SUCCESS)
+        scope.launch {
+            try {
+                ApiClient.api.toggleStreamMic(
+                    streamId,
+                    mapOf("userId" to (user?.id ?: ""), "microphoneEnabled" to !newMuted)
+                )
+            } catch (_: Exception) {
+                micMuted = !newMuted // reverte
+                showToast("Falha ao alternar o microfone.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleToggleSound() {
+        if (!isBroadcaster) {
+            // Espectador: mudo local (web: isLocalMuted)
+            soundMuted = !soundMuted
+            showToast(
+                if (soundMuted) "Áudio da live silenciado"
+                else "Áudio da live ativado",
+                ToastType.INFO,
+            )
+            player.setAudioMuted(soundMuted)
+            return
+        }
+        val newMuted = !soundMuted
+        soundMuted = newMuted // otimista
+        showToast(if (newMuted) "Som da live desativado" else "Som da live ativado",
+            ToastType.INFO)
+        scope.launch {
+            try {
+                ApiClient.api.toggleStreamSound(
+                    streamId,
+                    mapOf("userId" to (user?.id ?: ""), "soundEnabled" to !newMuted)
+                )
+            } catch (_: Exception) {
+                soundMuted = !newMuted
+                showToast("Erro ao alterar o som.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleToggleAutoFollow() {
+        if (!isBroadcaster) return
+        val next = !autoFollowEnabled
+        autoFollowEnabled = next // otimista
+        showToast(if (next) "Seguir automático ativado" else "Seguir automático desativado",
+            ToastType.SUCCESS)
+        scope.launch {
+            try {
+                ApiClient.api.toggleAutoFollow(
+                    streamId,
+                    mapOf("isEnabled" to next, "userId" to (user?.id ?: ""))
+                )
+            } catch (_: Exception) {
+                autoFollowEnabled = !next
+                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleToggleAutoInvite() {
+        if (!isBroadcaster) return
+        val next = !autoInviteEnabled
+        autoInviteEnabled = next // otimista
+        showToast(if (next) "Convite automático ativado" else "Convite automático desativado",
+            ToastType.SUCCESS)
+        scope.launch {
+            try {
+                ApiClient.api.toggleAutoInvite(
+                    streamId,
+                    mapOf("isEnabled" to next, "userId" to (user?.id ?: ""))
+                )
+            } catch (_: Exception) {
+                autoInviteEnabled = !next
+                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleSaveHostNotice(text: String, active: Boolean) {
+        hostNoticeText = text
+        hostNoticeActive = active
+        val payload = JSONObject().apply {
+            put("text", text)
+            put("active", active)
+            put("streamId", streamId)
+            put("hostName", user?.name ?: streamInfo?.name ?: "Host")
+            put("hostAvatar", user?.avatarUrl ?: user?.avatar ?: "")
+            put("hostId", user?.id ?: "")
+            put("interval", 15000)
+        }
+        scope.launch {
+            try {
+                ApiClient.api.postHostNotice(streamId, bodyToMap(payload))
+            } catch (_: Exception) {}
+            // Web: emite host_notice_update p/ toda a sala
+            SocketManager.emit("host_notice_update", payload)
+        }
+        // Emite imediatamente (web: broadcastNotice ao ativar)
+        if (isBroadcaster && active && text.isNotBlank()) {
+            val trig = JSONObject(payload.toString())
+            trig.put("id", "notice_${System.currentTimeMillis()}")
+            trig.put("type", "host_notice")
+            trig.put("user", user?.name ?: streamInfo?.name ?: "Host")
+            trig.put("message", text.trim())
+            trig.put("timestamp", System.currentTimeMillis())
+            SocketManager.emit("host_notice_trigger", trig)
+            hostNotice = text.trim()
+        }
+    }
+
+    fun toggleRouletteNotify() {
+        val next = !rouletteNotify
+        rouletteNotify = next
+        context.getSharedPreferences("livego_prefs", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("livego_roulette_notify", next).apply()
+        SocketManager.emit("roulette_notify_update", JSONObject().apply {
+            put("streamId", streamId); put("active", next)
+        })
+        showToast(if (next) "Roleta no chat ativada" else "Roleta no chat desativada",
+            if (next) ToastType.SUCCESS else ToastType.INFO)
+    }
+
+    fun handleShareLive() {
+        try {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT,
+                    "livego.store/live/$streamId")
+            }
+            context.startActivity(
+                android.content.Intent.createChooser(send, "Compartilhar live")
+            )
+        } catch (_: Exception) {}
+    }
+
+    // 🪧 Host: reemite o aviso a cada 15s ("paradinha curta" — web: setInterval 15000)
+    LaunchedEffect(isBroadcaster, hostNoticeActive, hostNoticeText, streamId) {
+        if (!isBroadcaster || !hostNoticeActive || hostNoticeText.isBlank()) {
+            return@LaunchedEffect
+        }
+        while (true) {
+            val payload = JSONObject().apply {
+                put("id", "notice_${System.currentTimeMillis()}_${(0..9999).random()}")
+                put("type", "host_notice")
+                put("user", user?.name ?: streamInfo?.name ?: "Host")
+                put("message", hostNoticeText.trim())
+                put("text", hostNoticeText.trim())
+                put("streamId", streamId)
+                put("timestamp", System.currentTimeMillis())
+            }
+            SocketManager.emit("host_notice_trigger", payload)
+            hostNotice = hostNoticeText.trim()
+            kotlinx.coroutines.delay(15000)
+        }
+    }
+
     fun handlePayEntry() {
         isPaying = true
         scope.launch {
             try {
+                // Web: POST /api/live/pay-fee {liveId, expectedFee?}
                 val res = ApiClient.api.payEntryFee(
-                    mapOf("streamId" to streamId, "liveId" to streamId)
+                    mapOf("liveId" to streamId, "expectedFee" to entryFee)
                 )
                 if (res["success"] as? Boolean == true) {
                     isLocked = false
@@ -292,17 +683,23 @@ fun StreamRoomScreen(
     }
 
     fun handleSendGift(gift: Map<String, Any?>, qty: Int) {
+        // Web: api.sendGift → POST /api/streams/{streamId}/gift
+        //   {fromUserId, toUserId(=streamKey), giftName, amount}
+        val giftName = (gift["name"] ?: gift["title"])?.toString() ?: return
         scope.launch {
             try {
-                val gid = (gift["_id"] ?: gift["id"])?.toString() ?: return@launch
-                ApiClient.api.sendStreamGift(
+                val res = ApiClient.api.sendStreamGift(
                     streamId,
                     mapOf(
-                        "giftId" to gid,
-                        "quantity" to qty,
-                        "senderId" to (user?.id ?: ""),
+                        "fromUserId" to (user?.id ?: ""),
+                        "toUserId" to streamId,
+                        "giftName" to giftName,
+                        "amount" to qty,
                     )
                 )
+                (res["updatedSender"] as? Map<*, *>)?.get("diamonds")
+                    ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
+                    ?: (res["userDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                 showToast("Presente enviado!", ToastType.SUCCESS)
             } catch (e: Exception) {
                 showToast("Falha ao enviar presente", ToastType.ERROR)
@@ -315,7 +712,7 @@ fun StreamRoomScreen(
         val newPrivate = !(s.isPrivate == true)
         scope.launch {
             try {
-                ApiClient.api.saveStream(streamId, mapOf("isPrivate" to newPrivate))
+                ApiClient.api.updateStream(streamId, mapOf("isPrivate" to newPrivate))
                 streamInfo = s.copy(isPrivate = newPrivate)
             } catch (_: Exception) {}
         }
@@ -323,79 +720,224 @@ fun StreamRoomScreen(
 
     // ── Carrega sala + conecta socket + player ─────────────────────
     LaunchedEffect(streamId) {
-        // Dados da transmissão
-        try {
-            val res = ApiClient.api.getStream(streamId)
-            streamRaw = res
-            streamInfo = screenGson.fromJson(
-                screenGson.toJson(res), Streamer::class.java
-            )
-            likes = (res["likes"] as? Number)?.toInt()
-                ?: (res["likeCount"] as? Number)?.toInt()
-                ?: streamInfo?.likeCount ?: 0
-            coins = (res["coins"] as? Number)?.toInt()
-                ?: (res["session"] as? Map<*, *>)?.get("coins")?.let { (it as? Number)?.toInt() } ?: 0
-            viewers = (res["viewers"] as? Number)?.toInt()
-                ?: (res["viewerCount"] as? Number)?.toInt()
-                ?: streamInfo?.viewers ?: streamInfo?.viewerCount ?: 0
-            entryFee = streamInfo?.entryFee ?: 0
-            isFollowed = res["isFollowing"] as? Boolean == true
-        } catch (_: Exception) {}
+        // Dedupe dos eventos de socket (web: knownEntryIdsRef/knownMessageIdsRef)
+        val seenEntryIds = mutableSetOf<String>()
+        val seenMsgIds = mutableSetOf<String>()
+        val seenGiftKeys = mutableSetOf<String>()
 
-        // Perfil do host (avatar c/ moldura, nível, badges)
-        streamInfo?.hostId?.let { hid ->
+        // 📥 Dados da sala — MESMA fonte do web: o objeto `streamer` vem do
+        // card LiveCard. Aqui o equivalente canônico é GET /api/lives/:id
+        // (Streamer doc: id=hostId, streamKey, viewers, isPrivate, entryFee...).
+        try {
+            val det = ApiClient.api.getLiveDetails(streamId)
+            val st = det["stream"] as? Map<String, Any?>
+            if (st != null) {
+                streamRaw = st
+                streamInfo = screenGson.fromJson(screenGson.toJson(st), Streamer::class.java)
+            }
+        } catch (_: Exception) {}
+        // Fallback: card da listagem de lives (mesmo payload do feed)
+        if (streamInfo == null) {
             try {
-                val hu = ApiClient.api.getUser(hid)
-                hostUser = screenGson.fromJson(
-                    screenGson.toJson(hu), User::class.java
-                )
-                isFollowed = hu["isFollowing"] as? Boolean == true
+                val res = ApiClient.api.getLiveStreamers(category = "popular", isLive = true)
+                val card = res.data?.streams?.firstOrNull {
+                    it.id == streamId || it.streamKey == streamId ||
+                        it.id == streamId.removePrefix("stream_") ||
+                        it.streamKey == streamId.removePrefix("stream_")
+                }
+                card?.let { streamInfo = it }
             } catch (_: Exception) {}
         }
 
-        // Histórico de mensagens
+        streamInfo?.let { s ->
+            viewers = (s.viewers ?: s.viewerCount ?: s.onlineTotal ?: 0)
+            entryFee = s.entryFee ?: 0
+        }
+        // Likes reais (web: api.getStreamLikes → totalLikes)
         try {
-            messages = ApiClient.api.getStreamMessages(streamId).takeLast(50)
+            val lk = ApiClient.api.getStreamLikes(streamId)
+            (lk["totalLikes"] as? Number)?.toInt()?.let { likes = it }
+                ?: (lk["likes"] as? Number)?.toInt()?.let { likes = it }
+        } catch (_: Exception) {}
+        // Moedas da live (web: liveSession.coins ← diamonds do Streamer)
+        try {
+            val det = ApiClient.api.getLiveDetails(streamId)
+            val st = det["stream"] as? Map<String, Any?>
+            coins = (st?.get("diamonds") as? Number)?.toInt()
+                ?: (st?.get("coins") as? Number)?.toInt() ?: 0
         } catch (_: Exception) {}
 
-        // Acesso / sala privada
+        // Perfil do host (avatar c/ moldura, nível, badges)
+        val hid = streamInfo?.hostId?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.id?.takeIf { it.isNotBlank() && !it.startsWith("stream_") }
+        hid?.let {
+            try {
+                val hu = ApiClient.api.getUser(it)
+                hostUser = screenGson.fromJson(
+                    screenGson.toJson(hu), User::class.java
+                )
+            } catch (_: Exception) {}
+        }
+
+        // Histórico — web: GET /api/streams/:id/live-messages?limit=50 → {messages}
         try {
-            val access = ApiClient.api.checkAccess(streamId, user?.id ?: "")
-            if (access["locked"] as? Boolean == true || access["isPrivate"] as? Boolean == true) {
-                isLocked = true
-                canPreviewOnly = isBroadcaster
-                entryFee = (access["fee"] as? Number)?.toInt()
-                    ?: (access["entryFee"] as? Number)?.toInt()
-                    ?: streamInfo?.entryFee ?: 0
+            val hist = ApiClient.api.getLiveMessages(streamId, 50)
+            val arr = hist["messages"] as? List<*>
+            if (arr != null) {
+                messages = arr.mapNotNull { m ->
+                    val mm = m as? Map<*, *> ?: return@mapNotNull null
+                    ChatMessage(
+                        id = (mm["_id"] ?: mm["id"])?.toString() ?: "",
+                        type = "chat",
+                        user = (mm["userName"] ?: mm["userId"])?.toString(),
+                        userId = mm["userId"]?.toString(),
+                        message = mm["text"]?.toString(),
+                        avatar = mm["avatarUrl"]?.toString(),
+                        level = (mm["level"] as? Number)?.toInt() ?: 1,
+                        timestamp = mm["timestamp"],
+                        activeBubbleId = mm["activeBubbleId"]?.toString(),
+                        activeFrameId = mm["activeFrameId"]?.toString(),
+                    )
+                }.filter { it.id.isNotBlank() }
             }
         } catch (_: Exception) {}
 
-        // PK ativo
+        // Entrada do PRÓPRIO usuário — web: setMessages([currentUserEntryMessage])
+        user?.let { me ->
+            messages = listOf(
+                ChatMessage(
+                    id = "entry_self_${System.currentTimeMillis()}",
+                    type = "entry",
+                    user = me.name,
+                    userId = me.id,
+                    avatar = me.avatarUrl ?: me.avatar,
+                    level = me.level,
+                    timestamp = System.currentTimeMillis(),
+                )
+            ) + messages
+        }
+
+        // 🔒 SALA PRIVADA — MESMA lógica do web (checkPrivateStreamAccess):
+        // requiresPayment+entryFee → bloqueia; canPreview → só prévia (admin/dono);
+        // canJoin sem pagamento → livre. Fail-closed só quando SABEMOS que é paga.
+        if (!isBroadcaster) {
+            val propsFee = streamInfo?.entryFee ?: 0
+            val mustLockKnown = streamInfo?.isPrivate == true && propsFee > 0
+            try {
+                val access = ApiClient.api.checkAccess(streamId, user?.id ?: "")
+                val fee = (access["entryFee"] as? Number)?.toInt() ?: 0
+                when {
+                    access["requiresPayment"] == true && fee > 0 -> {
+                        isLocked = true
+                        canPreviewOnly = access["canPreview"] == true
+                        entryFee = fee
+                    }
+                    access["canJoin"] == true && access["requiresPayment"] != true -> {
+                        isLocked = false; canPreviewOnly = false
+                    }
+                    mustLockKnown -> {
+                        isLocked = true
+                        canPreviewOnly = access["canPreview"] == true
+                        entryFee = propsFee
+                    }
+                }
+            } catch (_: Exception) {
+                if (mustLockKnown) { isLocked = true; canPreviewOnly = false; entryFee = propsFee }
+            }
+        } else {
+            isLocked = false
+        }
+
+        // 🚫 Banido pelo host / já expulso desta sessão (web: checkStreamBan + checkStreamKicked)
+        if (!isBroadcaster && hid != null && !user?.id.isNullOrEmpty()) {
+            try {
+                val ban = ApiClient.api.checkProtectionBan(hostId = hid, userId = user!!.id)
+                if (ban["banned"] == true) {
+                    showToast("Você foi bloqueado pelo host desta live", ToastType.ERROR)
+                    kotlinx.coroutines.delay(1600)
+                    onBack()
+                    return@LaunchedEffect
+                }
+            } catch (_: Exception) {}
+            try {
+                val kick = ApiClient.api.checkProtectionKick(streamId = streamId, userId = user!!.id)
+                if (kick["kicked"] == true) {
+                    showToast("Você foi expulso desta live", ToastType.ERROR)
+                    kotlinx.coroutines.delay(1600)
+                    onBack()
+                    return@LaunchedEffect
+                }
+            } catch (_: Exception) {}
+        }
+
+        // PK ativo (banner de quem entra no meio)
         try {
             val pk = ApiClient.api.getActivePk(streamId)
-            val data = pk["data"] as? Map<String, Any?> ?: pk
-            if (data["active"] as? Boolean == true || data["battle"] != null) {
-                pkBanner = data
+            val data = (pk["battle"] as? Map<String, Any?>)
+                ?: (pk["data"] as? Map<String, Any?>) ?: pk
+            if (data["status"] == "active" || data["active"] == true || data["scoreA"] != null) {
+                pkBanner = pkBannerFrom(data)
             }
         } catch (_: Exception) {}
 
-        // Presentes
-        try {
-            gifts = ApiClient.api.getGifts()
-        } catch (_: Exception) {}
-
-        // Aviso do host
+        // Presentes + aviso do host
+        try { gifts = ApiClient.api.getGifts() } catch (_: Exception) {}
         try {
             val hn = ApiClient.api.getHostNotice(streamId)
-            (hn["notice"] ?: hn["message"] ?: hn["text"])?.toString()
-                ?.takeIf { it.isNotBlank() }?.let { hostNotice = it }
+            val notice = hn["notice"] as? Map<*, *>
+            val active = notice?.get("active") as? Boolean == true
+            val txt = (notice?.get("text") ?: hn["text"])?.toString()
+            if (active && !txt.isNullOrBlank()) hostNotice = txt
+            // ToolsModal: texto + toggle da plaquinha (web: hostNoticeText/Active)
+            hostNoticeText = (notice?.get("text") ?: hn["text"])?.toString() ?: ""
+            hostNoticeActive = active
+        } catch (_: Exception) {}
+
+        // Usuários online (web: baseline REST getStreamOnlineUsers → array)
+        try {
+            val users = ApiClient.api.getStreamOnlineUsers(streamId)
+            onlineUsers = users
+            if (users.isNotEmpty()) onlineCount = users.size.coerceAtLeast(1)
+        } catch (_: Exception) {}
+
+        // 🛡️ Moderadores + silenciados (web: getStreamModerators + getMutedUsers)
+        try {
+            val mods = ApiClient.api.getModerators(streamId)
+            (mods["moderators"] as? List<*>)?.mapNotNull { it?.toString() }
+                ?.takeIf { it.isNotEmpty() }?.let { moderatorIds = it.toSet() }
+        } catch (_: Exception) {}
+        try {
+            val muts = ApiClient.api.getMutedUsers(streamId)
+            (muts["muted"] as? List<*>)?.mapNotNull { it?.toString() }
+                ?.takeIf { it.isNotEmpty() }?.let { mutedIds = it.toSet() }
         } catch (_: Exception) {}
 
         // Socket
         val sock = SocketManager.connect(TokenStore.token, user?.id)
-        sock.on("connect", Emitter.Listener {
-            SocketManager.joinStream(streamId, user?.id ?: "", user?.name ?: "")
-        })
+        // join_stream — web: emitJoinStream {streamId,userId,userName,userAvatar}
+        // + efeito de entrada 1x só para VIP (joinEffectShownRef).
+        fun doJoin() {
+            SocketManager.joinStream(
+                streamId, user?.id ?: "", user?.name ?: "",
+                user?.avatarUrl ?: user?.avatar ?: "",
+            )
+            if (!isBroadcaster && !joinEffectShown) {
+                joinEffectShown = true
+                val exp = user?.vipExpirationDate
+                val vipActive = user?.isVIP == true && (
+                    exp.isNullOrBlank() ||
+                    runCatching {
+                        java.time.Instant.parse(exp).toEpochMilli() > System.currentTimeMillis()
+                    }.getOrDefault(true)
+                )
+                if (vipActive) {
+                    joinEffect = (user?.name ?: "Você") to
+                        (user?.avatarUrl ?: user?.avatar ?: "")
+                }
+            }
+        }
+        sock.on("connect", Emitter.Listener { scope.launch { doJoin() } })
+        if (sock.connected()) scope.launch { doJoin() }
 
         val listeners = mutableListOf<Pair<String, Emitter.Listener>>()
         fun on(ev: String, l: Emitter.Listener) {
@@ -403,102 +945,368 @@ fun StreamRoomScreen(
             SocketManager.on(ev, l)
         }
 
+        // isBroadcaster dentro dos listeners precisa do valor ATUAL (o `val`
+        // da composição fica stale depois que streamInfo carrega).
+        fun hostNow() = streamInfo?.hostId == user?.id ||
+            (streamInfo?.hostId == null && streamInfo?.id == user?.id)
+
+        // 💬 live_message — payload {id,userId,userName,avatarUrl,level,text,
+        //    timestamp,isRoulette,isCaption,captionLang,activeBubbleId...}
         on("live_message", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
+                val uid = json.optString("userId")
+                // Web: self-skip (o remetente já vê a própria msg local)
+                if (uid.isNotBlank() && uid == user?.id &&
+                    !json.optBoolean("isRoulette")) return@launch
+                val mid = json.optString("id").ifBlank { json.optString("_id") }
+                val key = mid.ifBlank {
+                    "${uid}_${json.optString("text")}_${json.optString("timestamp")}"
+                }
+                if (!seenMsgIds.add(key)) return@launch
                 val msg = parseLiveMessage(json)
                 if (msg != null) appendChat(msg)
             }
         })
-        on("user_joined_stream", Emitter.Listener { args ->
+
+        // 🚪 Entrada — web escuta user_joined_stream + user:join + user_joined_chat
+        // (dedupe por userId); saída idem com user_left_stream/user_left/user_left_chat.
+        fun handleJoin(json: JSONObject) {
+            val juid = json.optString("userId").ifBlank { json.optString("id") }
+            if (juid.isBlank()) return
+            if (!seenEntryIds.add("${streamId}_$juid")) return
+            onlineCount = (onlineCount + 1).coerceAtLeast(1)
+            viewers = (viewers + 1).coerceAtLeast(1)
+            if (juid == user?.id) return // próprio já semeado no mount
+            appendChat(
+                ChatMessage(
+                    id = "entry_${juid}_${System.currentTimeMillis()}",
+                    type = "entry",
+                    user = json.optString("userName").ifBlank {
+                        json.optString("name", "Alguém")
+                    },
+                    userId = juid,
+                    avatar = json.optString("userAvatar").ifBlank {
+                        json.optString("avatarUrl")
+                    },
+                    level = json.optInt("userLevel", json.optInt("level", 1)),
+                    timestamp = System.currentTimeMillis(),
+                    activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
+                    activeFrameId = json.optString("activeFrameId").ifBlank { null },
+                )
+            )
+        }
+        listOf("user_joined_stream", "user:join", "user_joined_chat").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch { handleJoin(json) }
+            })
+        }
+        listOf("user_left_stream", "user_left", "user_left_chat").forEach { ev ->
+            on(ev, Emitter.Listener {
+                scope.launch {
+                    onlineCount = (onlineCount - 1).coerceAtLeast(0)
+                    viewers = (viewers - 1).coerceAtLeast(0)
+                }
+            })
+        }
+
+        // Contadores oficiais (web: online_users_updated / online_counts_updated)
+        on("online_users_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                val juid = json.optString("userId").ifBlank { json.optString("id") }
-                if (juid.isNotBlank() && juid != user?.id) viewers = viewers + 1
-                // Entrada: host vê todas; espectador só a própria (estilo Bigo/TikTok)
-                if (isBroadcaster || juid == user?.id) {
-                    val entry = ChatMessage(
-                        id = "entry_${juid}_${System.currentTimeMillis()}",
-                        type = "entry",
-                        user = json.optString("userName").ifBlank { json.optString("name", "Alguém") },
-                        userId = juid,
-                        avatar = json.optString("avatarUrl").ifBlank { null },
-                        level = json.optInt("level", 1),
-                        timestamp = System.currentTimeMillis(),
-                    )
-                    appendChat(entry)
-                }
+                json.optInt("count", -1).takeIf { it >= 0 }
+                    ?.let { onlineCount = it.coerceAtLeast(1); viewers = it }
             }
         })
-        on("user_left_stream", Emitter.Listener { args ->
+        on("online_counts_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
-            scope.launch { viewers = (viewers - 1).coerceAtLeast(0) }
+            scope.launch {
+                json.optInt("total", -1).takeIf { it >= 0 }
+                    ?.let { viewers = it; onlineCount = it.coerceAtLeast(1) }
+            }
         })
+
+        // 🎙️ Legendas ao vivo — interim atualiza a MESMA bolha (id estável por cid)
         on("live_caption", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
                 val text = json.optString("text")
-                if (text.isNotBlank()) {
-                    appendChat(ChatMessage(
-                        id = "cap_${json.optString("userId")}_${System.currentTimeMillis()}",
+                if (text.isBlank()) return@launch
+                val cid = json.optString("cid")
+                val interim = json.optBoolean("interim", false)
+                val capId = if (cid.isNotBlank()) {
+                    "cap_${json.optString("userId")}_$cid"
+                } else "cap_${System.currentTimeMillis()}"
+                upsertChat(
+                    ChatMessage(
+                        id = capId,
                         type = "chat",
                         user = json.optString("userName", "Legenda"),
                         userId = json.optString("userId"),
-                        message = text,
+                        message = if (interim) "$text…" else text,
                         isCaption = true,
                         captionLang = json.optString("lang", "pt"),
-                    ))
-                }
+                        isInterim = interim.takeIf { it },
+                        timestamp = System.currentTimeMillis(),
+                    )
+                )
             }
         })
+
+        on("live_message_blocked", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject
+            scope.launch {
+                showToast(
+                    json?.optString("reason")?.ifBlank { null }
+                        ?: "Você foi proibido de falar",
+                    ToastType.ERROR,
+                )
+            }
+        })
+
         on("stream_ended", Emitter.Listener {
             scope.launch { streamEnded = true }
         })
-        on("stream_liked", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject
-            scope.launch {
-                json?.optInt("likes", -1)?.takeIf { it >= 0 }?.let { likes = it }
-                    ?: run { likes += 1 }
-            }
+        on("live_stream_ended", Emitter.Listener {
+            scope.launch { streamEnded = true }
         })
-        on("live_gift_received", Emitter.Listener { args ->
+        // Likes — payload {totalLikes} (stream_liked e stream_unliked)
+        listOf("stream_liked", "stream_unliked").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch {
+                    json.optInt("totalLikes", -1).takeIf { it >= 0 }
+                        ?.let { likes = it }
+                }
+            })
+        }
+
+        // 🪙 Moedas da live — {totalCoins}
+        on("live_coins_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                giftEvents = giftEvents + GiftEvent(
-                    senderName = json.optString("senderName", json.optString("userName", "Alguém")),
-                    giftName = json.optString("giftName", json.optString("name", "Presente")),
-                    giftIcon = json.optString("giftIcon", json.optString("icon", "🎁")),
-                    quantity = json.optInt("quantity", 1),
-                )
-                if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
+                (json.opt("totalCoins") as? Number)?.toInt()?.let { coins = it }
             }
         })
+
+        // 🎁 Presente — payload aninhado {from:{name,avatarUrl},gift:{name,icon},quantity}
+        listOf("live_gift_received", "gift_received").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch {
+                    val evRoom = json.optString("roomId").ifBlank {
+                        json.optString("streamId")
+                    }
+                    if (evRoom.isNotBlank() && evRoom != streamId &&
+                        evRoom != streamId.removePrefix("stream_")) return@launch
+                    val giftObj = json.optJSONObject("gift")
+                    val giftName = giftObj?.optString("name")?.ifBlank { null }
+                        ?: json.optString("giftName").ifBlank { null }
+                        ?: json.optString("name")
+                    if (giftName.isBlank()) return@launch
+                    val fromObj = json.optJSONObject("from")
+                    val fromId = fromObj?.optString("id")?.ifBlank { null }
+                        ?: json.optString("fromUserId").ifBlank {
+                            json.optString("userId")
+                        }
+                    val qty = json.optInt("quantity", 1)
+                    val ts = json.optString("timestamp").ifBlank {
+                        json.optString("createTime")
+                    }
+                    val gkey = "${fromId}_${giftName}_${qty}_$ts"
+                    if (!seenGiftKeys.add(gkey)) return@launch
+                    giftEvents = giftEvents + GiftEvent(
+                        senderName = fromObj?.optString("name")?.ifBlank { null }
+                            ?: json.optString("senderName")
+                            .ifBlank { json.optString("userName", "Alguém") },
+                        giftName = giftName,
+                        giftIcon = giftObj?.optString("icon")?.ifBlank { null }
+                            ?: json.optString("giftIcon", "🎁"),
+                        quantity = qty,
+                    )
+                    if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
+                }
+            })
+        }
+
         on("diamonds_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                json.optInt("diamonds", -1).takeIf { it >= 0 }?.let { userDiamonds = it }
+                (json.opt("diamonds") as? Number)?.toInt()?.let { userDiamonds = it }
             }
         })
-        on("host_notice", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
-            scope.launch {
-                val t = json.optString("text").ifBlank { json.optString("notice") }
-                if (t.isNotBlank()) hostNotice = t
+
+        // 🪧 Aviso do host — host_notice_update / host_notice_trigger {notice:{active,text,...}}
+        listOf("host_notice_update", "host_notice_trigger").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch {
+                    val notice = json.optJSONObject("notice")
+                    val active = notice?.optBoolean("active", false) ?: false
+                    val t = notice?.optString("text")?.ifBlank { null }
+                        ?: json.optString("text").ifBlank { null }
+                    hostNotice = if (active && !t.isNullOrBlank()) t else null
+                }
+            })
+        }
+
+        // ⚔️ PK — viewers recebem pk_started nas salas de stream dos DOIS hosts;
+        // placar vem em pk_score_update / pk_heart_update; fim em pk_battle_end.
+        fun mergePkScores(json: JSONObject) {
+            pkBanner = pkBanner?.let { cur ->
+                val m = cur.toMutableMap()
+                json.optInt("scoreA", -1).takeIf { it >= 0 }?.let { m["scoreA"] = it }
+                json.optInt("scoreB", -1).takeIf { it >= 0 }?.let { m["scoreB"] = it }
+                m
             }
+        }
+        on("pk_started", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch { pkBanner = pkBannerFrom(jsonToMap(json)) }
         })
         on("pk_battle_start", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                try {
-                    val pk = ApiClient.api.getActivePk(streamId)
-                    val data = pk["data"] as? Map<String, Any?> ?: pk
-                    pkBanner = data
-                } catch (_: Exception) {}
+                if (json.has("streamerA") || json.has("streamerAName") ||
+                    json.has("battleId")) pkBanner = pkBannerFrom(jsonToMap(json))
             }
         })
-        on("pk_battle_end", Emitter.Listener { scope.launch { pkBanner = null } })
-        on("pk_ended", Emitter.Listener { scope.launch { pkBanner = null } })
-        on("private_chat_unread", Emitter.Listener {
-            scope.launch { unreadChat += 1 }
+        on("pk_score_update", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch { mergePkScores(json) }
+        })
+        on("pk_heart_update", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch { mergePkScores(json) }
+        })
+        listOf("pk_battle_end", "pk_ended").forEach { ev ->
+            on(ev, Emitter.Listener { scope.launch { pkBanner = null } })
+        }
+
+        // 🤝 Convites ao vivo (web: live_invite → popup aceitar/recusar)
+        on("live_invite", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val inviteId = json.optString("inviteId").ifBlank {
+                    json.optString("_id")
+                }
+                if (inviteId.isBlank()) return@launch
+                liveInvite = mapOf(
+                    "inviteId" to inviteId,
+                    "type" to json.optString("inviteType")
+                        .ifBlank { json.optString("type", "co-host") },
+                    "from" to json.optString("fromUserId").ifBlank {
+                        json.optString("from")
+                    },
+                    "fromName" to json.optString("fromUserName").ifBlank {
+                        json.optString("fromName", "Usuário")
+                    },
+                    "streamId" to json.optString("streamId"),
+                )
+            }
+        })
+        listOf("live_invite_timeout", "live_invite_response").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject
+                scope.launch {
+                    val iid = json?.optString("inviteId")?.ifBlank { null }
+                    if (iid == null ||
+                        liveInvite?.get("inviteId") == iid) liveInvite = null
+                }
+            })
+        }
+        on("pk_invite", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch { pkInvite = jsonToMap(json) }
+        })
+        on("pk_invite_response", Emitter.Listener {
+            scope.launch { pkInvite = null }
+        })
+
+        // 🔴 Badge do chat privado (web: chat_notification type=new_message)
+        on("chat_notification", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                if (json.optString("type") != "new_message") return@launch
+                val to = json.optString("toUserId").ifBlank {
+                    json.optString("receiverId")
+                }
+                if (to.isBlank() || to == user?.id) privateUnread += 1
+            }
+        })
+
+        // 👢 Expulso em tempo real pelo host
+        on("user_kicked", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                if (json.optString("userId") == user?.id) {
+                    showToast(
+                        json.optString("reason").ifBlank { "Você foi expulso da live" },
+                        ToastType.ERROR,
+                    )
+                    kotlinx.coroutines.delay(1200)
+                    onBack()
+                }
+            }
+        })
+
+        // 🖼️ Avatar do host atualizado em tempo real
+        on("avatar_updated", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val uid = json.optString("userId").ifBlank { json.optString("id") }
+                val av = json.optString("avatarUrl").ifBlank { json.optString("avatar") }
+                if (uid.isNotBlank() && uid == hostUser?.id && av.isNotBlank()) {
+                    hostUser = hostUser?.copy(avatarUrl = av, avatar = av)
+                }
+            }
+        })
+
+        // 🛡️ moderator_updated / user_muted — sincroniza badge Adm e silêncio
+        // em tempo real (web: mesmos eventos de socket)
+        on("moderator_updated", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val rid = json.optString("roomId")
+                if (rid.isNotBlank() && rid != streamId) return@launch
+                val uid = json.optString("userId")
+                if (uid.isBlank()) return@launch
+                moderatorIds = if (json.optBoolean("isModerator"))
+                    moderatorIds + uid else moderatorIds - uid
+            }
+        })
+        on("user_muted", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val rid = json.optString("roomId")
+                if (rid.isNotBlank() && rid != streamId) return@launch
+                val uid = json.optString("userId")
+                if (uid.isBlank()) return@launch
+                mutedIds = if (json.optBoolean("mute"))
+                    mutedIds + uid else mutedIds - uid
+            }
+        })
+
+        // 🎙️🔊 mic_toggled / sound_toggled — host muda mic/som da live e
+        // TODOS os espectadores recebem (web: App.tsx syncSocket)
+        on("mic_toggled", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val rid = json.optString("roomId").ifBlank { json.optString("streamId") }
+                if (rid.isNotBlank() && rid != streamId) return@launch
+                micMuted = json.optBoolean("isMuted",
+                    !json.optBoolean("microphoneEnabled", true))
+            }
+        })
+        on("sound_toggled", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            scope.launch {
+                val rid = json.optString("roomId").ifBlank { json.optString("streamId") }
+                if (rid.isNotBlank() && rid != streamId) return@launch
+                soundMuted = json.optBoolean("isMuted",
+                    !json.optBoolean("soundEnabled", true))
+            }
         })
 
         // Player
@@ -533,58 +1341,59 @@ fun StreamRoomScreen(
         }
     }
 
-    // ── UI ─────────────────────────────────────────────────────────
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-
-        // 1. Vídeo (fundo) — swipe horizontal oculta/mostra a UI (web: handleGestureMove)
-        Box(
-            Modifier.fillMaxSize()
-                .clickable {
-                    if (chatOpen) { chatOpen = false; chatInput = "" }
-                    if (showBeauty) showBeauty = false
-                }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        val downX = down.position.x
-                        val downY = down.position.y
-                        var toggled = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                                ?: break
-                            val dx = change.position.x - downX
-                            val dy = change.position.y - downY
-                            if (!toggled && kotlin.math.abs(dx) > 120f &&
-                                kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f) {
-                                toggled = true
-                                if (!chatOpen) isUiVisible = !isUiVisible
-                                change.consume()
-                            }
-                            if (!change.pressed) break
-                        }
-                    }
-                },
-        ) {
-            AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
-
-            // Loading enquanto o vídeo não toca
-            if (!isBroadcaster && !isVideoPlaying && !streamEnded) {
-                Column(
-                    Modifier.fillMaxSize().background(Color.Black),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    CircularProgressIndicator(
-                        color = Color(0xFFBD00FF), strokeWidth = 3.dp,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
-                }
+    // ── Sub-seção: VideoLayer ──
+    @Composable
+    fun BoxScope.VideoLayer() {
+    // 1. Vídeo (fundo) — swipe horizontal oculta/mostra a UI (web: handleGestureMove)
+    Box(
+        Modifier.fillMaxSize()
+            .clickable {
+                if (chatOpen) { chatOpen = false; chatInput = "" }
+                if (showBeauty) showBeauty = false
             }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val downX = down.position.x
+                    val downY = down.position.y
+                    var toggled = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                            ?: break
+                        val dx = change.position.x - downX
+                        val dy = change.position.y - downY
+                        if (!toggled && kotlin.math.abs(dx) > 120f &&
+                            kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f) {
+                            toggled = true
+                            if (!chatOpen) isUiVisible = !isUiVisible
+                            change.consume()
+                        }
+                        if (!change.pressed) break
+                    }
+                }
+            },
+    ) {
+        AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
 
-            // Gradiente escuro inferior (só com UI visível)
+        // Loading enquanto o vídeo não toca
+        if (!isBroadcaster && !isVideoPlaying && !streamEnded) {
+            Column(
+                Modifier.fillMaxSize().background(Color.Black),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                CircularProgressIndicator(
+                    color = Color(0xFFA855F7), strokeWidth = 3.dp,
+                    modifier = Modifier.size(40.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+            }
+        }
+
+        // Gradiente escuro inferior (só com UI visível — web: opacity-0 quando escondida)
+        if (showUi) {
             Box(
                 Modifier.fillMaxSize()
                     .background(
@@ -595,87 +1404,115 @@ fun StreamRoomScreen(
                         )
                     )
             )
-
-            // Live encerrada
-            if (streamEnded) {
-                Column(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box(
-                        Modifier.size(56.dp).clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("ℹ️", fontSize = 26.sp)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("Live encerrada", color = Color.White,
-                        fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("O chat continua disponível", color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 13.sp)
-                }
-            }
         }
 
-        // 2. Banner PK
-        pkBanner?.let { pk ->
-            if (!isBroadcaster) {
-                Row(
-                    Modifier.align(Alignment.TopCenter)
-                        .padding(top = 12.dp)
-                        .fillMaxWidth(0.92f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black.copy(alpha = 0.7f))
-                        .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        // Live encerrada
+        if (streamEnded) {
+            Column(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    Modifier.size(56.dp).clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    // Lado A
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text("i", color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("Live encerrada", color = Color.White,
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text("O chat continua disponível", color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 13.sp)
+            }
+        }
+    }
+
+    }
+
+    // ── Sub-seção: PkBannerLayer ──
+    @Composable
+    fun BoxScope.PkBannerLayer() {
+    // 2. Banner PK
+    pkBanner?.let { pk ->
+        if (!isBroadcaster) {
+            Row(
+                Modifier.align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+                    .fillMaxWidth(0.92f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Lado A — web: avatar w-7 h-7 c/ borda rosa OU letra "A"
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    val avA = pk["avatarA"]?.toString()
+                    if (!avA.isNullOrBlank()) {
+                        Box(
+                            Modifier.size(28.dp).clip(CircleShape)
+                                .border(1.dp, PkPink.copy(alpha = 0.6f), CircleShape),
+                        ) {
+                            UserAvatarUrl(avA, pk["nameA"]?.toString(), size = 28.dp)
+                        }
+                    } else {
                         Box(
                             Modifier.size(28.dp).clip(CircleShape)
                                 .background(PkPink.copy(alpha = 0.3f))
                                 .border(1.dp, PkPink.copy(alpha = 0.6f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) { Text("A", color = PkPink, fontSize = 10.sp, fontWeight = FontWeight.Black) }
-                        Spacer(Modifier.width(6.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        (pk["nameA"] ?: "A").toString(), color = Color.White,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // VS + placar — web: scoreA : scoreB + countdown sempre
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("VS", color = PkPink, fontSize = 9.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                            .background(PkPink.copy(alpha = 0.15f))
+                            .padding(horizontal = 6.dp, vertical = 1.dp))
+                    Text(
+                        "${java.text.NumberFormat.getIntegerInstance().format((pk["scoreA"] as? Number)?.toInt() ?: 0)} : ${java.text.NumberFormat.getIntegerInstance().format((pk["scoreB"] as? Number)?.toInt() ?: 0)}",
+                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
+                    )
+                    val endsAt = (pk["endsAt"] as? Number)?.toLong()
+                    if (endsAt != null) {
+                        val tl = ((endsAt - pkNowMs) / 1000).toInt().coerceAtLeast(0)
                         Text(
-                            (pk["nameA"] ?: "A").toString(), color = Color.White,
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            "%02d:%02d".format(tl / 60, tl % 60),
+                            color = if (tl <= 30) Color(0xFFF87171) else Color.White.copy(alpha = 0.7f),
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold,
                         )
                     }
-                    // VS + placar
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("VS", color = PkPink, fontSize = 9.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                                .background(PkPink.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 1.dp))
-                        Text(
-                            "${(pk["scoreA"] as? Number)?.toInt() ?: 0} : ${(pk["scoreB"] as? Number)?.toInt() ?: 0}",
-                            color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                        )
-                        val tl = (pk["timeLeft"] as? Number)?.toInt() ?: 0
-                        if (tl > 0) {
-                            Text(
-                                "%02d:%02d".format(tl / 60, tl % 60),
-                                color = if (tl <= 30) Color(0xFFF87171) else Color.White.copy(alpha = 0.7f),
-                                fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                            )
+                }
+                // Lado B — web: avatar w-7 h-7 c/ borda azul OU letra "B"
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End) {
+                    Text(
+                        (pk["nameB"] ?: "B").toString(), color = Color.White,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    val avB = pk["avatarB"]?.toString()
+                    if (!avB.isNullOrBlank()) {
+                        Box(
+                            Modifier.size(28.dp).clip(CircleShape)
+                                .border(1.dp, PkBlue.copy(alpha = 0.6f), CircleShape),
+                        ) {
+                            UserAvatarUrl(avB, pk["nameB"]?.toString(), size = 28.dp)
                         }
-                    }
-                    // Lado B
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End) {
-                        Text(
-                            (pk["nameB"] ?: "B").toString(), color = Color.White,
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.width(6.dp))
+                    } else {
                         Box(
                             Modifier.size(28.dp).clip(CircleShape)
                                 .background(PkBlue.copy(alpha = 0.3f))
@@ -686,641 +1523,801 @@ fun StreamRoomScreen(
                 }
             }
         }
+    }
 
-        // 3. Sala privada — bloqueio total ou barra de prévia (host)
-        if (isLocked && !canPreviewOnly) {
-            Column(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    Modifier.size(96.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(
-                            listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
-                        ))
-                        .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(48.dp)) }
-                Spacer(Modifier.height(24.dp))
-                Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Esta live é privada. Pague a taxa de entrada para assistir.",
-                    color = MutedTxt, fontSize = 14.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                )
-                Spacer(Modifier.height(24.dp))
-                Row(
-                    Modifier.clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 32.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("💎", fontSize = 28.sp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("${entryFee}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(8.dp))
-                    Text("taxa de entrada", color = MutedTxt, fontSize = 12.sp)
-                }
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = { handlePayEntry() },
-                    enabled = !isPaying,
-                    modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                    ),
-                ) {
-                    Box(
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
-                            .background(Brush.horizontalGradient(
-                                listOf(Color(0xFF9747FF), Color(0xFFBD00FF))
-                            )),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (isPaying) "Pagando..." else "💎 Pagar e assistir",
-                            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-                user?.let {
-                    Spacer(Modifier.height(16.dp))
-                    Text("Seu saldo: ${it.diamonds}💎", color = MutedTxt, fontSize = 12.sp)
-                }
-            }
-        }
-        if (isLocked && canPreviewOnly) {
-            // Host em prévia: barra inferior com taxa (vídeo continua visível)
+    }
+
+    // ── Sub-seção: PrivateAgeLayers ──
+    @Composable
+    fun BoxScope.PrivateAgeLayers() {
+    // 3. Sala privada — bloqueio total ou barra de prévia (host)
+    if (isLocked && !canPreviewOnly) {
+        Column(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.size(96.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(
+                        listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
+                    ))
+                    .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(48.dp)) }
+            Spacer(Modifier.height(24.dp))
+            Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Esta live é privada. Pague a taxa de entrada para assistir.",
+                color = MutedTxt, fontSize = 14.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp),
+            )
+            Spacer(Modifier.height(24.dp))
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(16.dp),
+                Modifier.clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 32.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(
-                            listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
-                        ))
-                        .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(20.dp)) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Prévia da sala privada", color = Color.White,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("Pague ${entryFee}💎 para entrar", color = MutedTxt, fontSize = 12.sp)
-                }
-                Button(
-                    onClick = { handlePayEntry() },
-                    enabled = !isPaying,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Box(
-                        Modifier.clip(RoundedCornerShape(12.dp))
-                            .background(Brush.horizontalGradient(
-                                listOf(Color(0xFF9747FF), Color(0xFFBD00FF))
-                            ))
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                    ) {
-                        Text(if (isPaying) "..." else "💎 Entrar",
-                            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                Text("💎", fontSize = 28.sp)
+                Spacer(Modifier.width(8.dp))
+                Text("${entryFee}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(8.dp))
+                Text("taxa de entrada", color = MutedTxt, fontSize = 12.sp)
             }
-        }
-
-        // 4. Mosaico 18+ (espectador sem verificação)
-        if (!isBroadcaster && !ageVerified && !(isLocked && !canPreviewOnly) && !streamEnded) {
-            Column(
-                Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .clickable { ageGateOpen = true },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = { handlePayEntry() },
+                enabled = !isPaying,
+                modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                ),
             ) {
                 Box(
-                    Modifier.size(80.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(
-                            listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
-                        ))
-                        .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.horizontalGradient(
+                            listOf(Color(0xFF9747FF), Color(0xFFBD00FF))
+                        )),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(40.dp)) }
+                ) {
+                    Text(
+                        if (isPaying) "Pagando..." else "💎 Pagar e assistir",
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            user?.let {
                 Spacer(Modifier.height(16.dp))
-                Text("Verificação 18+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Esta live contém conteúdo para adultos. Verifique sua idade para assistir.",
-                    color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 40.dp),
-                )
-                Spacer(Modifier.height(20.dp))
+                Text("Seu saldo: ${it.diamonds}💎", color = MutedTxt, fontSize = 12.sp)
+            }
+        }
+    }
+    if (isLocked && canPreviewOnly) {
+        // Host em prévia: barra inferior com taxa (vídeo continua visível)
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(
+                        listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
+                    ))
+                    .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(20.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Prévia da sala privada", color = Color.White,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("Pague ${entryFee}💎 para entrar", color = MutedTxt, fontSize = 12.sp)
+            }
+            Button(
+                onClick = { handlePayEntry() },
+                enabled = !isPaying,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            ) {
                 Box(
-                    Modifier.clip(RoundedCornerShape(16.dp))
+                    Modifier.clip(RoundedCornerShape(12.dp))
                         .background(Brush.horizontalGradient(
                             listOf(Color(0xFF9747FF), Color(0xFFBD00FF))
                         ))
-                        .padding(horizontal = 32.dp, vertical = 14.dp),
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 ) {
-                    Text("Verificar para assistir", color = Color.White,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isPaying) "..." else "💎 Entrar",
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "Sair da live",
-                    color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
-                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                    modifier = Modifier.clickable { onBack() },
-                )
             }
         }
+    }
 
-        // 5. Gate de verificação etária
-        if (ageGateOpen) {
-            AgeVerifyDialog(
-                onVerified = {
-                    ageVerified = true
-                    ageGateOpen = false
-                    scope.launch {
-                        try {
-                            user?.id?.let {
-                                ApiClient.api.updateUser(it, mapOf(
-                                    "ageVerified" to true,
-                                    "ageVerificationStatus" to "approved",
-                                ))
-                            }
-                        } catch (_: Exception) {}
-                    }
-                },
-                onExit = { ageGateOpen = false; onBack() },
+    // 4. Mosaico 18+ (espectador sem verificação)
+    if (!isBroadcaster && !ageVerified && !(isLocked && !canPreviewOnly) && !streamEnded) {
+        Column(
+            Modifier.fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable { ageGateOpen = true },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.size(80.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(
+                        listOf(Color(0xFF9747FF).copy(alpha = 0.3f), Color(0xFFBD00FF).copy(alpha = 0.2f))
+                    ))
+                    .border(1.dp, Color(0xFF9747FF).copy(alpha = 0.4f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(40.dp)) }
+            Spacer(Modifier.height(16.dp))
+            Text("Verificação 18+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Esta live contém conteúdo para adultos. Verifique sua idade para assistir.",
+                color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 40.dp),
+            )
+            Spacer(Modifier.height(20.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(16.dp))
+                    .background(Brush.horizontalGradient(
+                        listOf(Color(0xFF9747FF), Color(0xFFBD00FF))
+                    ))
+                    .padding(horizontal = 32.dp, vertical = 14.dp),
+            ) {
+                Text("Verificar para assistir", color = Color.White,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Sair da live",
+                color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                modifier = Modifier.clickable { onBack() },
             )
         }
+    }
 
-        // 6. Animação de presente
-        giftEvents.lastOrNull()?.let { g ->
-            Box(Modifier.align(Alignment.Center)) {
-                GiftAnimationOverlay(
-                    gift = g,
-                    onFinished = { giftEvents = giftEvents.dropLast(1) },
-                )
-            }
+    // 5. Gate de verificação etária
+    if (ageGateOpen) {
+        AgeVerifyDialog(
+            onVerified = {
+                ageVerified = true
+                ageGateOpen = false
+                scope.launch {
+                    try {
+                        user?.id?.let {
+                            ApiClient.api.updateUser(it, mapOf(
+                                "ageVerified" to true,
+                                "ageVerificationStatus" to "approved",
+                            ))
+                        }
+                    } catch (_: Exception) {}
+                }
+            },
+            onExit = { ageGateOpen = false; onBack() },
+        )
+    }
+
+    }
+
+    // ── Sub-seção: GiftAnimLayer ──
+    @Composable
+    fun BoxScope.GiftAnimLayer() {
+    // 6. Animação de presente
+    giftEvents.lastOrNull()?.let { g ->
+        Box(Modifier.align(Alignment.Center)) {
+            GiftAnimationOverlay(
+                gift = g,
+                onFinished = { giftEvents = giftEvents.dropLast(1) },
+            )
         }
+    }
 
-        // 7. Header — pill de vidro com info do host + controles
-        Column(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    }
+
+    // ── Sub-seção: HeaderLayer ──
+    @Composable
+    fun BoxScope.HeaderLayer() {
+    // 7. Header — pill de vidro com info do host + controles
+    if (showUi) Column(
+        Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Linha 1: pill do host + botões direita
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
         ) {
-            // Linha 1: pill do host + botões direita
+            // Pill de vidro — avatar+nome+stats+seguir
             Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(GlassPill)
+                    .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
+                    .padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Pill de vidro — avatar+nome+stats+seguir
-                Row(
-                    Modifier.weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(GlassPill)
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                        .padding(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Avatar com moldura + anel vermelho
-                    Box {
-                        Box(
-                            Modifier.size(44.dp).clip(CircleShape)
-                                .border(2.dp, LiveRed, CircleShape)
-                                .padding(2.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black),
-                        ) {
-                            UserAvatarUrl(
-                                hostUser?.avatarUrl ?: hostUser?.avatar ?: streamInfo?.avatar ?: streamInfo?.avatarUrl,
-                                hostUser?.name ?: streamInfo?.name,
-                                size = 36.dp,
-                            )
-                        }
-                        hostUser?.activeFrameId?.let { fid ->
-                            AvatarFrameArt(fid, modifier = Modifier.size(48.dp), size = null)
-                        }
+                // Avatar com moldura + anel vermelho
+                Box {
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .border(2.dp, LiveRed, CircleShape)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black),
+                    ) {
+                        UserAvatarUrl(
+                            hostUser?.avatarUrl ?: hostUser?.avatar ?: streamInfo?.avatar ?: streamInfo?.avatarUrl,
+                            hostUser?.name ?: streamInfo?.name,
+                            size = 36.dp,
+                        )
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f, fill = false)) {
-                        // Nome + verified + cadeado + qualidade
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                hostUser?.name ?: streamInfo?.name ?: "Host",
-                                color = Color.White, fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 110.dp),
-                            )
-                            if (hostUser?.isVerified == true || hostUser?.isVIP == true) {
-                                Spacer(Modifier.width(4.dp))
-                                VerifiedBadge()
-                            }
-                            if (streamInfo?.isPrivate == true) {
-                                Spacer(Modifier.width(4.dp))
-                                Icon(Icons.Default.Lock, null, tint = GoldLive,
-                                    modifier = Modifier.size(12.dp))
-                            }
-                        }
-                        // viewers + nível
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Notifications, null,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(11.dp))
-                            Spacer(Modifier.width(3.dp))
-                            Text(
-                                "${viewers.coerceAtLeast(1)} assistindo",
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                            )
-                            Text("  ·  ", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp)
-                            Text(
-                                "Nível ${hostUser?.level ?: streamInfo?.level ?: 1}",
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                    // Botão seguir (esconder pro próprio host)
-                    if (!isSelfStreamer && !isBroadcaster) {
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            Modifier.size(28.dp).clip(CircleShape)
-                                .background(Brush.linearGradient(
-                                    listOf(Color(0xFFBD00FF), Color(0xFFE7006E))
-                                ))
-                                .clickable { handleFollow() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Default.Add, "Seguir", tint = Color.White,
-                                modifier = Modifier.size(16.dp))
-                        }
+                    hostUser?.activeFrameId?.let { fid ->
+                        AvatarFrameArt(fid, modifier = Modifier.size(48.dp), size = null)
                     }
                 }
-
                 Spacer(Modifier.width(10.dp))
-
-                // Direita: sino + qualidade + fechar
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.weight(1f, fill = false)) {
+                    // Nome + verified + cadeado + qualidade
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Sino de viewers online
-                        Box(
-                            Modifier.height(40.dp).clip(RoundedCornerShape(999.dp))
-                                .background(Color.White)
-                                .clickable { showOnlineUsers = true }
-                                .padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Notifications, null,
-                                    tint = Color.Black, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("$viewers", color = Color.Black,
-                                    fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            hostUser?.name ?: streamInfo?.name ?: "Host",
+                            color = Color.White, fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 100.dp),
+                        )
+                        // Escudo verde — web mostra SEMPRE (visual do layout)
+                        Spacer(Modifier.width(6.dp))
+                        VerifiedBadge()
+                        if (streamInfo?.isPrivate == true) {
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Default.Lock, null, tint = Color(0xFFF2D7A2),
+                                modifier = Modifier.size(12.dp))
+                        }
+                    }
+                    // viewers + nível — web: EyeIcon + "X watching · Level N"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Visibility, null,
+                            tint = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "${onlineCount.coerceAtLeast(1)} assistindo · Nível ${hostUser?.level ?: 1}",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                // Botão seguir — web: !isFollowed && !isSelfStreamer
+                if (!isFollowed && !isSelfStreamer) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape)
+                            .background(Brush.linearGradient(
+                                listOf(Color(0xFFBD00FF), Color(0xFFE7006E))
+                            ))
+                            .clickable { handleFollow() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Add, "Seguir", tint = Color.White,
+                            modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            // Direita: ranked avatars + sino + qualidade + fechar
+            Column(horizontalAlignment = Alignment.End) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Top contribuidores — web: RankedAvatar inline (top 3)
+                    onlineUsers
+                        .mapNotNull { u ->
+                            val rankVal = (u["value"] as? Number)?.toInt()
+                                ?: (u["contribution"] as? Number)?.toInt() ?: 0
+                            Triple(rankVal, u, 0)
+                        }
+                        .sortedByDescending { it.first }
+                        .take(3)
+                        .forEachIndexed { i, (_, u, _) ->
+                            val av = (u["avatarUrl"] ?: u["avatar"])?.toString()
+                            val nm = (u["name"] ?: u["username"])?.toString()
+                            Box(Modifier.padding(end = 4.dp)) {
+                                Box(
+                                    Modifier.size(32.dp).clip(CircleShape)
+                                        .background(Color(0xFF374151)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    UserAvatarUrl(av, nm, size = 32.dp)
+                                }
+                                // Badge de rank — web: 1=preto, 2=azul, 3=slate
+                                val badgeBg = when (i) {
+                                    0 -> Color.Black
+                                    1 -> Color(0xFF3B82F6)
+                                    else -> Color(0xFF475569)
+                                }
+                                Box(
+                                    Modifier.align(Alignment.TopCenter)
+                                        .offset(y = (-4).dp)
+                                        .size(16.dp).clip(CircleShape)
+                                        .background(badgeBg)
+                                        .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("${i + 1}", color = Color.White,
+                                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        // Seletor de qualidade (só espectador)
-                        if (!isBroadcaster) {
-                            Box {
-                                IconButton(
-                                    onClick = { qualityOpen = !qualityOpen },
-                                    modifier = Modifier.size(40.dp)
-                                        .clip(CircleShape).background(GlassBtn),
+                    // Sino de viewers online — web: pill BRANCA c/ sino preto + count
+                    Box(
+                        Modifier.height(40.dp).clip(RoundedCornerShape(999.dp))
+                            .background(Color.White)
+                            .clickable { showOnlineUsers = true }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Notifications, null,
+                                tint = Color.Black, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("${onlineCount.coerceAtLeast(1)}", color = Color.Black,
+                                fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Seletor de qualidade (só espectador) — web: botão
+                    // texto simples text-white/70, SEM círculo de fundo
+                    if (!isBroadcaster) {
+                        Box {
+                            Row(
+                                Modifier.clip(RoundedCornerShape(8.dp))
+                                    .clickable { qualityOpen = !qualityOpen }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Default.Image, null,
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    if (viewerQuality == "auto") "Auto" else viewerQuality,
+                                    color = Color.White.copy(alpha = 0.7f),
+                                    fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            if (qualityOpen) {
+                                Column(
+                                    Modifier.align(Alignment.TopEnd).padding(top = 44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xF214121F))
+                                        .border(1.dp, Color.White.copy(alpha = 0.1f),
+                                            RoundedCornerShape(12.dp))
+                                        .padding(vertical = 6.dp),
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(Icons.Default.Image, null,
-                                            tint = Color.White, modifier = Modifier.size(18.dp))
+                                    listOf("auto" to "Auto", "480p" to "480p — HD",
+                                        "360p" to "360p", "240p" to "240p").forEach { (q, label) ->
                                         Text(
-                                            if (viewerQuality == "auto") "Auto" else viewerQuality,
-                                            color = Color.White, fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            label,
+                                            color = if (viewerQuality == q) Color(0xFF26E3FF) else Color(0xFFD4D4D8),
+                                            fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.fillMaxWidth()
+                                                .clickable {
+                                                    viewerQuality = q
+                                                    qualityOpen = false
+                                                }
+                                                .background(
+                                                    if (viewerQuality == q) Color.White.copy(alpha = 0.06f)
+                                                    else Color.Transparent
+                                                )
+                                                .padding(horizontal = 14.dp, vertical = 8.dp),
                                         )
                                     }
                                 }
-                                if (qualityOpen) {
-                                    Column(
-                                        Modifier.align(Alignment.TopEnd).padding(top = 44.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xF214121F))
-                                            .border(1.dp, Color.White.copy(alpha = 0.1f),
-                                                RoundedCornerShape(12.dp))
-                                            .padding(vertical = 6.dp),
-                                    ) {
-                                        listOf("auto" to "Auto", "480p" to "480p — HD",
-                                            "360p" to "360p", "240p" to "240p").forEach { (q, label) ->
-                                            Text(
-                                                label,
-                                                color = if (viewerQuality == q) Color(0xFF26E3FF) else Color(0xFFD4D4D8),
-                                                fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                                                modifier = Modifier.fillMaxWidth()
-                                                    .clickable {
-                                                        viewerQuality = q
-                                                        qualityOpen = false
-                                                    }
-                                                    .background(
-                                                        if (viewerQuality == q) Color.White.copy(alpha = 0.06f)
-                                                        else Color.Transparent
-                                                    )
-                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                            )
-                                        }
-                                    }
-                                }
                             }
-                            Spacer(Modifier.width(8.dp))
                         }
-                        // Fechar / encerrar
-                        IconButton(
-                            onClick = { if (isBroadcaster) showEndConfirm = true else onBack() },
-                            modifier = Modifier.size(40.dp)
-                                .clip(CircleShape).background(GlassBtn),
-                        ) {
-                            Icon(Icons.Default.Close, "Fechar", tint = Color.White,
-                                modifier = Modifier.size(20.dp))
-                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    // Fechar / encerrar — web: bg-black/45 border-white/10 w-10 h-10
+                    IconButton(
+                        onClick = { if (isBroadcaster) showEndConfirm = true else onBack() },
+                        modifier = Modifier.size(40.dp)
+                            .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                            .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
+                    ) {
+                        Icon(Icons.Default.Close, "Fechar", tint = Color.White,
+                            modifier = Modifier.size(20.dp))
                     }
                 }
-            }
-
-            // Linha 2: badges AO VIVO + Privada/Pública
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(999.dp))
-                        .background(LiveRed)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(10.dp).clip(CircleShape).background(Color.White),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text("AO VIVO", color = Color.White, fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold)
-                }
-                if (isBroadcaster) {
-                    Row(
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(Color.Black.copy(alpha = 0.5f))
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                            .clickable { handleTogglePrivacy() }
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (streamInfo?.isPrivate == true) {
-                            Icon(Icons.Default.Lock, null, tint = GoldLive,
-                                modifier = Modifier.size(11.dp))
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            if (streamInfo?.isPrivate == true) "Privada" else "Pública",
-                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                        )
-                    }
-                } else {
-                    Row(
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(Color.Black.copy(alpha = 0.5f))
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (streamInfo?.isPrivate == true) {
-                            Icon(Icons.Default.Lock, null, tint = GoldLive,
-                                modifier = Modifier.size(11.dp))
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            if (streamInfo?.isPrivate == true) "Privada" else "Pública",
-                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-
-            // Linha 3: stats (G coins + likes) e @username
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // G coins → ranking
-                    Row(
-                        Modifier.clickable { showRanking = true },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(12.dp).clip(CircleShape)
-                                .background(Color(0xFFFBBF24)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("G", color = Color.Black, fontSize = 8.sp,
-                                fontWeight = FontWeight.ExtraBold)
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        Text("$coins", color = Color.White, fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium)
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    // Coração / likes
-                    Row(
-                        Modifier.clickable { handleLike() },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            Icons.Default.Favorite, "Curtir",
-                            tint = if (isLiked) Color(0xFFFB7185) else Color.White,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            if (likes >= 1000) "%.1fK".format(likes / 1000.0) else "$likes",
-                            color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "@${streamInfo?.name ?: hostUser?.name ?: ""}",
-                    color = Color(0xFF9CA3AF), fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
             }
         }
 
-        // 8. Chat — gradiente + mensagens + botão "novas mensagens"
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = 8.dp),
-        ) {
-            // Mensagens (rolável, âncora embaixo)
-            Box(Modifier.fillMaxWidth()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    reverseLayout = false,
+        // Linha 2: badges AO VIVO + Privada/Pública
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFFFF3B56))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LiveSignalIcon()
+                Spacer(Modifier.width(6.dp))
+                Text("AO VIVO", color = Color.White, fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold)
+            }
+            if (isBroadcaster) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
+                        .clickable { handleTogglePrivacy() }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    items(messages, key = { it.id }) { msg ->
-                        StreamChatItem(
-                            msg = msg,
-                            isBroadcaster = isBroadcaster,
-                            currentUser = user,
-                            streamerName = streamInfo?.name ?: "",
-                            onUserClick = { uid -> if (uid.isNotBlank()) onOpenProfile(uid) },
-                            onModerationClick = { m ->
-                                userActionUser = User(
-                                    id = m.userId ?: "", name = m.user ?: "",
-                                    avatarUrl = m.avatarUrl ?: m.avatar,
-                                    level = m.level ?: 1,
-                                )
-                            },
+                    if (streamInfo?.isPrivate == true) {
+                        Icon(Icons.Default.Lock, null, tint = Color(0xFFF6B432),
+                            modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        if (streamInfo?.isPrivate == true) "Privada" else "Pública",
+                        color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                    )
+                }
+            } else {
+                Row(
+                    Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (streamInfo?.isPrivate == true) {
+                        Icon(Icons.Default.Lock, null, tint = Color(0xFFF6B432),
+                            modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        if (streamInfo?.isPrivate == true) "Privada" else "Pública",
+                        color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+        }
+
+        // Linha 3: stats (G coins + likes) e @username
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // G coins → ranking — web: w-3 h-3 bg-yellow-500 c/ "G" 8px
+                Row(
+                    Modifier.clickable { showRanking = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(12.dp).clip(CircleShape)
+                            .background(Color(0xFFEAB308)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("G", color = Color.Black, fontSize = 8.sp,
+                            fontWeight = FontWeight.ExtraBold)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        java.text.NumberFormat.getIntegerInstance()
+                            .format(coins),
+                        color = Color.White, fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium)
+                }
+                Spacer(Modifier.width(16.dp))
+                // Coração / likes — web: svg w-3 h-3 rose-500 se curtido
+                Row(
+                    Modifier.clickable { handleLike() },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Default.Favorite, "Curtir",
+                        tint = if (isLiked) Color(0xFFF43F5E) else Color.White,
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (likes >= 1000) "%.1fK".format(likes / 1000.0) else "$likes",
+                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                "@${streamInfo?.name ?: hostUser?.name ?: ""}",
+                color = Color(0xFF9CA3AF), fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+        }
+    }
+
+    }
+
+    // ── Sub-seção: ChatLayer ──
+    @Composable
+    fun BoxScope.ChatLayer() {
+    // 8. Chat — gradiente + mensagens + botão "novas mensagens"
+    // Sombreamento do chat no FUNDO da coluna (web: from-black/95
+    // via-black/45 to-transparent atrás da área de chat + barra)
+    if (showUi) Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.45f to Color.Black.copy(alpha = 0.45f),
+                    1f to Color.Black.copy(alpha = 0.95f),
+                )
+            ),
+    ) {
+        // Área rolável estilo TikTok — web: h-48 (192px) fechado /
+        // h-32 (128px) teclado aberto, mt-auto (ancora embaixo),
+        // máscara de fade no topo (chat-mask). reverseLayout = chat
+        // nativo: itens nascem embaixo e o transbordo sobe pra cima.
+        Box(Modifier.fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth()
+                    .height(if (chatOpen) 128.dp else 192.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                reverseLayout = true,
+                contentPadding = PaddingValues(bottom = 4.dp),
+            ) {
+                // 🪧 Aviso do host — web: SEMPRE o último item do chat
+                // (HostNoticePlaque renderiza no fim da lista de mensagens)
+                hostNotice?.let { notice ->
+                    item(key = "host_notice") {
+                        HostNoticeCard(
+                            text = notice,
+                            hostName = hostUser?.name ?: streamInfo?.name ?: "Host",
+                            avatar = hostUser?.avatarUrl ?: hostUser?.avatar
+                                ?: streamInfo?.avatar ?: streamInfo?.avatarUrl,
                         )
                     }
                 }
-                // Botão "Novas mensagens"
-                if (unreadChat > 0) {
-                    Row(
-                        Modifier.align(Alignment.TopStart).padding(top = 4.dp, start = 4.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xE624181F))
-                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
-                            .clickable {
-                                unreadChat = 0
-                                scope.launch {
-                                    listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0))
+                items(messages.asReversed(), key = { it.id }) { msg ->
+                    StreamChatItem(
+                        msg = msg,
+                        isBroadcaster = isBroadcaster,
+                        currentUser = user,
+                        streamerName = streamInfo?.name ?: "",
+                        onUserClick = { uid -> if (uid.isNotBlank()) onOpenProfile(uid) },
+                        onModerationClick = { m ->
+                            // Web: canModerateUsers + não abre p/ si mesmo nem pro host
+                            if (!canModerateUsers) return@StreamChatItem
+                            val tid = m.userId ?: ""
+                            if (tid.isBlank() || tid == user?.id) return@StreamChatItem
+                            val hid = streamInfo?.hostId ?: streamInfo?.id
+                            if (tid == hid) return@StreamChatItem
+                            userActionUser = User(
+                                id = tid, name = m.user ?: "",
+                                avatarUrl = m.avatarUrl ?: m.avatar,
+                                level = m.level ?: 1,
+                            )
+                        },
+                        onFollowUser = { uid ->
+                            scope.launch {
+                                try { ApiClient.api.toggleFollow(uid) } catch (_: Exception) {}
+                            }
+                        },
+                        onBanViolator = { m ->
+                            // Web: handleBanViolator → api.banUserForever
+                            // → POST /api/protection/ban {hostId,userId,userName,violationType}
+                            val violId = m.violationUserId ?: return@StreamChatItem
+                            scope.launch {
+                                try {
+                                    ApiClient.api.protectionBan(
+                                        mapOf(
+                                            "hostId" to (streamInfo?.hostId
+                                                ?: streamInfo?.id ?: ""),
+                                            "userId" to violId,
+                                            "userName" to (m.violationUserName
+                                                ?: m.violationUserId),
+                                            "violationType" to (m.violationType ?: "print"),
+                                            "streamId" to streamId,
+                                        )
+                                    )
+                                    // Web: remove as msgs de violação desse usuário
+                                    messages = messages.filter { it.violationUserId != violId }
+                                    showToast("Usuário banido das lives", ToastType.SUCCESS)
+                                } catch (_: Exception) {
+                                    showToast("Falha ao banir usuário", ToastType.ERROR)
                                 }
                             }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("↓", color = Color(0xFFFBBF24), fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            "Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}",
-                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        },
+                    )
+                }
+            }
+            // Fade no topo das mensagens (web: .chat-mask — mask-image)
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.85f),
+                            1f to Color.Transparent,
                         )
+                    )
+            )
+            // Botão "Novas mensagens ↓" — web: absolute -top-8 left-2,
+            // bg-neutral-900/90 border-white/20, animate-bounce, seta âmbar
+            if (chatScrolledUp || unreadChat > 0) {
+                Row(
+                    Modifier.align(Alignment.TopStart)
+                        .offset(y = (-30).dp, x = 8.dp)
+                        .graphicsLayer { translationY = chatBounce * 4f }
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xE617171F))
+                        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
+                        .clickable {
+                            unreadChat = 0
+                            scope.launch { listState.animateScrollToItem(0) }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.KeyboardArrowDown, null,
+                        tint = Color(0xFFFBBF24), modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}",
+                        color = Color.White, fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // 9. Barra de chat — web LiveChatKeyboardBar: h-64px, px-3,
+        // pill "Diga oi..." h-10 + ações (curtir/presente/privado/roleta/tools)
+        if (!chatOpen) {
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Pill "Diga oi..." — web: h-10 rounded-full bg-black/45
+                // border-white/10, MessageCircle w-6 + text-xl neutral-400
+                Row(
+                    Modifier.weight(1f).height(40.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
+                        .clickable { isUiVisible = true; chatOpen = true }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, null,
+                        tint = Color(0xFFA3A3A3), modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Diga oi...", color = Color(0xFFA3A3A3),
+                        fontSize = 18.sp, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(10.dp))
+                // Ações — web: flex items-center gap-2
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Curtir — p-1, heart w-5 #f87171 / #ff4949
+                    Box(
+                        Modifier.clickable { handleLike() }.padding(4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.Favorite, "Curtir",
+                            tint = if (isLiked) Color(0xFFFF4949) else Color(0xFFF87171),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    // Presente — w-10 h-10 rounded-full bg-[#e85d68]
+                    // border-white/30, GiftIcon w-5 branco
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .background(Color(0xFFE85D68))
+                            .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                            .clickable { showGiftModal = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.CardGiftcard, "Presente",
+                            tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    // Chat privado — p-1 MessageIcon w-5 white/80 + dot vermelho
+                    Box(
+                        Modifier.clickable {
+                            privateUnread = 0; unreadChat = 0
+                            onOpenChat(hostUser?.id ?: streamInfo?.hostId ?: "")
+                        }.padding(4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Message, "Chat privado",
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                        if (privateUnread > 0 || unreadChat > 0) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd)
+                                    .offset(x = 6.dp, y = (-6).dp)
+                                    .size(8.dp)
+                                    .clip(CircleShape).background(Color(0xFFEF4444))
+                                    .border(1.dp, Color.Black, CircleShape),
+                            )
+                        }
+                    }
+                    // Roleta — w-8 h-8 rounded-full bg-amber-500/20, wheel w-5 amber-300
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape)
+                            .background(Color(0x33F59E0B))
+                            .clickable { showRoulette = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RouletteIcon(Modifier.size(20.dp), Color(0xFFFCD34D))
+                    }
+                    // Ferramentas (só host) — w-8 h-8 bg-white/20, 3 dots w-5
+                    if (isBroadcaster) {
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f))
+                                .clickable { showTools = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                repeat(3) {
+                                    Box(Modifier.size(4.dp).clip(CircleShape)
+                                        .background(Color.White))
+                                }
+                            }
+                        }
                     }
                 }
             }
-
-            Spacer(Modifier.height(4.dp))
-
-            // 9. Barra de chat — fechada: pill "Diga oi..." + ações
-            if (!chatOpen) {
-                Row(
-                    Modifier.fillMaxWidth().height(64.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Pill "Diga oi..."
-                    Row(
-                        Modifier.weight(1f).height(40.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                            .clickable { chatOpen = true }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.ChatBubbleOutline, null,
-                            tint = Color(0xFF737373), modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Diga oi...", color = Color(0xFF737373),
-                            fontSize = 16.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    // Ações: curtir, presente, privado, roleta, ferramentas
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Curtir
-                        Box(
-                            Modifier.size(36.dp).clip(CircleShape)
-                                .clickable { handleLike() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.Favorite, "Curtir",
-                                tint = if (isLiked) Color(0xFFFB7185) else Color(0xFFF87171),
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        // Presente
-                        Box(
-                            Modifier.size(40.dp).clip(RoundedCornerShape(999.dp))
-                                .background(GiftPink)
-                                .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
-                                .clickable { showGiftModal = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("🎁", fontSize = 20.sp)
-                        }
-                        // Chat privado
-                        Box(
-                            Modifier.size(32.dp).clip(CircleShape)
-                                .clickable { onOpenChat(hostUser?.id ?: streamInfo?.hostId ?: "") },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Outlined.ChatBubbleOutline, "Chat privado",
-                                tint = Color.White.copy(alpha = 0.8f),
-                                modifier = Modifier.size(20.dp))
-                            if (unreadChat > 0) {
-                                Box(
-                                    Modifier.align(Alignment.TopEnd).size(8.dp)
-                                        .clip(CircleShape).background(Color(0xFFEF4444))
-                                        .border(1.dp, Color.Black, CircleShape),
-                                )
-                            }
-                        }
-                        // Roleta
-                        Box(
-                            Modifier.size(32.dp).clip(RoundedCornerShape(999.dp))
-                                .background(RouletteAmber.copy(alpha = 0.2f))
-                                .clickable { showRoulette = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            RouletteIcon(Modifier.size(20.dp), Color(0xFFFCD34D))
-                        }
-                        // Ferramentas (só host)
-                        if (isBroadcaster) {
-                            Box(
-                                Modifier.size(32.dp).clip(RoundedCornerShape(999.dp))
-                                    .background(Color.White.copy(alpha = 0.2f))
-                                    .clickable { showTools = true },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    repeat(3) {
-                                        Box(Modifier.size(4.dp).clip(CircleShape)
-                                            .background(Color.White))
-                                    }
-                                }
-                            }
+        } else {
+            // Barra aberta — web: barra BRANCA h-56px, input pill
+            // bg-neutral-100 h-11 text-xl, emoji toggle, send rose-500,
+            // chevron p/ recolher. Foco automático abre o teclado.
+            Row(
+                Modifier.fillMaxWidth().height(56.dp)
+                    .background(Color.White)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                chatFocusRequester.let { fr ->
+                    LaunchedEffect(chatOpen) {
+                        if (chatOpen) {
+                            kotlinx.coroutines.delay(80)
+                            runCatching { fr.requestFocus() }
                         }
                     }
                 }
-            } else {
-                // Barra aberta: input branco + enviar + fechar
-                Row(
-                    Modifier.fillMaxWidth().height(56.dp)
+                // Pill de input cinza — web: h-11 rounded-full bg-neutral-100
+                Box(
+                    Modifier.weight(1f).height(44.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .background(Color(0xFFF5F5F5))
+                        .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(999.dp)),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
@@ -1330,9 +2327,14 @@ fun StreamRoomScreen(
                             color = Color(0xFF171717), fontSize = 20.sp,
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        modifier = Modifier.weight(1f),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onSend = { sendMessage() },
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                            .focusRequester(chatFocusRequester)
+                            .padding(horizontal = 16.dp),
                         decorationBox = { inner ->
-                            Box {
+                            Box(contentAlignment = Alignment.CenterStart) {
                                 if (chatInput.isEmpty()) {
                                     Text("Diga oi...", color = Color(0xFF737373),
                                         fontSize = 20.sp)
@@ -1341,251 +2343,445 @@ fun StreamRoomScreen(
                             }
                         },
                     )
-                    Spacer(Modifier.width(8.dp))
-                    // Enviar
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape)
-                            .background(
-                                if (chatInput.isNotBlank()) Color(0xFFF43F5E)
-                                else Color(0xFFE5E5E5)
-                            )
-                            .clickable(enabled = chatInput.isNotBlank()) { sendMessage() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Enviar",
-                            tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    // Fechar teclado
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape)
-                            .clickable { chatOpen = false; chatInput = "" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF737373),
-                            modifier = Modifier.size(18.dp))
-                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                // Emoji/teclado — web: w-9 h-9 Smile / KeyboardIcon rose-500
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .clickable { runCatching { chatFocusRequester.requestFocus() } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.EmojiEmotions, "Emojis",
+                        tint = Color(0xFF525252), modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                // Enviar — web: w-9 h-9 rose-500 / neutral-200, Send w-4
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .background(
+                            if (chatInput.isNotBlank()) Color(0xFFF43F5E)
+                            else Color(0xFFE5E5E5)
+                        )
+                        .clickable(enabled = chatInput.isNotBlank()) { sendMessage() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, "Enviar",
+                        tint = if (chatInput.isNotBlank()) Color.White
+                               else Color(0xFFA3A3A3),
+                        modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(6.dp))
+                // Recolher — web: w-8 h-8 ChevronDown neutral-400
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape)
+                        .clickable { chatOpen = false; chatInput = "" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.KeyboardArrowDown, "Fechar",
+                        tint = Color(0xFFA3A3A3), modifier = Modifier.size(16.dp))
                 }
             }
         }
+    }
 
-        // 10. Presentes fixados — canto inferior direito
-        if (pinnedGifts.isNotEmpty() && !chatOpen) {
-            Column(
-                Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 12.dp, bottom = 180.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                pinnedGifts.take(5).forEach { (gift, label) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.clip(RoundedCornerShape(16.dp))
-                                .background(Color.Black.copy(alpha = 0.55f))
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    label.ifBlank { (gift["name"] ?: "Presente").toString() },
-                                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.widthIn(max = 90.dp),
+    }
+
+    // ── Sub-seção: PinnedGiftsLayer ──
+    @Composable
+    fun BoxScope.PinnedGiftsLayer() {
+    // 10. Presentes fixados — web: absolute bottom-96 right-3,
+    // card bg-black/55 rounded-2xl c/ NOME EM CIMA + ícone 56dp,
+    // círculo rosa #FC10B8 c/ ícone de fita embaixo. Máx 5.
+    if (showUi && pinnedGifts.isNotEmpty() && !chatOpen) {
+        Column(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 300.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            pinnedGifts.take(5).forEach { (gift, label) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.clip(RoundedCornerShape(16.dp))
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            label.ifBlank { (gift["name"] ?: "Presente").toString() },
+                            color = Color.White, fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 90.dp),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                            val iconUrl = (gift["iconUrl"] ?: gift["imageUrl"]
+                                ?: gift["icon"])?.toString()
+                            if (!iconUrl.isNullOrBlank() &&
+                                (iconUrl.startsWith("http") || iconUrl.startsWith("/"))) {
+                                coil.compose.AsyncImage(
+                                    model = iconUrl, contentDescription = null,
+                                    modifier = Modifier.size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 )
-                                Spacer(Modifier.height(4.dp))
+                            } else {
                                 Text(
-                                    (gift["icon"] ?: gift["emoji"] ?: "🎁").toString(),
+                                    (gift["icon"] ?: gift["emoji"] ?: "🎁").toString()
+                                        .takeIf { it.length <= 4 } ?: "🎁",
                                     fontSize = 36.sp,
                                 )
                             }
                         }
-                        Spacer(Modifier.height(2.dp))
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape)
-                                .background(Color(0xFFFC10B8)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("♥", color = Color.White, fontSize = 12.sp)
-                        }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    // Círculo rosa c/ ícone de fita (web svg bookmark w-3)
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape)
+                            .background(Color(0xFFFC10B8)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Bookmark, null, tint = Color.White,
+                            modifier = Modifier.size(12.dp))
                     }
                 }
             }
         }
+    }
 
-        // 11. Corações flutuantes
-        Box(
-            Modifier.align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 140.dp)
-                .size(0.dp),
-        ) {
-            floatingHearts.forEach { id ->
-                FloatingHeart(key = id, onDone = { floatingHearts = floatingHearts - id })
+    }
+
+    // ── Sub-seção: HeartsLayer ──
+    @Composable
+    fun BoxScope.HeartsLayer() {
+    // 11. Corações flutuantes
+    if (showUi) Box(
+        Modifier.align(Alignment.BottomEnd)
+            .padding(end = 16.dp, bottom = 140.dp)
+            .size(0.dp),
+    ) {
+        floatingHearts.forEach { id ->
+            FloatingHeart(key = id, onDone = { floatingHearts = floatingHearts - id })
+        }
+    }
+
+    }
+
+    // ── Sub-seção: EffectsLayer ──
+    @Composable
+    fun BoxScope.EffectsLayer() {
+    // 12. Efeito de entrada VIP (web: JoinEffectOverlay — 1x ao conectar)
+    joinEffect?.let { (name, avatar) ->
+        Box(Modifier.align(Alignment.Center).width(320.dp)) {
+            JoinEffectOverlay(userName = name, onFinished = { joinEffect = null })
+        }
+    }
+
+    // 13. Convite ao vivo recebido (web: activeLiveInvite —
+    // card central aceitar/recusar, respondToLiveInvite {inviteId,action})
+    liveInvite?.let { inv ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { liveInvite = null }) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xF214121F))
+                    .border(1.dp, Color(0x99A855F7), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    if (inv["type"] == "call") "📞 Convite de chamada" else "🤝 Convite para live",
+                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    buildString {
+                        append((inv["fromName"] ?: "Usuário").toString())
+                        append(if (inv["type"] == "call") " convidou você para uma chamada"
+                               else " convidou você para a live")
+                    },
+                    color = Color(0xFFD4D4D8), fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Recusar — web: bg-red-500
+                    Box(
+                        Modifier.weight(1f).height(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFEF4444))
+                            .clickable {
+                                scope.launch {
+                                    try {
+                                        ApiClient.api.liveInviteRespond(
+                                            mapOf(
+                                                "inviteId" to (inv["inviteId"] ?: ""),
+                                                "action" to "declined",
+                                            )
+                                        )
+                                    } catch (_: Exception) {}
+                                    liveInvite = null
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Recusar", color = Color.White,
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    // Aceitar — web: bg-green-500
+                    Box(
+                        Modifier.weight(1f).height(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF22C55E))
+                            .clickable {
+                                scope.launch {
+                                    try {
+                                        ApiClient.api.liveInviteRespond(
+                                            mapOf(
+                                                "inviteId" to (inv["inviteId"] ?: ""),
+                                                "action" to "accepted",
+                                            )
+                                        )
+                                    } catch (_: Exception) {}
+                                    liveInvite = null
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Aceitar", color = Color.White,
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
+    }
 
-        // 12. Aviso do host
-        hostNotice?.let { notice ->
-            HostNoticePlaque(
-                text = notice,
-                onDismiss = { hostNotice = null },
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 140.dp),
-            )
-        }
+    }
 
-        // Toast
-        ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 180.dp))
+    // ── Sub-seção: ModalsLayer ──
+    @Composable
+    fun BoxScope.ModalsLayer() {
+    // Toast
+    ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 180.dp))
 
-        // ═══ Modais ════════════════════════════════════════════════
-        OnlineUsersModal(
-            visible = showOnlineUsers,
-            onClose = { showOnlineUsers = false },
+    // ═══ Modais ════════════════════════════════════════════════
+    OnlineUsersModal(
+        visible = showOnlineUsers,
+        onClose = { showOnlineUsers = false },
+        streamId = streamId,
+        isHost = isBroadcaster,
+    )
+
+    // Réplica fiel do ToolsModal.tsx (bottom sheet #131124, seções do host/
+    // espectador, toggles de mic/som/auto-follow/convite, plaquinha, presentes)
+    StreamToolsModal(
+        visible = showTools,
+        onClose = { showTools = false },
+        isHost = isBroadcaster,
+        gifts = gifts,
+        pinnedGifts = pinnedGifts,
+        micMuted = micMuted,
+        soundMuted = soundMuted,
+        isModerationActive = isModerationMode,
+        autoFollowEnabled = autoFollowEnabled,
+        autoInviteEnabled = autoInviteEnabled,
+        rouletteNotify = rouletteNotify,
+        hostNoticeText = hostNoticeText,
+        hostNoticeActive = hostNoticeActive,
+        onToggleMic = { handleToggleMic() },
+        onToggleSound = { handleToggleSound() },
+        onToggleModeration = { isModerationMode = !isModerationMode },
+        onToggleAutoFollow = { handleToggleAutoFollow() },
+        onToggleAutoInvite = { handleToggleAutoInvite() },
+        onToggleRouletteNotify = { toggleRouletteNotify() },
+        onCoHost = { showTools = false; inviteMode = InviteMode.COHOST },
+        onBattle = { showTools = false; inviteMode = InviteMode.BATTLE },
+        onCall = { showTools = false; inviteMode = InviteMode.CALL },
+        onInvite = { showTools = false; inviteMode = InviteMode.COHOST },
+        onBeauty = { showTools = false; showBeauty = true },
+        onClarity = { showTools = false; showResolution = true },
+        // Web: onOpenPrivateChat abre o privado COM O HOST da live
+        onPrivateChat = {
+            showTools = false
+            onOpenChat(hostUser?.id ?: streamInfo?.hostId ?: streamInfo?.id ?: "")
+        },
+        onTranslation = { showTools = false; showTranslationSettings = true },
+        onShare = { handleShareLive() },
+        onHostNoticeToggle = { active ->
+            handleSaveHostNotice(hostNoticeText, active)
+        },
+        onHostNoticeSave = { text ->
+            handleSaveHostNotice(text, hostNoticeActive)
+        },
+        onHostNoticeTextChange = { hostNoticeText = it.take(140) },
+        onSavePinnedGifts = { entries -> pinnedGifts = entries },
+        onReport = {
+            showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS)
+        },
+        onHelp = {
+            showToast("Central de ajuda: livego.store/ajuda", ToastType.INFO)
+        },
+    )
+    TranslationSettingsModal(
+        visible = showTranslationSettings,
+        userId = user?.id ?: "",
+        onClose = { showTranslationSettings = false },
+        onSave = { _, _ -> },
+    )
+
+    BeautyEffectsPanel(
+        visible = showBeauty,
+        onClose = { showBeauty = false },
+        onApplyBeauty = { key, value ->
+            scope.launch {
+                try {
+                    user?.id?.let {
+                        ApiClient.api.updateBeautySettings(it, mapOf(key to value))
+                    }
+                } catch (_: Exception) {}
+            }
+        },
+    )
+
+    RouletteModal(
+        visible = showRoulette,
+        onClose = { showRoulette = false },
+        ownerId = streamInfo?.hostId ?: streamInfo?.id ?: "",
+        streamId = streamId,
+        canEdit = isBroadcaster,
+        currentUserId = user?.id ?: "",
+        currentUserDiamonds = userDiamonds,
+        onDiamondsChanged = { userDiamonds = it },
+        onToast = { msg, type -> toast = ToastData(msg, type) },
+    )
+
+    inviteMode?.let { mode ->
+        CoHostModal(
+            visible = true,
+            onClose = { inviteMode = null },
             streamId = streamId,
-            isHost = isBroadcaster,
-        )
-
-        LiveToolsModal(
-            visible = showTools,
-            onClose = { showTools = false },
-            isHost = isBroadcaster,
-            onRoulette = { showRoulette = true },
-            onCoHost = { inviteMode = InviteMode.COHOST },
-            onBattle = { inviteMode = InviteMode.BATTLE },
-            onCall = { inviteMode = InviteMode.CALL },
-            onBeauty = { showBeauty = true },
-            onGiftAdmin = { showGiftModal = true },
-            onEndStream = { showEndConfirm = true },
-            onCamera = {},
-            onMic = {},
-            onTranslation = {},
-        )
-
-        BeautyEffectsPanel(
-            visible = showBeauty,
-            onClose = { showBeauty = false },
-            onApplyBeauty = { key, value ->
-                scope.launch {
-                    try {
-                        user?.id?.let {
-                            ApiClient.api.updateBeautySettings(it, mapOf(key to value))
-                        }
-                    } catch (_: Exception) {}
-                }
-            },
-        )
-
-        RouletteModal(
-            visible = showRoulette,
-            onClose = { showRoulette = false },
-            ownerId = streamInfo?.hostId ?: streamInfo?.id ?: "",
-            streamId = streamId,
-            canEdit = isBroadcaster,
-            currentUserId = user?.id ?: "",
-            currentUserDiamonds = userDiamonds,
-            onDiamondsChanged = { userDiamonds = it },
+            mode = mode,
+            currentUser = user,
+            onInviteSent = { u -> toast = ToastData("Convite enviado para ${u.name}", ToastType.SUCCESS) },
+            onOpenTimerSettings = { },
             onToast = { msg, type -> toast = ToastData(msg, type) },
         )
+    }
 
-        inviteMode?.let { mode ->
-            CoHostModal(
-                visible = true,
-                onClose = { inviteMode = null },
-                streamId = streamId,
-                mode = mode,
-                currentUser = user,
-                onInviteSent = { u -> toast = ToastData("Convite enviado para ${u.name}", ToastType.SUCCESS) },
-                onOpenTimerSettings = { },
-                onToast = { msg, type -> toast = ToastData(msg, type) },
-            )
-        }
+    GiftModal(
+        visible = showGiftModal,
+        onClose = { showGiftModal = false },
+        gifts = gifts,
+        userDiamonds = userDiamonds,
+        onSendGift = { g, qty -> handleSendGift(g, qty) },
+    )
 
-        GiftModal(
-            visible = showGiftModal,
-            onClose = { showGiftModal = false },
-            gifts = gifts,
-            userDiamonds = userDiamonds,
-            onSendGift = { g, qty -> handleSendGift(g, qty) },
-        )
+    ContributionRankingModal(
+        visible = showRanking,
+        onClose = { showRanking = false },
+        streamId = streamId,
+    )
 
-        ContributionRankingModal(
-            visible = showRanking,
-            onClose = { showRanking = false },
-            streamId = streamId,
-        )
+    ResolutionPanel(
+        visible = showResolution,
+        currentQuality = viewerQuality,
+        onSelect = { q ->
+            viewerQuality = q
+            showResolution = false
+        },
+        onClose = { showResolution = false },
+    )
 
-        ResolutionPanel(
-            visible = showResolution,
-            currentQuality = viewerQuality,
-            onSelect = { q ->
-                viewerQuality = q
-                showResolution = false
+    EndStreamConfirmationModal(
+        visible = showEndConfirm,
+        stats = mapOf(
+            "viewers" to viewers,
+            "gifts" to giftEvents.size,
+        ),
+        onConfirm = {
+            scope.launch {
+                try { ApiClient.api.endStream(streamId) } catch (_: Exception) {}
+                onBack()
+            }
+        },
+        onCancel = { showEndConfirm = false },
+    )
+
+    userActionUser?.let { u ->
+        // Réplica fiel do UserActionModal.tsx (painel flutuante s/ escurecer)
+        StreamUserActionModal(
+            user = u,
+            currentUser = user,
+            streamerId = streamInfo?.hostId ?: streamInfo?.id ?: "",
+            isBroadcaster = isBroadcaster,
+            moderatorIds = moderatorIds,
+            mutedIds = mutedIds,
+            onClose = { userActionUser = null },
+            onViewProfile = { uid -> userActionUser = null; onOpenProfile(uid) },
+            onMention = { name ->
+                chatInput = (chatInput + "@$name ").take(300)
+                chatOpen = true
+                userActionUser = null
             },
-            onClose = { showResolution = false },
+            onMakeModerator = { handleMakeModerator(u); userActionUser = null },
+            onKick = { handleKickUser(u); userActionUser = null },
+            onMute = { handleMuteUser(u); userActionUser = null },
         )
+    }
 
-        EndStreamConfirmationModal(
-            visible = showEndConfirm,
-            stats = mapOf(
-                "viewers" to viewers,
-                "gifts" to giftEvents.size,
-            ),
-            onConfirm = {
+    pkInvite?.let { inv ->
+        PKInviteModal(
+            invite = inv,
+            currentUserId = user?.id ?: "",
+            inviteeName = user?.name ?: "",
+            inviteeAvatar = user?.avatarUrl,
+            onAccept = {
                 scope.launch {
-                    try { ApiClient.api.endStream(streamId) } catch (_: Exception) {}
-                    onBack()
+                    try {
+                        // Web: api.respondToLiveInvite → POST /api/live/invite/respond {inviteId, action}
+                        val inviteId = (inv["id"] ?: inv["_id"] ?: inv["inviteId"] ?: inv["invite_id"] ?: "").toString()
+                        ApiClient.api.liveInviteRespond(
+                            mapOf("inviteId" to inviteId, "action" to "accepted")
+                        )
+                    } catch (_: Exception) {}
+                    pkInvite = null
                 }
             },
-            onCancel = { showEndConfirm = false },
+            onReject = {
+                scope.launch {
+                    try {
+                        val inviteId = (inv["id"] ?: inv["_id"] ?: inv["inviteId"] ?: inv["invite_id"] ?: "").toString()
+                        ApiClient.api.liveInviteRespond(
+                            mapOf("inviteId" to inviteId, "action" to "declined")
+                        )
+                    } catch (_: Exception) {}
+                    pkInvite = null
+                }
+            },
         )
+    }
 
-        userActionUser?.let { u ->
-            UserActionModal(
-                visible = true,
-                onClose = { userActionUser = null },
-                userName = u.name ?: u.username ?: "usuário",
-                onMessage = { onOpenChat(u.id) },
-                onViewProfile = { onOpenProfile(u.id) },
-                onFollow = { handleFollow() },
-                onBlock = {},
-                onUnblock = {},
-                onReport = {},
-            )
-        }
+    // ── UI ─────────────────────────────────────────────────────────
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
 
-        pkInvite?.let { inv ->
-            PKInviteModal(
-                invite = inv,
-                currentUserId = user?.id ?: "",
-                inviteeName = user?.name ?: "",
-                inviteeAvatar = user?.avatarUrl,
-                onAccept = {
-                    scope.launch {
-                        try {
-                            ApiClient.api.pkRespondInvite(
-                                (inv["_id"] ?: inv["id"] ?: "").toString(),
-                                bodyToMap(JSONObject().put("response", "accept")),
-                            )
-                        } catch (_: Exception) {}
-                        pkInvite = null
-                    }
-                },
-                onReject = {
-                    scope.launch {
-                        try {
-                            ApiClient.api.pkRespondInvite(
-                                (inv["_id"] ?: inv["id"] ?: "").toString(),
-                                bodyToMap(JSONObject().put("response", "reject")),
-                            )
-                        } catch (_: Exception) {}
-                        pkInvite = null
-                    }
-                },
-            )
+        VideoLayer()
+        PkBannerLayer()
+        PrivateAgeLayers()
+        GiftAnimLayer()
+        HeaderLayer()
+        ChatLayer()
+        PinnedGiftsLayer()
+        HeartsLayer()
+        EffectsLayer()
+        ModalsLayer()
         }
     }
 }
 
-// ── Item de chat — replica ChatMessage/EntryChatMessage/etc do web ──
+// ── Item de chat — replica ChatMessage/EntryChatMessage/CaptionChatMessage/
+//    HostNoticePlaque do web (components/live/*.tsx) ──────────────────
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StreamChatItem(
@@ -1595,103 +2791,59 @@ private fun StreamChatItem(
     streamerName: String,
     onUserClick: (String) -> Unit,
     onModerationClick: (ChatMessage) -> Unit,
+    onFollowUser: (String) -> Unit = {},
+    onBanViolator: (ChatMessage) -> Unit = {},
 ) {
     when {
-        // Entrada na sala
-        msg.type == "entry" -> {
-            // Espectador só vê a própria entrada; host vê todas
-            if (!isBroadcaster && msg.userId != currentUser?.id) return
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            msg.user ?: "Alguém",
-                            color = Color(0xFFF59E0B), fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { onUserClick(msg.userId ?: "") },
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        LevelPill(msg.level ?: 1)
-                        msg.age?.let { AgePill(msg.gender, it) }
-                        Spacer(Modifier.width(6.dp))
-                        Text("entrou na sala", color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 11.sp)
-                    }
-                }
-            }
-        }
-
-        // Sistema (roxo para presentes/moedas, âmbar para genérico)
-        msg.user == "Sistema" || msg.type == "system" -> {
-            val isGift = msg.message?.contains("presente") == true ||
-                msg.message?.contains("enviou") == true ||
-                msg.message?.contains("moeda") == true
-            val bg = if (isGift) Color(0xFF7C3AED).copy(alpha = 0.4f)
-                     else Color(0xFFF59E0B).copy(alpha = 0.4f)
-            val border = if (isGift) Color(0xFFA855F7).copy(alpha = 0.4f)
-                         else Color(0xFFF59E0B).copy(alpha = 0.4f)
-            val nameColor = if (isGift) Color(0xFFC084FC) else Color(0xFFFBBF24)
-            val textColor = if (isGift) Color(0xFFEDE9FE) else Color(0xFFFEF3C7)
-            Box(
+        // 🚨 Violação de live (captura de tela) — bolha vermelha + ban p/ host
+        msg.violationUserId != null -> {
+            if (!isBroadcaster) return
+            Column(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp))
-                        .background(bg)
-                        .border(1.dp, border, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xB91F0B14))
+                        .border(1.dp, Color(0x66EF4444), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Sistema:", color = nameColor, fontSize = 9.sp,
-                        fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(4.dp))
-                    Text(msg.message ?: msg.text ?: "", color = textColor,
-                        fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                    Text("⚠️", fontSize = 12.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        msg.message ?: "${msg.violationUserName ?: msg.violationUserId} violou as regras",
+                        color = Color(0xFFFECACA), fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Banir",
+                        color = Color.White, fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFDC2626))
+                            .clickable { onBanViolator(msg) }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
                 }
             }
         }
 
-        // Legenda ao vivo
-        msg.isCaption == true -> {
-            Box(Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                contentAlignment = Alignment.Center) {
-                Text(
-                    "${msg.user ?: "Legenda"}: ${msg.message ?: msg.text ?: ""}",
-                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp))
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        }
-
-        // Mensagem de chat normal — balão estilo web
-        else -> {
-            val isSelf = currentUser?.id == msg.userId ||
-                currentUser?.name == msg.user
-            val canModerate = isBroadcaster && !isSelf && msg.user != streamerName
+        // Entrada na sala — web: EntryChatMessage (mesmo balão 260x52,
+        // nome dourado 12.5px, "entrou na sala", follow "+" roxo p/ viewer)
+        msg.type == "entry" -> {
+            // Espectador só vê a própria entrada; host vê todas
+            if (!isBroadcaster && msg.userId != currentUser?.id) return
+            val isSelfEntry = msg.userId == currentUser?.id
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Avatar 16dp
-                UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                // Balão
                 Box(
-                    Modifier.weight(1f, fill = false)
-                        .clip(RoundedCornerShape(12.dp))
+                    Modifier.width(260.dp).heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
                         .clickable { onUserClick(msg.userId ?: "") }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
@@ -1699,40 +2851,201 @@ private fun StreamChatItem(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        // Nome dourado
+                        UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
+                        Text(
+                            msg.user ?: "Alguém",
+                            color = Color(0xFFF59E0B), fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                if (isBroadcaster) onModerationClick(msg)
+                                else onUserClick(msg.userId ?: "")
+                            },
+                        )
+                        LevelPill(msg.level ?: 1)
+                        msg.age?.let { AgePill(msg.gender, it) }
+                        Text("entrou na sala", color = Color(0xFFE4E4E7),
+                            fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        // Follow "+" — web: showFollowButton = !isSelf && !isBroadcaster
+                        if (!isSelfEntry && !isBroadcaster) {
+                            Box(
+                                Modifier.size(16.dp).clip(CircleShape)
+                                    .background(Color(0xFFA855F7))
+                                    .clickable { onFollowUser(msg.userId ?: "") },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("+", color = Color.White, fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sistema — web: 3 variantes (roleta dourada / roxo presentes / âmbar)
+        msg.user == "Sistema" || msg.type == "system" -> {
+            val text = msg.message ?: msg.text ?: ""
+            if (text.isBlank()) return
+            val isRoulette = msg.isRoulette == true || text.contains("girou a roleta")
+            val isPurple = !isRoulette && (
+                text.contains("enviou") || text.contains("moedas") ||
+                text.contains("moeda") || text.contains("presente") ||
+                text.contains("Sent a") || text.contains("Enviou")
+            )
+            when {
+                // 🎡 Prêmio da roleta — bg-yellow-500/30 border-2 yellow-400/60
+                isRoulette -> {
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text, color = Color(0xFFFEF9C3), fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(max = 320.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x4DEAB308))
+                                .border(2.dp, Color(0x99FACC15), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                isPurple -> SystemPill(
+                    labelColor = Color(0xFFC084FC), textColor = Color(0xFFF3E8FF),
+                    bg = Color(0x663B0764), border = Color(0x66A855F7), text = text,
+                )
+                else -> SystemPill(
+                    labelColor = Color(0xFFFBBF24), textColor = Color(0xFFFEF3C7),
+                    bg = Color(0x66451A03), border = Color(0x66F59E0B), text = text,
+                )
+            }
+        }
+
+        // Legenda ao vivo — web: CaptionChatMessage (pílula ciano/roxa,
+        // flag + "user:" cyan-300 + texto cyan-50 itálico)
+        msg.isCaption == true -> {
+            val interim = msg.isInterim == true
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier.widthIn(max = 300.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0x9932414E), Color(0x99314056))
+                            )
+                        )
+                        .border(1.dp, Color(0x4D22D3EE), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("🎙️", fontSize = 10.sp)
+                    Spacer(Modifier.width(4.dp))
+                    Text("${msg.user ?: "Legenda"}:", color = Color(0xFF67E8F9),
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        msg.message ?: msg.text ?: "",
+                        color = Color(0xFFECFEFF), fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic,
+                        modifier = Modifier.graphicsLayer { alpha = if (interim) 0.6f else 1f },
+                    )
+                }
+            }
+        }
+
+        // Follow — web: FollowChatMessage (msg.followedUser pode não vir;
+        // renderiza msg.message quando presente)
+        msg.type == "follow" -> {
+            val text = msg.message ?: msg.text
+            if (text.isNullOrBlank()) return
+            SystemPill(
+                labelColor = Color(0xFFFBBF24), textColor = Color(0xFFFEF3C7),
+                bg = Color(0x66451A03), border = Color(0x66F59E0B), text = text,
+                prefix = null,
+            )
+        }
+
+        // Mensagem de chat normal — web ChatMessage.tsx:
+        // balão FIXO w-[260px] h-[52px] max-w-[80%] rounded-2xl bg-black/45
+        // border-white/5, avatar 16px, nome #f59e0b 11.5px bold, Adm badge
+        // gradiente, LevelPill slate, AgeBadge, texto branco 11px semibold.
+        else -> {
+            val isSelf = currentUser?.id == msg.userId ||
+                currentUser?.name == msg.user ||
+                currentUser?.username == msg.username
+            val canModerate = isBroadcaster && !isSelf && msg.user != streamerName
+            val showFollow = !isBroadcaster && !isSelf &&
+                msg.userId?.isNotBlank() == true && msg.user != streamerName
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.width(260.dp).heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                        .clickable { onUserClick(msg.userId ?: "") }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        // Avatar 16dp (web: w-4 h-4 rounded-full)
+                        if (!msg.avatarUrl.isNullOrBlank() || !msg.avatar.isNullOrBlank()) {
+                            UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
+                        }
+                        // Nome dourado — clique = moderação (host) ou perfil
                         Text(
                             "${msg.user ?: "?"}:",
                             color = Color(0xFFF59E0B), fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable {
                                 if (canModerate) onModerationClick(msg)
+                                else onUserClick(msg.userId ?: "")
                             },
                         )
-                        // Badge Adm
+                        // Badge Adm — gradiente blue→indigo→purple, 6-7px
                         if (msg.isModerator == true) {
                             Box(
                                 Modifier.clip(RoundedCornerShape(4.dp))
                                     .background(Brush.horizontalGradient(
-                                        listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))
+                                        listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFFA855F7))
                                     ))
-                                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                                    .height(9.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text("Adm", color = Color.White, fontSize = 8.sp,
+                                Text("Adm", color = Color.White, fontSize = 6.sp,
                                     fontWeight = FontWeight.Black)
                             }
                         }
-                        // Nível
                         LevelPill(msg.level ?: 1)
-                        // Idade/gênero
                         msg.age?.let { AgePill(msg.gender, it) }
-                        // Mensagem
+                        // Texto da mensagem
                         Text(
                             msg.message ?: msg.text ?: "",
                             color = Color.White, fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontStyle = if (msg.isInterim == true) FontStyle.Italic
                                        else FontStyle.Normal,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
+                        // Follow "+" — web: onFollow p/ viewers (não self/host)
+                        if (showFollow) {
+                            Box(
+                                Modifier.size(16.dp).clip(CircleShape)
+                                    .background(Color(0xFFA855F7))
+                                    .clickable { onFollowUser(msg.userId ?: "") },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("+", color = Color.White, fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black)
+                            }
+                        }
                     }
                 }
             }
@@ -1740,14 +3053,122 @@ private fun StreamChatItem(
     }
 }
 
+/** Balão de sistema "Sistema:" + texto — variantes roxa (presentes/moedas)
+ *  e âmbar (genérico), igual ao ChatMessage.tsx do web. */
+@Composable
+private fun SystemPill(
+    labelColor: Color,
+    textColor: Color,
+    bg: Color,
+    border: Color,
+    text: String,
+    prefix: String? = "Sistema:",
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        Row(
+            Modifier.widthIn(max = 280.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(bg)
+                .border(1.dp, border, RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            if (prefix != null) {
+                Text(prefix, color = labelColor, fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(text, color = textColor, fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** 🪧 Aviso do host — réplica do HostNoticePlaque.tsx: gradiente
+ *  âmbar→rosa→roxo, avatar + nome + selo AVISO + texto. Sempre o
+ *  último item do chat (âncora embaixo). */
+@Composable
+private fun HostNoticeCard(text: String, hostName: String, avatar: String?) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            UserAvatarUrl(avatar, hostName, size = 28.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                hostName.uppercase(), color = Color.White.copy(alpha = 0.95f),
+                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(999.dp))
+                    .background(Color.Black.copy(alpha = 0.3f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text("AVISO", color = Color.White, fontSize = 9.sp,
+                    fontWeight = FontWeight.Black)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(text, color = Color.White, fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
+    }
+}
+
+/** Ícone de sinal AO VIVO — web: svg de ondas c/ animate-pulse. */
+@Composable
+private fun LiveSignalIcon() {
+    val transition = rememberInfiniteTransition(label = "livePulse")
+    val alpha by transition.animateFloat(
+        initialValue = 0.55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "livePulseA",
+    )
+    Canvas(Modifier.size(14.dp).graphicsLayer { this.alpha = alpha }) {
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 1.8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        val dotX = size.width / 2f
+        val dotY = size.height * 0.82f
+        // 3 arcos de sinal (wifi) brancos saindo do ponto inferior
+        for (i in 1..3) {
+            val r = size.height * 0.30f * i
+            drawArc(
+                color = Color.White,
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(dotX - r, dotY - r),
+                size = Size(r * 2, r * 2),
+                style = stroke,
+            )
+        }
+        drawCircle(Color.White, radius = 1.6.dp.toPx(), center = Offset(dotX, dotY))
+    }
+}
+
 // ── Sub-componentes de chat ──────────────────────────────────────────
 @Composable
 private fun LevelPill(level: Int) {
+    // Web: bg-slate-500 border-slate-300 text-[9.5px] font-black h-[15px]
     Box(
-        Modifier.clip(RoundedCornerShape(6.dp))
+        Modifier.height(15.dp)
+            .clip(RoundedCornerShape(6.dp))
             .background(Color(0xFF64748B))
             .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text("Lvl. $level", color = Color.White, fontSize = 9.sp,
             fontWeight = FontWeight.Black)
@@ -1756,18 +3177,24 @@ private fun LevelPill(level: Int) {
 
 @Composable
 private fun AgePill(gender: String?, age: Int?) {
+    // Web AgeBadge: cápsula ♂/♀ + idade + "OO", #2979ff masc / #ff4081 fem
     val isMale = gender == "male"
     val displayAge = if (age != null && age > 0) age else 18
     val bg = if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081)
-    Box(
+    Row(
         Modifier.clip(RoundedCornerShape(999.dp))
             .background(bg)
             .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "${if (isMale) "♂" else "♀"} $displayAge",
-            color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-        )
+        Text(if (isMale) "♂" else "♀", color = Color.White,
+            fontSize = 10.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.width(2.dp))
+        Text("$displayAge", color = Color.White,
+            fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(2.dp))
+        Text("OO", color = Color.White.copy(alpha = 0.8f),
+            fontSize = 7.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1859,5 +3286,774 @@ private fun AgeVerifyDialog(onVerified: () -> Unit, onExit: () -> Unit) {
                 Text("Sair", color = MutedTxt)
             }
         }
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// StreamUserActionModal — réplica fiel de components/UserActionModal.tsx
+// Painel flutuante 240dp sobre overlay TRANSPARENTE (o vídeo continua
+// visível ao redor — igual ao web, sem escurecer a tela).
+// ════════════════════════════════════════════════════════════════════
+@Composable
+private fun BoxScope.StreamUserActionModal(
+    user: User,
+    currentUser: User?,
+    streamerId: String,
+    isBroadcaster: Boolean,
+    moderatorIds: Set<String>,
+    mutedIds: Set<String>,
+    onClose: () -> Unit,
+    onViewProfile: (String) -> Unit,
+    onMention: (String) -> Unit,
+    onMakeModerator: () -> Unit,
+    onKick: () -> Unit,
+    onMute: () -> Unit,
+) {
+    // ── Permissões — MESMA lógica do web ──────────────────────────
+    val ownerIds = setOf("adriano", "98501723", ":98501723")
+    val isAppOwner = user.id in ownerIds
+    val isStreamer = user.id == streamerId || isAppOwner
+    val canModEffective = isBroadcaster || currentUser?.id in moderatorIds
+    val canManageMods = isBroadcaster && !isStreamer && !isAppOwner
+    val canModThisUser = canModEffective && !isAppOwner && !isStreamer
+    val canKick = canModThisUser
+    val canMute = canKick
+    val isAlreadyModerator = user.id in moderatorIds
+    val isMuted = user.id in mutedIds
+    val displayLevel = if (isAppOwner) (user.level.takeIf { it > 0 } ?: 5)
+        else (user.level.takeIf { it > 0 } ?: 1)
+
+    Box(
+        Modifier.fillMaxSize()
+            .clickable(onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.width(240.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xE61A1A24))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+                .padding(16.dp)
+                .clickable(enabled = false) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Avatar com anel roxo brilhante (web: border-purple-500/80 + glow)
+            Box(
+                Modifier.size(64.dp)
+                    .border(3.dp, Color(0xCC8B5CF6), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(56.dp).clip(CircleShape).background(Color.Black),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    UserAvatarUrl(
+                        user.avatarUrl ?: user.avatar, user.name,
+                        modifier = Modifier.size(56.dp).clip(CircleShape),
+                        size = 56.dp,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                user.name ?: user.username ?: "usuário",
+                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "@${user.id}", color = Color(0xFF71717A), fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            // Stats box — web: bg-white/[0.02] border-white/[0.04] rounded-xl
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.02f))
+                    .border(1.dp, Color.White.copy(alpha = 0.04f), RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ModalStatRow("Nível") { ModalLevelBadge(displayLevel) }
+                ModalStatRow("Seguidores") {
+                    Text("${user.fans}", color = Color(0xFFE4E4E7),
+                        fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+                ModalStatRow("Função") {
+                    when {
+                        isStreamer -> Box(
+                            Modifier.clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF26E3FF))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text("HOST", color = Color(0xFF09090B), fontSize = 9.sp,
+                                fontWeight = FontWeight.Black)
+                        }
+                        isAlreadyModerator -> Box(
+                            Modifier.clip(RoundedCornerShape(4.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))
+                                    )
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text("ADM", color = Color.White, fontSize = 9.sp,
+                                fontWeight = FontWeight.Black)
+                        }
+                        else -> Text("Usuário", color = Color(0xFFD4D4D8),
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                ModalStatRow("Emblemas") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        ModalLevelBadge(displayLevel)
+                        if (user.isVIP == true) Box(
+                            Modifier.clip(RoundedCornerShape(4.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFFFBBF24), Color(0xFFF59E0B))
+                                    )
+                                )
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        ) {
+                            Text("VIP", color = Color(0xFF09090B), fontSize = 8.sp,
+                                fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // Grid 2x2 + botao full-width — web: grid-cols-2 gap-2.5
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModalGridButton("👤", "Ver perfil", Modifier.weight(1f)) {
+                        onViewProfile(user.id)
+                    }
+                    ModalGridButton("@", "Mencionar", Modifier.weight(1f)) {
+                        onMention(user.name ?: user.username ?: user.id)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Colocar como Administrador — só o host (canManageMods)
+                    ModalGridButton(
+                        if (isAlreadyModerator) "⭐" else "🌟",
+                        if (isAlreadyModerator) "Remover admin" else "Tornar admin",
+                        Modifier.weight(1f),
+                        enabled = canManageMods,
+                        accent = if (isAlreadyModerator) Color(0xFFC084FC)
+                            else Color(0xFFFBBF24),
+                    ) { onMakeModerator() }
+                    // Silenciar / Reativar — canMute
+                    ModalGridButton(
+                        if (isMuted) "🎙️" else "🔇",
+                        if (isMuted) "Reativar voz" else "Silenciar",
+                        Modifier.weight(1f),
+                        enabled = canMute,
+                        accent = if (isMuted) Color(0xFF34D399) else Color(0xFFFBBF24),
+                    ) { onMute() }
+                }
+                // Host ou Expulsar (full width) — web: kickButton
+                val isProtected = isAppOwner || isStreamer
+                Box(
+                    Modifier.fillMaxWidth().height(52.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.03f))
+                        .then(
+                            if (!isProtected && canKick)
+                                Modifier.clickable { onKick() }
+                            else Modifier
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (isProtected) "🛡️" else "🚫",
+                            fontSize = 16.sp)
+                        Text(
+                            if (isProtected) "Host" else "Expulsar",
+                            color = Color(0xFFD4D4D8), fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModalStatRow(label: String, content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color(0xFFA1A1AA), fontSize = 10.sp,
+            fontWeight = FontWeight.Medium)
+        Spacer(Modifier.weight(1f))
+        content()
+    }
+}
+
+/** LevelBadge do modal — gradiente por tier (web: prata/bronze/ouro/rose). */
+@Composable
+private fun ModalLevelBadge(level: Int) {
+    val (from, to, text) = when {
+        level >= 41 -> Triple(Color(0xFFFFE4E6), Color(0xFF9F1239), Color.White)
+        level >= 21 -> Triple(Color(0xFFFFFBEB), Color(0xFF78350F), Color.White)
+        level >= 11 -> Triple(Color(0xFFFFEDD5), Color(0xFF7C2D12), Color.White)
+        else -> Triple(Color(0xFFF3F4F6), Color(0xFFD1D5DB), Color(0xFF374151))
+    }
+    Box(
+        Modifier.height(18.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Brush.horizontalGradient(listOf(from, to)))
+            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("Lvl. $level", color = text, fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun ModalGridButton(
+    icon: String, label: String, modifier: Modifier = Modifier,
+    enabled: Boolean = true, accent: Color? = null,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier.height(64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.03f))
+            .border(1.dp, Color.White.copy(alpha = 0.01f), RoundedCornerShape(12.dp))
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(icon, fontSize = 18.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label, fontSize = 10.sp,
+            fontWeight = if (accent != null) FontWeight.Bold else FontWeight.Medium,
+            color = accent ?: Color(0xFFD4D4D8),
+            maxLines = 1,
+        )
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// StreamToolsModal — réplica fiel de components/ToolsModal.tsx
+// Bottom sheet #131124 rounded-t-3xl sobre overlay transparente.
+// Host: plaquinha + interação + âncora + presentes fixados.
+// Espectador: ações do espectador.
+// ════════════════════════════════════════════════════════════════════
+private const val MAX_PINNED_GIFTS = 5
+
+private data class ToolItem(
+    val icon: String,
+    val label: String,
+    val hasDot: Boolean = false,
+    val isActive: Boolean = false,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun StreamToolsModal(
+    visible: Boolean,
+    onClose: () -> Unit,
+    isHost: Boolean,
+    gifts: List<Map<String, Any?>>,
+    pinnedGifts: List<Pair<Map<String, Any?>, String>>,
+    micMuted: Boolean,
+    soundMuted: Boolean,
+    isModerationActive: Boolean,
+    autoFollowEnabled: Boolean,
+    autoInviteEnabled: Boolean,
+    rouletteNotify: Boolean,
+    hostNoticeText: String,
+    hostNoticeActive: Boolean,
+    onToggleMic: () -> Unit,
+    onToggleSound: () -> Unit,
+    onToggleModeration: () -> Unit,
+    onToggleAutoFollow: () -> Unit,
+    onToggleAutoInvite: () -> Unit,
+    onToggleRouletteNotify: () -> Unit,
+    onCoHost: () -> Unit,
+    onBattle: () -> Unit,
+    onCall: () -> Unit,
+    onInvite: () -> Unit,
+    onBeauty: () -> Unit,
+    onClarity: () -> Unit,
+    onPrivateChat: () -> Unit,
+    onTranslation: () -> Unit,
+    onShare: () -> Unit,
+    onHostNoticeToggle: (Boolean) -> Unit,
+    onHostNoticeSave: (String) -> Unit,
+    onHostNoticeTextChange: (String) -> Unit,
+    onSavePinnedGifts: (List<Pair<Map<String, Any?>, String>>) -> Unit,
+    onReport: () -> Unit,
+    onHelp: () -> Unit,
+) {
+    if (!visible) return
+
+    // Seleção local de presentes p/ fixar (web: selectedPinnedGifts)
+    var selGifts by remember { mutableStateOf<List<Pair<Map<String, Any?>, String>>>(emptyList()) }
+    LaunchedEffect(visible) { if (visible) selGifts = pinnedGifts }
+
+    fun giftKey(g: Map<String, Any?>) =
+        (g["id"] ?: g["_id"] ?: g["name"] ?: "").toString()
+    fun giftName(g: Map<String, Any?>) = (g["name"] ?: "Presente").toString()
+    fun giftIcon(g: Map<String, Any?>): String {
+        val ic = (g["icon"] ?: g["emoji"] ?: "").toString()
+        return ic.ifBlank { "🎁" }
+    }
+    fun isSel(g: Map<String, Any?>) = selGifts.any { giftKey(it.first) == giftKey(g) }
+    fun isPin(g: Map<String, Any?>) = pinnedGifts.any { giftKey(it.first) == giftKey(g) }
+
+    Box(
+        Modifier.fillMaxSize()
+            .clickable(onClick = onClose),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(Color(0xFF131124))
+                .border(1.dp, Color.White.copy(alpha = 0.1f),
+                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp)
+                .clickable(enabled = false) {},
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            // Header — web: "Ferramentas" + X
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Ferramentas", color = Color.White, fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("✕", color = Color(0xFFD1D5DB), fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (isHost) {
+                // ── 1. Plaquinha de Notificação ─────────────────────
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.02f))
+                        .border(1.dp, Color(0x26F59E0B), RoundedCornerShape(22.dp))
+                        .padding(14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("🪧", fontSize = 16.sp) }
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Plaquinha de Notificação", color = Color.White,
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (hostNoticeActive) "● Ativa no Chat" else "Desativada",
+                                color = if (hostNoticeActive) Color(0xFF34D399)
+                                    else Color(0xFF71717A),
+                                fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        ToolSwitch(hostNoticeActive) {
+                            if (!hostNoticeActive && hostNoticeText.isBlank()) {
+                                // web: noticeRequire — exige texto antes de ativar
+                                onHostNoticeToggle(false)
+                            } else {
+                                onHostNoticeToggle(!hostNoticeActive)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // Textarea 140 chars + contador
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 80.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                    ) {
+                        if (hostNoticeText.isEmpty()) {
+                            Text("Digite o aviso que será enviado no chat...",
+                                color = Color(0xFF71717A), fontSize = 14.sp)
+                        }
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = hostNoticeText,
+                            onValueChange = { onHostNoticeTextChange(it.take(140)) },
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                color = Color.White, fontSize = 14.sp,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text("${hostNoticeText.length}/140",
+                            color = Color(0xFF71717A), fontSize = 10.sp,
+                            modifier = Modifier.align(Alignment.BottomEnd))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    // Chips de sugestão (web: WELCOME_SUGGESTIONS)
+                    val suggestions = listOf(
+                        "👋 Bem-vindos à transmissão!",
+                        "Você é especial por aqui! ❤️",
+                        "Siga para não perder as próximas lives 🔔",
+                        "Deixe seu like e dê as boas-vindas 💜",
+                    )
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        suggestions.forEach { s ->
+                            Box(
+                                Modifier.clip(RoundedCornerShape(999.dp))
+                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .clickable { onHostNoticeTextChange(s) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(s, color = Color(0xFFD1D5DB), fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier.fillMaxWidth().height(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
+                                )
+                            )
+                            .clickable { onHostNoticeSave(hostNoticeText) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("SALVAR TEXTO", color = Color.White, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // ── 2. Ferramentas de Interação ─────────────────────
+                ToolsSectionCard("Ferramentas de Interação") {
+                    ToolGrid(listOf(
+                        ToolItem("🤝", "Co-host") { onCoHost() },
+                        ToolItem("📩", "Convidar") { onInvite() },
+                        ToolItem("📞", "Chamada", hasDot = true) { onCall() },
+                        ToolItem("⚔️", "Batalha") { onBattle() },
+                        ToolItem("💬", "Roleta no Chat", isActive = rouletteNotify) {
+                            onToggleRouletteNotify()
+                        },
+                    ))
+                }
+
+                // ── 3. Ferramentas de Âncora ────────────────────────
+                ToolsSectionCard("Ferramentas de Âncora") {
+                    ToolGrid(listOf(
+                        ToolItem("🪧", "Plaquinha") {
+                            onHostNoticeToggle(!hostNoticeActive)
+                        },
+                        ToolItem("💄", "Embelezar", hasDot = true) { onBeauty() },
+                        ToolItem(if (micMuted) "🎙️" else "🎤", "Microfone",
+                            isActive = !micMuted) { onToggleMic() },
+                        ToolItem(if (soundMuted) "🔇" else "🔊", "Som",
+                            isActive = !soundMuted) { onToggleSound() },
+                        ToolItem("🔄", "Trocar Câm") {
+                            // Web: streamPublishService.switchCamera — no Android
+                            // o GoLive troca; na sala de espectador não se aplica.
+                            onClose()
+                        },
+                        ToolItem("🛡️", "Moderar", isActive = isModerationActive) {
+                            onToggleModeration()
+                        },
+                        ToolItem("📺", "Clareza") { onClarity() },
+                        ToolItem("💬", "Chat", hasDot = true) { onPrivateChat() },
+                        ToolItem("➕", "Seguir Auto", isActive = autoFollowEnabled) {
+                            onToggleAutoFollow()
+                        },
+                        ToolItem("✉️", "Convite Auto", isActive = autoInviteEnabled) {
+                            onToggleAutoInvite()
+                        },
+                        ToolItem("🌐", "Tradução") { onTranslation() },
+                        ToolItem("↗️", "Compartilhar") { onShare() },
+                    ))
+                }
+
+                // ── 4. Presentes Fixados ────────────────────────────
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.02f))
+                        .border(1.dp, Color.White.copy(alpha = 0.02f), RoundedCornerShape(22.dp))
+                        .padding(14.dp),
+                ) {
+                    Text("Presentes Fixados na Tela", color = Color(0xFF9CA3AF),
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Selecione até $MAX_PINNED_GIFTS presentes para fixá-los no canto da transmissão, como no Guzzcast.",
+                        color = Color(0xFF71717A), fontSize = 11.sp)
+                    Spacer(Modifier.height(12.dp))
+                    if (gifts.isEmpty()) {
+                        Text("Nenhum presente disponível.", color = Color(0xFF71717A),
+                            fontSize = 11.sp)
+                    } else {
+                        // Grid 5 colunas de presentes
+                        gifts.chunked(5).forEach { row ->
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { g ->
+                                    val sel = isSel(g)
+                                    val pin = isPin(g)
+                                    Column(
+                                        Modifier.weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (sel) Color(0xFF00E5FF).copy(alpha = 0.05f)
+                                                else Color.Transparent)
+                                            .border(
+                                                if (sel) 1.dp else 1.dp,
+                                                if (sel) Color(0xFF00E5FF)
+                                                    else Color.Transparent,
+                                                RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                selGifts = if (sel) {
+                                                    selGifts.filter { giftKey(it.first) != giftKey(g) }
+                                                } else if (selGifts.size < MAX_PINNED_GIFTS) {
+                                                    selGifts + (g to giftName(g))
+                                                } else selGifts
+                                            }
+                                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Box {
+                                            Text(giftIcon(g), fontSize = 22.sp)
+                                            if (sel || pin) {
+                                                Text("📌", fontSize = 9.sp,
+                                                    modifier = Modifier.align(Alignment.TopEnd))
+                                            }
+                                            if (sel) {
+                                                Box(
+                                                    Modifier.align(Alignment.TopEnd)
+                                                        .size(14.dp).clip(CircleShape)
+                                                        .background(Color(0xFF00E5FF)),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Text("✓", color = Color.Black,
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Black)
+                                                }
+                                            }
+                                        }
+                                        Text(giftName(g), color = Color(0xFFD1D5DB),
+                                            fontSize = 10.sp, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            textAlign = TextAlign.Center)
+                                    }
+                                }
+                                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        Text("Selecionados: ${selGifts.size}/$MAX_PINNED_GIFTS",
+                            color = Color(0xFF71717A), fontSize = 11.sp)
+                    }
+                    // Labels dos selecionados
+                    if (selGifts.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        selGifts.forEach { (g, label) ->
+                            val key = giftKey(g)
+                            val idx = selGifts.indexOfFirst { giftKey(it.first) == key }
+                            OutlinedTextField(
+                                value = label,
+                                onValueChange = { v ->
+                                    selGifts = selGifts.mapIndexed { i, p ->
+                                        if (i == idx) p.first to v.take(40) else p
+                                    }
+                                },
+                                placeholder = {
+                                    Text("Nome: ${giftName(g)}", color = Color(0xFF71717A),
+                                        fontSize = 12.sp)
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color(0xFF00E5FF),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            Modifier.weight(1f).height(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .then(
+                                    if (selGifts.isNotEmpty())
+                                        Modifier.background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
+                                            )
+                                        )
+                                    else Modifier.background(Color.White.copy(alpha = 0.06f))
+                                )
+                                .clickable(enabled = selGifts.isNotEmpty()) {
+                                    onSavePinnedGifts(selGifts)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("Fixar na Tela (${selGifts.size}/$MAX_PINNED_GIFTS)",
+                                color = Color.White, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold)
+                        }
+                        Box(
+                            Modifier.height(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .clickable(enabled = pinnedGifts.isNotEmpty()) {
+                                    onSavePinnedGifts(emptyList())
+                                }
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("Remover", color = Color(0xFFD1D5DB), fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            } else {
+                // ── Espectador: Ações do Espectador ─────────────────
+                ToolsSectionCard("Ações do Espectador") {
+                    ToolGrid(listOf(
+                        ToolItem("↗️", "Compartilhar") { onShare() },
+                        ToolItem(if (soundMuted) "🔇" else "🔊", "Som",
+                            isActive = !soundMuted) { onToggleSound() },
+                        ToolItem("💬", "Chat", hasDot = true) { onPrivateChat() },
+                        ToolItem("🌐", "Tradução") { onTranslation() },
+                        ToolItem("🚩", "Denunciar") { onReport() },
+                        ToolItem("❓", "Ajuda") { onHelp() },
+                    ))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** Card de seção do ToolsModal — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
+@Composable
+private fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.02f))
+            .border(1.dp, Color.White.copy(alpha = 0.02f), RoundedCornerShape(22.dp))
+            .padding(14.dp),
+    ) {
+        Text(title, color = Color(0xFF9CA3AF), fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, bottom = 16.dp))
+        content()
+    }
+}
+
+/** Grid de ToolButtons — web: grid-cols-5, círculo 56dp + label 12sp. */
+@Composable
+private fun ToolGrid(tools: List<ToolItem>) {
+    tools.chunked(5).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { tool ->
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(56.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (tool.isActive)
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
+                                        )
+                                    else Brush.linearGradient(
+                                        listOf(Color.Transparent, Color.Transparent)
+                                    )
+                                )
+                                .then(
+                                    if (!tool.isActive)
+                                        Modifier.background(Color.Transparent)
+                                    else Modifier
+                                )
+                                .clickable(enabled = tool.enabled) { tool.onClick() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(tool.icon, fontSize = 22.sp)
+                        }
+                        if (tool.hasDot) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp)
+                                    .size(11.dp).clip(CircleShape)
+                                    .background(Color(0xFFFC10B8))
+                                    .border(2.dp, Color(0xFF131124), CircleShape),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        tool.label, color = Color(0xFFD1D5DB), fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                        maxLines = 2, lineHeight = 14.sp,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    )
+                }
+            }
+            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** Switch custom — web: w-11 h-6 rounded-full, gradiente quando ativo. */
+@Composable
+private fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {
+    Box(
+        Modifier.width(44.dp).height(24.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (checked)
+                    Modifier.background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
+                        )
+                    )
+                else Modifier.background(Color.White.copy(alpha = 0.1f))
+            )
+            .clickable(onClick = onToggle),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier.padding(2.dp).size(20.dp).clip(CircleShape)
+                .background(Color.White),
+        )
     }
 }
