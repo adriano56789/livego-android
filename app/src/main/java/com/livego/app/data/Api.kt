@@ -543,6 +543,10 @@ interface LiveGoApi {
     @GET("api/streams/{id}/urls")
     suspend fun getStreamUrls(@Path("id") id: String): Map<String, Any?>
 
+    // saveStreamUrls — web: POST /api/streams/:id/urls {rtmpIngestUrl, srtIngestUrl, playbackUrl, streamKey}
+    @POST("api/streams/{id}/urls")
+    suspend fun saveStreamUrls(@Path("id") id: String, @Body body: Any): Map<String, Any?>
+
     @GET("api/streams/manual")
     suspend fun getManualStreams(): Map<String, Any?>
 
@@ -646,6 +650,14 @@ interface LiveGoApi {
 
     @PUT("api/users/{id}/status")
     suspend fun setUserStatus(@Path("id") id: String, @Body body: Any): Map<String, Any?>
+
+    // getBatchUserStatus — web: POST /api/batch-status { user_ids: [...] }
+    @POST("api/batch-status")
+    suspend fun getBatchUserStatus(@Body body: Any): Map<String, Any?>
+
+    // getAppVersion — web: GET /version.json (arquivo estático na raiz, sem /api)
+    @GET("version.json")
+    suspend fun getAppVersion(): Map<String, Any?>
 
     @POST("api/users/{id}/block")
     suspend fun blockUserById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
@@ -1171,6 +1183,9 @@ object ApiClient {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
+
+    /** OkHttpClient compartilhado — para chamadas fora do Retrofit (convert, uploads). */
+    val httpClient: okhttp3.OkHttpClient = client
 
     val api: LiveGoApi = Retrofit.Builder()
         .baseUrl(Env.API_BASE_URL + "/")
