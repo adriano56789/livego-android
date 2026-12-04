@@ -24,10 +24,10 @@ import com.livego.app.ui.components.ToastHost
 import com.livego.app.ui.components.UpdateChecker
 import com.livego.app.ui.nav.LiveGoNavHost
 import com.livego.app.ui.theme.LiveGoTheme
-import com.livego.app.ui.web.AppShell
-import com.livego.app.ui.web.AppShellBridge
-import com.livego.app.ui.web.PKInviteModalContent
-import com.livego.app.ui.web.live.InAppNotificationBanner
+import com.livego.app.ui.screens.AppShell
+import com.livego.app.ui.screens.AppShellBridge
+import com.livego.app.ui.screens.PKInviteModalContent
+import com.livego.app.ui.screens.live.InAppNotificationBanner
 
 class MainActivity : ComponentActivity() {
 

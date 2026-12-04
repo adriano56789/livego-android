@@ -108,7 +108,7 @@ object Routes {
 fun LiveGoNavHost() {
     val nav = rememberNavController()
     // Expoe o navigator pro AppShellBridge (navigate global do App.tsx)
-    LaunchedEffect(nav) { com.livego.app.ui.web.AppShellBridge.navController = nav }
+    LaunchedEffect(nav) { com.livego.app.ui.screens.AppShellBridge.navController = nav }
     val user by AuthStore.user.collectAsState()
     val loggedIn = !user?.id.isNullOrEmpty()
 
