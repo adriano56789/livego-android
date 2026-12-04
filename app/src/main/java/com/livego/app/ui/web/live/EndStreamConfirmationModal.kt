@@ -1,0 +1,67 @@
+package com.livego.app.ui.web.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Réplica de components/live/EndStreamConfirmationModal.tsx — só design. */
+@Composable
+fun EndStreamConfirmationModal(
+    isPK: Boolean = false,
+    disabled: Boolean = false,
+    onCancel: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { onCancel() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp).clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF1C1C1E).copy(alpha = 0.95f)).padding(32.dp)
+                .clickable(enabled = false) {},
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                if (isPK) "Encerrar batalha PK?" else "Encerrar transmissão?",
+                color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                if (isPK) "Você vai sair da batalha. O placar atual será registrado." else "Tem certeza que deseja encerrar sua transmissão ao vivo?",
+                color = Color(0xFFD1D5DB), fontSize = 14.sp
+            )
+            Spacer(Modifier.height(32.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(if (disabled) Color(0xFFDC2626).copy(alpha = 0.6f) else Color(0xFFDC2626))
+                    .clickable(enabled = !disabled) { onConfirm() }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (disabled) "Encerrando..." else if (isPK) "Sair da batalha" else "Encerrar live", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF3C3C3E))
+                    .clickable { onCancel() }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Cancelar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
