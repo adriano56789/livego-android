@@ -1,6 +1,7 @@
 package com.livego.app.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,7 @@ import com.livego.app.ui.messages.MessagesScreen
 import com.livego.app.ui.misc.*
 import com.livego.app.ui.onboarding.*
 import com.livego.app.ui.pk.PKBattleScreen
+import com.livego.app.ui.pk.PkBattleStore
 import com.livego.app.ui.profile.*
 import com.livego.app.ui.profile.subs.*
 import com.livego.app.ui.settings.*
@@ -111,6 +113,20 @@ fun LiveGoNavHost() {
     // Estado compartilhado para fluxo de compra
     var pendingPackage by remember { mutableStateOf<PurchasePackage?>(null) }
     var pendingMethod by remember { mutableStateOf("pix_card") }
+
+    // ⚔️ PK global — equivalente ao App.tsx do web: pk_battle_start abre a
+    // tela de batalha por cima de qualquer tela (só os dois hosts recebem).
+    val pkBattle = PkBattleStore.battle
+    var pkNavHandled by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { PkBattleStore.ensureListening() }
+    LaunchedEffect(pkBattle?.battleId, pkBattle?.dismissed) {
+        val b = pkBattle
+        if (b != null && !b.dismissed && b.battleId.isNotBlank() &&
+            pkNavHandled != b.battleId) {
+            pkNavHandled = b.battleId
+            nav.navigate(Routes.pk(b.battleId))
+        }
+    }
 
     // Troca de aba inferior — igual ao web (rotas /, /video, /messages, /profile):
     // volta sempre para a HOME na base, sem empilhar telas.
@@ -222,7 +238,13 @@ fun LiveGoNavHost() {
             arguments = listOf(navArgument("pkId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val pkId = backStackEntry.arguments?.getString("pkId") ?: ""
-            PKBattleScreen(pkId = pkId, onBack = { nav.popBackStack() })
+            PKBattleScreen(
+                pkId = pkId,
+                onBack = { PkBattleStore.dismiss(); nav.popBackStack() },
+                onOpenProfile = { uid -> nav.navigate(Routes.broadcaster(uid)) },
+                onOpenPrivateChat = { uid -> nav.navigate(Routes.chat(uid)) },
+                onOpenFriendRequests = { nav.navigate(Routes.FRIEND_REQUESTS) },
+            )
         }
         composable(Routes.LIVE_HISTORY) {
             LiveHistoryScreen(onBack = { nav.popBackStack() })

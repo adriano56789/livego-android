@@ -99,7 +99,7 @@ private val RouletteAmber = Color(0xFFFBBF24)
 private val screenGson = Gson()
 
 /** Converte payload do socket 'live_message' para ChatMessage. */
-private fun parseLiveMessage(json: JSONObject): ChatMessage? {
+internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
     val text = json.optString("message").ifBlank { json.optString("text") }
     if (text.isBlank() && json.optString("type") != "gift") return null
     val uo = json.optJSONObject("user")
@@ -139,7 +139,7 @@ private fun parseLiveMessage(json: JSONObject): ChatMessage? {
 }
 
 /** JSONObject → Map aninhado (para helpers que consomem payloads de socket). */
-private fun jsonToMap(json: JSONObject): Map<String, Any?> {
+internal fun jsonToMap(json: JSONObject): Map<String, Any?> {
     fun conv(v: Any?): Any? = when (v) {
         is JSONObject -> jsonToMap(v)
         is JSONArray -> (0 until v.length()).map { conv(v.opt(it)) }
@@ -158,7 +158,7 @@ private fun jsonToMap(json: JSONObject): Map<String, Any?> {
 /** Normaliza payload de pk_started/pk_battle para o banner do web:
  *  nomes/avatares dos dois lados, placar scoreA/scoreB e countdown
  *  (durationSeconds + startedAt → endsAt em epoch ms). */
-private fun pkBannerFrom(src: Map<String, Any?>): Map<String, Any?> {
+internal fun pkBannerFrom(src: Map<String, Any?>): Map<String, Any?> {
     fun pick(vararg keys: String): Any? =
         keys.firstNotNullOfOrNull { src[it] }
     fun side(prefix: String): Pair<String?, String?> {
@@ -2784,7 +2784,7 @@ fun StreamRoomScreen(
 //    HostNoticePlaque do web (components/live/*.tsx) ──────────────────
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StreamChatItem(
+internal fun StreamChatItem(
     msg: ChatMessage,
     isBroadcaster: Boolean,
     currentUser: User?,
@@ -3056,7 +3056,7 @@ private fun StreamChatItem(
 /** Balão de sistema "Sistema:" + texto — variantes roxa (presentes/moedas)
  *  e âmbar (genérico), igual ao ChatMessage.tsx do web. */
 @Composable
-private fun SystemPill(
+internal fun SystemPill(
     labelColor: Color,
     textColor: Color,
     bg: Color,
@@ -3089,7 +3089,7 @@ private fun SystemPill(
  *  âmbar→rosa→roxo, avatar + nome + selo AVISO + texto. Sempre o
  *  último item do chat (âncora embaixo). */
 @Composable
-private fun HostNoticeCard(text: String, hostName: String, avatar: String?) {
+internal fun HostNoticeCard(text: String, hostName: String, avatar: String?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(16.dp))
@@ -3128,7 +3128,7 @@ private fun HostNoticeCard(text: String, hostName: String, avatar: String?) {
 
 /** Ícone de sinal AO VIVO — web: svg de ondas c/ animate-pulse. */
 @Composable
-private fun LiveSignalIcon() {
+internal fun LiveSignalIcon() {
     val transition = rememberInfiniteTransition(label = "livePulse")
     val alpha by transition.animateFloat(
         initialValue = 0.55f, targetValue = 1f,
@@ -3160,7 +3160,7 @@ private fun LiveSignalIcon() {
 
 // ── Sub-componentes de chat ──────────────────────────────────────────
 @Composable
-private fun LevelPill(level: Int) {
+internal fun LevelPill(level: Int) {
     // Web: bg-slate-500 border-slate-300 text-[9.5px] font-black h-[15px]
     Box(
         Modifier.height(15.dp)
@@ -3176,7 +3176,7 @@ private fun LevelPill(level: Int) {
 }
 
 @Composable
-private fun AgePill(gender: String?, age: Int?) {
+internal fun AgePill(gender: String?, age: Int?) {
     // Web AgeBadge: cápsula ♂/♀ + idade + "OO", #2979ff masc / #ff4081 fem
     val isMale = gender == "male"
     val displayAge = if (age != null && age > 0) age else 18
@@ -3199,7 +3199,7 @@ private fun AgePill(gender: String?, age: Int?) {
 }
 
 @Composable
-private fun VerifiedBadge() {
+internal fun VerifiedBadge() {
     Canvas(Modifier.size(14.dp)) {
         // Escudo verde simples
         drawCircle(Color(0xFF10B981), radius = size.minDimension / 2)
@@ -3213,7 +3213,7 @@ private fun VerifiedBadge() {
 }
 
 @Composable
-private fun RouletteIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFFFCD34D)) {
+internal fun RouletteIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFFFCD34D)) {
     Canvas(modifier) {
         val c = center
         val r = size.minDimension / 2
@@ -3232,7 +3232,7 @@ private fun RouletteIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFF
 }
 
 @Composable
-private fun FloatingHeart(key: Int, onDone: () -> Unit) {
+internal fun FloatingHeart(key: Int, onDone: () -> Unit) {
     val alpha = remember { Animatable(1f) }
     val offsetY = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -3295,7 +3295,7 @@ private fun AgeVerifyDialog(onVerified: () -> Unit, onExit: () -> Unit) {
 // visível ao redor — igual ao web, sem escurecer a tela).
 // ════════════════════════════════════════════════════════════════════
 @Composable
-private fun BoxScope.StreamUserActionModal(
+internal fun BoxScope.StreamUserActionModal(
     user: User,
     currentUser: User?,
     streamerId: String,
@@ -3487,7 +3487,7 @@ private fun BoxScope.StreamUserActionModal(
 }
 
 @Composable
-private fun ModalStatRow(label: String, content: @Composable () -> Unit) {
+internal fun ModalStatRow(label: String, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Color(0xFFA1A1AA), fontSize = 10.sp,
             fontWeight = FontWeight.Medium)
@@ -3498,7 +3498,7 @@ private fun ModalStatRow(label: String, content: @Composable () -> Unit) {
 
 /** LevelBadge do modal — gradiente por tier (web: prata/bronze/ouro/rose). */
 @Composable
-private fun ModalLevelBadge(level: Int) {
+internal fun ModalLevelBadge(level: Int) {
     val (from, to, text) = when {
         level >= 41 -> Triple(Color(0xFFFFE4E6), Color(0xFF9F1239), Color.White)
         level >= 21 -> Triple(Color(0xFFFFFBEB), Color(0xFF78350F), Color.White)
@@ -3519,7 +3519,7 @@ private fun ModalLevelBadge(level: Int) {
 }
 
 @Composable
-private fun ModalGridButton(
+internal fun ModalGridButton(
     icon: String, label: String, modifier: Modifier = Modifier,
     enabled: Boolean = true, accent: Color? = null,
     onClick: () -> Unit,
@@ -3551,9 +3551,9 @@ private fun ModalGridButton(
 // Host: plaquinha + interação + âncora + presentes fixados.
 // Espectador: ações do espectador.
 // ════════════════════════════════════════════════════════════════════
-private const val MAX_PINNED_GIFTS = 5
+internal const val MAX_PINNED_GIFTS = 5
 
-private data class ToolItem(
+internal data class ToolItem(
     val icon: String,
     val label: String,
     val hasDot: Boolean = false,
@@ -3563,7 +3563,7 @@ private data class ToolItem(
 )
 
 @Composable
-private fun StreamToolsModal(
+internal fun StreamToolsModal(
     visible: Boolean,
     onClose: () -> Unit,
     isHost: Boolean,
@@ -3598,6 +3598,8 @@ private fun StreamToolsModal(
     onSavePinnedGifts: (List<Pair<Map<String, Any?>, String>>) -> Unit,
     onReport: () -> Unit,
     onHelp: () -> Unit,
+    isPKBattleActive: Boolean = false,
+    onEndPKBattle: (() -> Unit)? = null,
 ) {
     if (!visible) return
 
@@ -3757,7 +3759,11 @@ private fun StreamToolsModal(
                         ToolItem("🤝", "Co-host") { onCoHost() },
                         ToolItem("📩", "Convidar") { onInvite() },
                         ToolItem("📞", "Chamada", hasDot = true) { onCall() },
-                        ToolItem("⚔️", "Batalha") { onBattle() },
+                        ToolItem("⚔️", if (isPKBattleActive) "Encerrar PK" else "Batalha") {
+                            // Web ToolsModal: PK ativa → onEndPKBattle (requestBattleEnd)
+                            if (isPKBattleActive && onEndPKBattle != null) onEndPKBattle()
+                            else onBattle()
+                        },
                         ToolItem("💬", "Roleta no Chat", isActive = rouletteNotify) {
                             onToggleRouletteNotify()
                         },
@@ -3962,7 +3968,7 @@ private fun StreamToolsModal(
 
 /** Card de seção do ToolsModal — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
 @Composable
-private fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
+internal fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
@@ -3978,7 +3984,7 @@ private fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
 
 /** Grid de ToolButtons — web: grid-cols-5, círculo 56dp + label 12sp. */
 @Composable
-private fun ToolGrid(tools: List<ToolItem>) {
+internal fun ToolGrid(tools: List<ToolItem>) {
     tools.chunked(5).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { tool ->
@@ -4035,7 +4041,7 @@ private fun ToolGrid(tools: List<ToolItem>) {
 
 /** Switch custom — web: w-11 h-6 rounded-full, gradiente quando ativo. */
 @Composable
-private fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {
+internal fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {
     Box(
         Modifier.width(44.dp).height(24.dp)
             .clip(RoundedCornerShape(999.dp))
