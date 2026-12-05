@@ -97,7 +97,7 @@ fun RegionModal(
                                 GlobeIcon(modifier = Modifier.size(24.dp), tint = Color(0xFFD1D5DB))
                             } else {
                                 AsyncImage(
-                                    model = "https://flagcdn.com/${country.code.lowercase()}.svg",
+                                    model = "https://flagcdn.com/w80/${country.code.lowercase()}.png",
                                     contentDescription = name,
                                     modifier = Modifier.size(width = 32.dp, height = 22.dp).clip(RoundedCornerShape(3.dp)),
                                     contentScale = ContentScale.Crop

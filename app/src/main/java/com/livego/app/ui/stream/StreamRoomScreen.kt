@@ -73,12 +73,15 @@ import com.livego.app.core.Env
 import com.livego.app.data.*
 import com.livego.app.player.SdpObserverAdapter
 import com.livego.app.player.WhepPlayer
+import com.livego.app.services.HostStreamPublisher
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
 import com.google.gson.Gson
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -245,6 +248,8 @@ fun StreamRoomScreen(
     var playError by remember { mutableStateOf<String?>(null) }
     var isVideoPlaying by remember { mutableStateOf(false) }
     var streamEnded by remember { mutableStateOf(false) }
+    var hostPublishError by remember { mutableStateOf<String?>(null) }
+    var hostPublishRetry by remember { mutableIntStateOf(0) }
 
     // ── Estado social ──────────────────────────────────────────────
     var likes by remember { mutableStateOf(0) }
@@ -335,17 +340,27 @@ fun StreamRoomScreen(
     val renderer = remember { SurfaceViewRenderer(context) }
     val eglBase = remember { EglBase.create() }
     val player = remember { WhepPlayer(context) }
-
-    val micPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {}
-    LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
-            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    var rendererReady by remember { mutableStateOf(false) }
+    var hostMediaPermissionsGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val hostMediaPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        hostMediaPermissionsGranted =
+            grants[Manifest.permission.CAMERA] == true &&
+                grants[Manifest.permission.RECORD_AUDIO] == true
+        if (!hostMediaPermissionsGranted) {
+            hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
         }
+    }
+    LaunchedEffect(Unit) {
         renderer.init(eglBase.eglBaseContext, null)
         renderer.setEnableHardwareScaler(true)
+        rendererReady = true
     }
     DisposableEffect(Unit) {
         onDispose { eglBase.release() }
@@ -1316,7 +1331,10 @@ fun StreamRoomScreen(
             onRemoteStream = {},
             onFailed = { err -> playError = err; isVideoPlaying = false },
         )
-        player.play(Env.whepPlayUrl(streamId))
+        val isHost = streamInfo?.let {
+            it.hostId == user?.id || (it.hostId == null && it.id == user?.id)
+        } == true
+        if (!isHost) player.play(Env.whepPlayUrl(streamInfo?.streamKey ?: streamId))
 
         // Mantém a sala aberta; cleanup ao sair da composição
         try {
@@ -1328,9 +1346,51 @@ fun StreamRoomScreen(
         }
     }
 
+    LaunchedEffect(
+        isBroadcaster,
+        streamInfo?.streamKey,
+        streamInfo?.id,
+        user?.id,
+        rendererReady,
+        hostMediaPermissionsGranted,
+        hostPublishRetry,
+    ) {
+        if (!isBroadcaster || !rendererReady) return@LaunchedEffect
+        if (!hostMediaPermissionsGranted) {
+            hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
+            hostMediaPermissionLauncher.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+            )
+            return@LaunchedEffect
+        }
+
+        val streamKey = streamInfo?.streamKey
+            ?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
+            ?: streamId
+        val publisher = HostStreamPublisher(context, scope, eglBase.eglBaseContext)
+        hostPublishError = null
+        isVideoPlaying = false
+        try {
+            publisher.start(streamKey, renderer)
+            isVideoPlaying = true
+            awaitCancellation()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+            android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP", e)
+        } finally {
+            publisher.stop()
+            isVideoPlaying = false
+        }
+    }
+
     // Player sinaliza quando o vídeo começa (callback interno do WhepPlayer
     // dispara onRemoteStream; usamos um observer simples no renderer)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isBroadcaster) {
+        if (isBroadcaster) return@LaunchedEffect
         // Polling leve: quando o renderer tem vídeo, marca playing
         repeat(120) {
             delay(1000)
@@ -1389,6 +1449,35 @@ fun StreamRoomScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+            }
+        }
+        if (isBroadcaster && !isVideoPlaying && !streamEnded) {
+            Column(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (hostPublishError == null) {
+                    CircularProgressIndicator(
+                        color = Color(0xFFA855F7),
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("Conectando transmissão...", color = Color.White, fontSize = 14.sp)
+                } else {
+                    Text(
+                        hostPublishError.orEmpty(),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { hostPublishRetry++ }) {
+                        Text("Tentar novamente")
+                    }
+                }
             }
         }
 

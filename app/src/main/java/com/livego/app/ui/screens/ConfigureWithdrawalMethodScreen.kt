@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.livego.app.data.ApiClient
 import com.livego.app.ui.screens.icons.BackIcon
 import com.livego.app.ui.screens.icons.BankIcon
 import com.livego.app.ui.screens.icons.PixIcon
@@ -48,6 +49,7 @@ private val EC_BANKS_FALLBACK = listOf(
 fun ConfigureWithdrawalMethodScreen(
     currentCountry: String = "br",
     currentMethod: String = "pix",
+    currentDetails: Map<String, Any?> = emptyMap(),
     banks: List<Pair<String, String>> = EC_BANKS_FALLBACK,
     isLoadingBanks: Boolean = false,
     isSaving: Boolean = false,
@@ -55,16 +57,41 @@ fun ConfigureWithdrawalMethodScreen(
     onSave: (country: String, method: String, fields: Map<String, String>) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
-    var selectedCountry by remember { mutableStateOf(currentCountry) }
+    var selectedCountry by remember(currentCountry, currentMethod) {
+        mutableStateOf(if (currentMethod == "bank_ph") "ph" else if (currentMethod == "bank_ec") "ec" else currentCountry)
+    }
     var showCountryPicker by remember { mutableStateOf(false) }
     // pix
-    var pixKey by remember { mutableStateOf("") }
-    var accountHolder by remember { mutableStateOf("") }
+    var pixKey by remember(currentDetails) { mutableStateOf(currentDetails["pixKey"]?.toString() ?: "") }
+    var accountHolder by remember(currentDetails) { mutableStateOf(currentDetails["accountHolder"]?.toString() ?: "") }
     // bank
-    var bankCode by remember { mutableStateOf("") }
-    var bankAccount by remember { mutableStateOf("") }
-    var accountType by remember { mutableStateOf("C") }
-    var documentId by remember { mutableStateOf("") }
+    var bankCode by remember(currentDetails) { mutableStateOf(currentDetails["bankCode"]?.toString() ?: "") }
+    var bankAccount by remember(currentDetails) { mutableStateOf(currentDetails["bankAccount"]?.toString() ?: currentDetails["account"]?.toString() ?: "") }
+    var accountType by remember(currentDetails) { mutableStateOf(currentDetails["accountType"]?.toString() ?: "C") }
+    var documentId by remember(currentDetails) { mutableStateOf(currentDetails["documentId"]?.toString() ?: currentDetails["document"]?.toString() ?: "") }
+    var bankOptions by remember { mutableStateOf(banks) }
+    var loadingBanks by remember { mutableStateOf(isLoadingBanks) }
+
+    LaunchedEffect(selectedCountry) {
+        if (selectedCountry == "ec" || selectedCountry == "ph") {
+            loadingBanks = true
+            try {
+                val countryCode = if (selectedCountry == "ph") "PH" else "EC"
+                val response = ApiClient.api.pandaBanks(countryCode)
+                val loaded = (response["banks"] as? List<*>)?.mapNotNull { item ->
+                    val map = item as? Map<*, *> ?: return@mapNotNull null
+                    val code = map["code"]?.toString() ?: return@mapNotNull null
+                    val name = map["name"]?.toString() ?: return@mapNotNull null
+                    code to name
+                }.orEmpty()
+                bankOptions = loaded.ifEmpty { if (selectedCountry == "ec") banks else emptyList() }
+            } catch (_: Exception) {
+                bankOptions = if (selectedCountry == "ec") banks else emptyList()
+            } finally {
+                loadingBanks = false
+            }
+        }
+    }
 
     val country = WITHDRAWAL_COUNTRIES.firstOrNull { it.code == selectedCountry } ?: WITHDRAWAL_COUNTRIES[0]
     val isBank = country.method != "pix"
@@ -140,10 +167,10 @@ fun ConfigureWithdrawalMethodScreen(
                     Column {
                         WLabel("Banco")
                         Spacer(Modifier.height(8.dp))
-                        WSelect(bankCode, { bankCode = it }, isLoadingBanks, "Selecione o banco") {
-                            banks.map { (code, name) -> Triple(code, name, null) }
+                        WSelect(bankCode, { bankCode = it }, loadingBanks, "Selecione o banco") {
+                            bankOptions.map { (code, name) -> Triple(code, name, null) }
                         }
-                        if (!isLoadingBanks && banks.isEmpty()) {
+                        if (!loadingBanks && bankOptions.isEmpty()) {
                             Text("Não foi possível carregar os bancos.", color = Color(0xFF5A5C63), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
@@ -215,13 +242,27 @@ fun ConfigureWithdrawalMethodScreen(
 
         // footer
         Box(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-            val canSave = !isSaving && (if (isBank) bankCode.isNotEmpty() && bankAccount.length >= 5 && documentId.length >= 9 else pixKey.isNotBlank())
+            val accountDigits = bankAccount.filter(Char::isDigit)
+            val documentDigits = documentId.filter(Char::isDigit)
+            val accountOk = if (isPh) accountDigits.length in 4..20 else accountDigits.length in 5..20
+            val documentOk = documentDigits.length in 9..13
+            val canSave = !isSaving && (if (isBank) bankCode.isNotEmpty() && accountOk && documentOk else pixKey.isNotBlank())
             Box(
                 modifier = Modifier.fillMaxWidth().height(52.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (canSave) Color(0xFF1CB15F) else Color(0xFF4B5563))
                     .clickable(enabled = canSave) {
-                        val fields = if (isBank) mapOf("bankCode" to bankCode, "account" to bankAccount, "accountType" to accountType, "document" to documentId, "holder" to accountHolder)
-                        else mapOf("pixKey" to pixKey, "holder" to accountHolder)
+                        val fields = if (isBank) {
+                            mapOf(
+                                "bankCode" to bankCode,
+                                "bankAccount" to accountDigits,
+                                "accountType" to accountType,
+                                "documentId" to documentDigits,
+                                "documentType" to if (isPh) "PSN" else if (documentDigits.length == 13) "RUC" else "CC",
+                                "accountHolder" to accountHolder.trim(),
+                            )
+                        } else {
+                            mapOf("pixKey" to pixKey.trim(), "pixKeyType" to "chave", "accountHolder" to accountHolder.trim())
+                        }
                         onSave(selectedCountry, country.method, fields)
                     },
                 contentAlignment = Alignment.Center

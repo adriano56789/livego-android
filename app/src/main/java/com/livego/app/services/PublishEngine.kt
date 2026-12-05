@@ -46,6 +46,7 @@ class PublishEngine(
     private val context: Context?,
     private val scope: CoroutineScope,
     private val config: PublishEngineConfig = PublishEngineConfig(),
+    private val sharedFactory: PeerConnectionFactory? = null,
     /** Captura de mídia — injetar CameraX/AudioRecord na fase de funções. */
     private val captureMedia: suspend () -> LocalMedia,
 ) {
@@ -85,6 +86,10 @@ class PublishEngine(
 
     private fun ensureFactory() {
         if (factory != null) return
+        if (sharedFactory != null) {
+            factory = sharedFactory
+            return
+        }
         val ctx = context ?: throw Exception("PublishEngine sem Context — injetar na construção")
         PeerConnectionFactory.initialize(
             PeerConnectionFactory.InitializationOptions.builder(ctx)

@@ -6,12 +6,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.PurchasePackage
 import com.livego.app.ui.components.LiveGoFooterNav
@@ -27,11 +29,13 @@ import com.livego.app.ui.pk.PKBattleScreen
 import com.livego.app.ui.pk.PkBattleStore
 import com.livego.app.ui.profile.*
 import com.livego.app.ui.profile.subs.*
+import com.livego.app.ui.screens.ConfigureWithdrawalMethodScreen
 import com.livego.app.ui.settings.*
 import com.livego.app.ui.shop.MarketScreen
 import com.livego.app.ui.shop.ShopScreen
 import com.livego.app.ui.stream.StreamRoomScreen
 import com.livego.app.ui.voiceroom.VoiceRoomScreen
+import kotlinx.coroutines.launch
 
 object Routes {
     const val LOGIN = "login"
@@ -181,6 +185,11 @@ fun LiveGoNavHost() {
                 onExplore = { nav.navigate(Routes.EXPLORE) },
                 onSearch = { nav.navigate(Routes.SEARCH) },
                 onOpenVoiceRoom = { id -> nav.navigate(Routes.voiceRoom(id)) },
+                // Sino = ReminderModal (port Kotlin de components/ReminderModal.tsx),
+                // renderizado pelo AppShell quando isReminderModalOpen = true.
+                onOpenNotifications = {
+                    com.livego.app.ui.screens.AppShellBridge.state.isReminderModalOpen = true
+                },
             )
         }
         composable(Routes.EXPLORE) {
@@ -533,7 +542,62 @@ fun LiveGoNavHost() {
             } ?: nav.popBackStack()
         }
         composable(Routes.CONFIGURE_WITHDRAWAL) {
-            ConfigureWithdrawalScreen(onBack = { nav.popBackStack() })
+            val scope = rememberCoroutineScope()
+            var isSaving by remember { mutableStateOf(false) }
+            val wm = user?.withdrawalMethod
+            val wmMethod = wm?.get("method")?.toString() ?: "pix"
+            val wmDetails = (wm?.get("details") as? Map<*, *>)
+                ?.entries
+                ?.associate { it.key.toString() to it.value }
+                ?: emptyMap()
+            val currentCountry = when (wmMethod) {
+                "bank_ph" -> "ph"
+                "bank_ec" -> "ec"
+                else -> (user?.country ?: "br").lowercase()
+            }
+
+            ConfigureWithdrawalMethodScreen(
+                currentCountry = currentCountry,
+                currentMethod = wmMethod,
+                currentDetails = wmDetails,
+                isSaving = isSaving,
+                onClose = { nav.popBackStack() },
+                onSave = { _, method, fields ->
+                    scope.launch {
+                        isSaving = true
+                        try {
+                            val response = ApiClient.api.pandaSetMethod(
+                                mapOf("method" to method, "details" to fields)
+                            )
+                            if (response["success"] as? Boolean == true) {
+                                val returned = response["withdrawal_method"]
+                                    ?: response["user"]
+                                val withdrawalMethod = returned as? Map<*, *>
+                                user?.let { current ->
+                                    if (withdrawalMethod != null) {
+                                        AuthStore.updateUser(current.copy(
+                                            withdrawalMethod = withdrawalMethod.entries.associate {
+                                                it.key.toString() to it.value
+                                            }
+                                        ))
+                                    } else {
+                                        AuthStore.updateUser(current.copy(
+                                            withdrawalMethod = mapOf(
+                                                "method" to method,
+                                                "details" to fields,
+                                            )
+                                        ))
+                                    }
+                                }
+                                nav.popBackStack()
+                            }
+                        } catch (_: Exception) {
+                        } finally {
+                            isSaving = false
+                        }
+                    }
+                },
+            )
         }
 
         // ── VIP ───────────────────────────────────────────────────

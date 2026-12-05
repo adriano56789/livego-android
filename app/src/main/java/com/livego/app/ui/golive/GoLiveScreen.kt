@@ -138,13 +138,28 @@ fun GoLiveScreen(
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         )
     }
+    var microphonePerm by remember {
+        mutableStateOf(
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.RECORD_AUDIO
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var cameraError by remember { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants -> cameraPerm = grants[android.Manifest.permission.CAMERA] == true }
+    ) { grants ->
+        cameraPerm = grants[android.Manifest.permission.CAMERA] == true
+        microphonePerm = grants[android.Manifest.permission.RECORD_AUDIO] == true
+        cameraError = if (cameraPerm && microphonePerm) null
+            else "Permita o acesso à câmera e ao microfone para transmitir."
+    }
     LaunchedEffect(Unit) {
-        permissionLauncher.launch(
-            arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
-        )
+        if (!cameraPerm || !microphonePerm) {
+            permissionLauncher.launch(
+                arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
+            )
+        }
     }
     // Câmera crua via CameraX — mesmo fluxo do web (getUserMedia → <video>).
     // O painel de beleza próprio do LiveGo entra aqui depois (sem SDK pago).
@@ -177,7 +192,10 @@ fun GoLiveScreen(
                     CameraSelector.Builder().requireLensFacing(lensFacing).build(),
                     preview,
                 )
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                cameraError = "Não foi possível iniciar a câmera: ${e.message ?: "erro desconhecido"}"
+                android.util.Log.e("GoLive", "Falha ao iniciar a prévia da câmera", e)
+            }
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -296,6 +314,18 @@ fun GoLiveScreen(
             Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                 Text("Permita o acesso à câmera para ver a prévia", color = Color(0xFFA0A6A4), fontSize = 13.sp)
             }
+        }
+        cameraError?.let {
+            Text(
+                it,
+                color = Color.White,
+                fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.Center)
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.75f))
+                    .padding(16.dp),
+            )
         }
 
         // Toque em qualquer lugar (exceto rodapé) restaura a UI (web: cameraPreview.showUi no backdrop)
@@ -623,6 +653,13 @@ fun GoLiveScreen(
                         loading = true
                         scope.launch {
                             try {
+                                if (!cameraPerm || !microphonePerm) {
+                                    cameraError = "Permita o acesso à câmera e ao microfone para transmitir."
+                                    permissionLauncher.launch(
+                                        arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
+                                    )
+                                    return@launch
+                                }
                                 if (isVoiceRoom) {
                                     val res = ApiClient.api.createVoiceRoom(mapOf(
                                         "hostId" to uid,

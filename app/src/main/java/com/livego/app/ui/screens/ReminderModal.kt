@@ -25,6 +25,9 @@ import com.livego.app.ui.screens.icons.PlusIcon
 
 data class ReminderStreamer(
     val id: String = "",
+    val streamId: String = "",
+    val hostId: String = "",
+    val isVoiceRoom: Boolean = false,
     val name: String = "",
     val avatar: String = "",
     val avatarUrl: String = "",
@@ -41,9 +44,12 @@ fun ReminderModal(
     isOpen: Boolean,
     streamers: List<ReminderStreamer> = emptyList(),
     followedIds: Set<String> = emptySet(),
+    isLoading: Boolean = false,
+    error: String? = null,
     onClose: () -> Unit = {},
     onSelectStream: (ReminderStreamer) -> Unit = {},
     onFollow: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
     onOpenLiveHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -83,10 +89,51 @@ fun ReminderModal(
                             modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF18181B)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }
-                items(streamers) { streamer ->
-                    ReminderRow(streamer, followedIds.contains(streamer.id), onSelectStream, onFollow)
+                if (error != null && streamers.isNotEmpty()) {
+                    item {
+                        Text(
+                            "$error Tentar novamente",
+                            color = Color(0xFFFCA5A5),
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onRetry)
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                        )
+                    }
                 }
-                if (streamers.isEmpty()) {
+                items(streamers) { streamer ->
+                    ReminderRow(streamer, followedIds.contains(streamer.hostId), onSelectStream, onFollow)
+                }
+                if (isLoading && streamers.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(32.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = Color(0xFFD6C7FF),
+                            )
+                        }
+                    }
+                } else if (error != null && streamers.isEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(error, color = Color(0xFFFCA5A5), fontSize = 14.sp)
+                            Text(
+                                "Tentar novamente",
+                                color = Color(0xFFD6C7FF),
+                                fontSize = 14.sp,
+                                modifier = Modifier
+                                    .clickable(onClick = onRetry)
+                                    .padding(12.dp),
+                            )
+                        }
+                    }
+                } else if (streamers.isEmpty()) {
                     item {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(24.dp),

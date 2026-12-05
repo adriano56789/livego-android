@@ -343,7 +343,7 @@ interface LiveGoApi {
     suspend fun getNotifications(): Map<String, Any?>
 
     @GET("api/regions")
-    suspend fun getRegions(): Map<String, Any?>
+    suspend fun getRegions(): List<Map<String, Any?>>
 
     @GET("api/location/nearby")
     suspend fun getNearbyStreamers(): Map<String, Any?>
@@ -831,7 +831,7 @@ interface LiveGoApi {
     suspend fun pandaQuote(@Query("amount") amount: Double? = null): Map<String, Any?>
 
     @GET("api/pandablue/banks")
-    suspend fun pandaBanks(): Map<String, Any?>
+    suspend fun pandaBanks(@Query("country") country: String): Map<String, Any?>
 
     @POST("api/pandablue/method")
     suspend fun pandaSetMethod(@Body body: Any): Map<String, Any?>
@@ -918,7 +918,7 @@ interface LiveGoApi {
     suspend fun getNotificationSettings(@Path("userId") userId: String): Map<String, Any?>
 
     @GET("api/reminders")
-    suspend fun getReminders(): Map<String, Any?>
+    suspend fun getReminders(): List<Streamer>
 
     @GET("api/translation-settings/{userId}")
     suspend fun getTranslationSettings(@Path("userId") userId: String): Map<String, Any?>

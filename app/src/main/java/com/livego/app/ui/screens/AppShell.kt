@@ -6,14 +6,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.livego.app.data.ApiClient
+import com.livego.app.data.AuthStore
+import com.livego.app.ui.components.ToastType
+import com.livego.app.ui.nav.Routes
+import kotlinx.coroutines.launch
 import com.livego.app.ui.screens.live.AgeVerificationGate
 import com.livego.app.ui.screens.live.EndStreamConfirmationModal
 import com.livego.app.ui.screens.live.GateTransitionOverlay
@@ -142,6 +150,72 @@ fun AppShell(
     giftAdminPanel: @Composable () -> Unit = {},
     updateAvailableModal: @Composable () -> Unit = {},
 ) {
+    val currentUser by AuthStore.user.collectAsState()
+    val reminderScope = rememberCoroutineScope()
+    var reminderStreamers by remember { mutableStateOf<List<ReminderStreamer>>(emptyList()) }
+    var reminderFollowingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var reminderLoading by remember { mutableStateOf(false) }
+    var reminderError by remember { mutableStateOf<String?>(null) }
+    var reminderReloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(state.isReminderModalOpen, currentUser?.id, reminderReloadKey) {
+        if (!state.isReminderModalOpen) return@LaunchedEffect
+        val userId = currentUser?.id?.takeIf { it.isNotBlank() }
+        if (userId == null) {
+            reminderError = "Faça login para ver os lembretes."
+            return@LaunchedEffect
+        }
+
+        reminderLoading = true
+        reminderError = null
+        try {
+            val reminders = ApiClient.api.getReminders()
+            val following = ApiClient.api.getFollowing(userId)
+            val live = ApiClient.api.getLiveStreamers(
+                category = "popular",
+                isLive = true,
+                userId = userId,
+            ).data?.streams.orEmpty().filter { it.isLive == true }
+            val followingIds = following.map { it.id }.filter { it.isNotBlank() }.toSet()
+            val liveFollowed = live.filter { (it.hostId ?: it.id) in followingIds }
+            val reminderLives = live.filter { stream ->
+                reminders.any { reminder ->
+                    val reminderId = reminder.id
+                    val reminderHostId = reminder.hostId.orEmpty()
+                    stream.hostId == reminderId ||
+                        stream.hostId == reminderHostId ||
+                        stream.id == reminderId
+                }
+            }
+            reminderStreamers = (liveFollowed + reminderLives)
+                .distinctBy { it.id }
+                .map { stream ->
+                    ReminderStreamer(
+                        id = stream.id,
+                        streamId = stream.streamId?.takeIf { it.isNotBlank() } ?: stream.id,
+                        hostId = stream.hostId?.takeIf { it.isNotBlank() } ?: stream.id,
+                        isVoiceRoom = stream.isVoiceRoom == true ||
+                            stream.streamStatus == "voice_room" ||
+                            stream.id.startsWith("stream_voice_"),
+                        name = stream.name,
+                        avatar = stream.avatar.orEmpty(),
+                        avatarUrl = stream.avatarUrl.orEmpty(),
+                        location = stream.country.orEmpty(),
+                        time = "agora",
+                        message = stream.message.orEmpty(),
+                        isLive = true,
+                        isHot = stream.isHot == true,
+                    )
+                }
+            reminderFollowingIds = followingIds
+        } catch (e: Exception) {
+            android.util.Log.e("AppShell", "Falha ao carregar lembretes", e)
+            reminderError = "Não foi possível carregar os lembretes."
+        } finally {
+            reminderLoading = false
+        }
+    }
+
     // Guards do web: loading → spinner; sem user → spinner
     if (isLoadingCurrentUser || !hasCurrentUser) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -270,7 +344,58 @@ fun AppShell(
 
         // ── 8. Modais/telas auxiliares (z-order do web) ───────────────
         if (state.isReminderModalOpen) {
-            ReminderModal(isOpen = true, onClose = { state.isReminderModalOpen = false })
+            ReminderModal(
+                isOpen = true,
+                streamers = reminderStreamers,
+                followedIds = reminderFollowingIds,
+                isLoading = reminderLoading,
+                error = reminderError,
+                onClose = { state.isReminderModalOpen = false },
+                onRetry = { reminderReloadKey++ },
+                onSelectStream = { streamer ->
+                    state.isReminderModalOpen = false
+                    val destination = if (streamer.isVoiceRoom) {
+                        Routes.voiceRoom(streamer.streamId)
+                    } else {
+                        Routes.stream(streamer.streamId)
+                    }
+                    AppShellBridge.navController?.navigate(destination)
+                },
+                onFollow = { streamId ->
+                    val streamer = reminderStreamers.firstOrNull { it.id == streamId }
+                    val userId = currentUser?.id.orEmpty()
+                    if (streamer == null || streamer.hostId.isBlank() || userId == streamer.hostId) {
+                        AppShellBridge.addToast("Não foi possível seguir este usuário.", ToastType.ERROR)
+                    } else {
+                        reminderScope.launch {
+                            try {
+                                val response = ApiClient.api.toggleFollowById(
+                                    streamer.hostId,
+                                )
+                                if (response["success"] == false) {
+                                    throw IllegalStateException("O servidor recusou a solicitação.")
+                                }
+                                val isFollowing = response["isFollowing"] as? Boolean
+                                    ?: response["following"] as? Boolean
+                                    ?: (streamer.hostId !in reminderFollowingIds)
+                                reminderFollowingIds = if (isFollowing) {
+                                    reminderFollowingIds + streamer.hostId
+                                } else {
+                                    reminderFollowingIds - streamer.hostId
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("AppShell", "Falha ao seguir usuário pelo lembrete", e)
+                                AppShellBridge.addToast("Não foi possível atualizar o seguimento.", ToastType.ERROR)
+                            }
+                        }
+                    }
+                },
+                onOpenLiveHistory = {
+                    state.isReminderModalOpen = false
+                    AppShellBridge.navController?.navigate(Routes.LIVE_HISTORY)
+                        ?: AppShellBridge.addToast("Não foi possível abrir o histórico.", ToastType.ERROR)
+                },
+            )
         }
         if (state.isRegionModalOpen) {
             RegionModal(isOpen = true, onClose = { state.isRegionModalOpen = false })
@@ -393,7 +518,6 @@ fun AppShell(
         giftAdminPanel()
         updateAvailableModal()
         toastStack()
-        DownloadAppBanner()
     }
 }
 

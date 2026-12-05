@@ -63,6 +63,7 @@ data class Streamer(
     val viewers: Int? = null,
     val likeCount: Int? = null,
     val isLive: Boolean? = null,
+    val isHot: Boolean? = null,
     val streamStatus: String? = null,
     val country: String? = null,
     val tags: List<String>? = null,

@@ -38,6 +38,8 @@ import com.livego.app.data.AuthStore
 import com.livego.app.data.Streamer
 import com.livego.app.ui.components.LiveGoFooterNav
 import com.livego.app.ui.components.UserAvatarUrl
+import com.livego.app.ui.screens.RegionModal
+import com.livego.app.ui.screens.WebCountry
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,8 +87,13 @@ fun HomeScreen(
     var category by remember { mutableStateOf("popular") }
     var streams by remember { mutableStateOf<List<Streamer>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var showRegionModal by remember { mutableStateOf(false) }
+    var countries by remember { mutableStateOf<List<WebCountry>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
+    var selectedCountry by remember(user?.country) {
+        mutableStateOf(countryCodeOf(user?.country).ifEmpty { "ICON_GLOBE" })
+    }
 
     fun load() {
         scope.launch {
@@ -95,6 +102,7 @@ fun HomeScreen(
                 val res = ApiClient.api.getLiveStreamers(
                     category = category,
                     userId = user?.id?.ifEmpty { null },
+                    country = selectedCountry.takeUnless { it == "ICON_GLOBE" },
                 )
                 streams = res.data?.streams?.filter {
                     it.isLive != false && it.streamStatus != "ended"
@@ -107,13 +115,27 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(category) { load() }
+    LaunchedEffect(category, selectedCountry, user?.id) { load() }
+    LaunchedEffect(Unit) {
+        try {
+            countries = ApiClient.api.getRegions().mapNotNull { item ->
+                val code = item["code"]?.toString()?.takeIf { it.isNotBlank() }
+                    ?: return@mapNotNull null
+                val name = item["name"]?.toString()?.takeIf { it.isNotBlank() }
+                    ?: code.uppercase()
+                WebCountry(code, name)
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HomeScreen", "Falha ao carregar regiões", e)
+        }
+    }
     // Auto-refresh a cada 30s (igual ao web)
-    LaunchedEffect(category) {
+    LaunchedEffect(category, selectedCountry, user?.id) {
         while (true) { delay(30_000); load() }
     }
 
-    Column(Modifier.fillMaxSize().background(BgDark)) {
+    Box(Modifier.fillMaxSize().background(BgDark)) {
+      Column(Modifier.fillMaxSize()) {
         // ── Header (glass) — igual Header.tsx ──────────────────────
         Row(
             Modifier.fillMaxWidth().height(64.dp)
@@ -136,8 +158,8 @@ fun HomeScreen(
                 )
             }
             // Bandeira do país / globo
-            IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-                val cc = countryCodeOf(user?.country)
+            IconButton(onClick = { showRegionModal = true }, modifier = Modifier.size(48.dp)) {
+                val cc = countryCodeOf(selectedCountry)
                 if (cc.isNotEmpty()) {
                     AsyncImage(
                         model = "https://flagcdn.com/w40/$cc.png",
@@ -244,6 +266,31 @@ fun HomeScreen(
             onMessages = onMessages,
             onProfile = onProfile,
         )
+      }
+
+      RegionModal(
+          isOpen = showRegionModal,
+          countries = countries,
+          selectedCountryCode = selectedCountry,
+          onClose = { showRegionModal = false },
+          onSelectRegion = { code ->
+              selectedCountry = code
+              showRegionModal = false
+              if (code != "ICON_GLOBE") {
+                  val countryCode = code.lowercase()
+                  AuthStore.currentUser?.let { current ->
+                      AuthStore.updateUser(current.copy(country = countryCode))
+                      scope.launch {
+                          try {
+                              ApiClient.api.updateUser(current.id, mapOf("country" to countryCode))
+                          } catch (_: Exception) {
+                              // Mantém a seleção local se não houver conexão, como no web.
+                          }
+                      }
+                  }
+              }
+          },
+      )
     }
 }
 
