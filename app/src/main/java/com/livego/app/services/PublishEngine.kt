@@ -2,7 +2,9 @@ package com.livego.app.services
 
 import android.content.Context
 import android.util.Log
+import com.livego.app.data.TokenStore
 import com.livego.app.player.SdpObserverAdapter
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,6 +59,7 @@ class PublishEngine(
         val width: Int = 0,
         val height: Int = 0,
         val close: () -> Unit = {},
+        val peerConnectionFactory: PeerConnectionFactory? = null,
     )
 
     private var state = PublishState.idle
@@ -126,20 +129,30 @@ class PublishEngine(
         if (m == null) m = captureMedia()
         if (destroyed) { m.close(); throw Exception("Engine destruído durante a captura") }
         media = m
+        val iceConnected = CompletableDeferred<Unit>()
 
         val connection = factory!!.createPeerConnection(
-            PeerConnection.RTCConfiguration(emptyList()).apply {
+            PeerConnection.RTCConfiguration(listOf(
+                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
+                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
+            )).apply {
                 sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             },
             object : PeerConnection.Observer {
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
                     when (s) {
                         PeerConnection.IceConnectionState.CONNECTED,
-                        PeerConnection.IceConnectionState.COMPLETED ->
+                        PeerConnection.IceConnectionState.COMPLETED -> {
                             Log.d("PublishEngine", "ICE conectado — transmissão ativa")
+                            iceConnected.complete(Unit)
+                        }
                         PeerConnection.IceConnectionState.FAILED,
-                        PeerConnection.IceConnectionState.CLOSED ->
+                        PeerConnection.IceConnectionState.CLOSED -> {
+                            iceConnected.completeExceptionally(
+                                WhipException("Conexão WebRTC $s")
+                            )
                             emit("error", "ICE_CLOSED", "Conexão WebRTC $s")
+                        }
                         else -> {}
                     }
                 }
@@ -187,6 +200,8 @@ class PublishEngine(
             }, answer)
         }
         if (destroyed) { connection.close(); return }
+        withTimeoutOrNull(ICE_CONNECT_TIMEOUT) { iceConnected.await() }
+            ?: throw WhipException("Tempo de conexão ICE excedido")
         applyMaxVideoBitrate(connection, m)
         emit("mediaReady", m)
     }
@@ -220,9 +235,13 @@ class PublishEngine(
             val timeout = if (attempt == 0) WHIP_HTTP_TIMEOUT else WHIP_RETRY_TIMEOUT
             try {
                 val call = http.newBuilder().readTimeout(timeout, TimeUnit.MILLISECONDS).build()
-                val req = Request.Builder().url(url)
+                val request = Request.Builder().url(url)
+                    .header("Accept", "application/sdp")
                     .post(sdp.toRequestBody("application/sdp".toMediaType()))
-                    .build()
+                TokenStore.token?.takeIf { it.isNotBlank() }?.let {
+                    request.header("Authorization", "Bearer $it")
+                }
+                val req = request.build()
                 call.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {

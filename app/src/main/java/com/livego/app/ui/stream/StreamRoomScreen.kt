@@ -73,7 +73,9 @@ import com.livego.app.core.Env
 import com.livego.app.data.*
 import com.livego.app.player.SdpObserverAdapter
 import com.livego.app.player.WhepPlayer
+import com.livego.app.services.FacingMode
 import com.livego.app.services.HostStreamPublisher
+import com.livego.app.services.StreamPublishService
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
 import com.livego.app.ui.theme.*
@@ -83,7 +85,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.EglBase
@@ -217,7 +218,8 @@ fun StreamRoomScreen(
     onBack: () -> Unit,
     onOpenProfile: (String) -> Unit = {},
     onOpenChat: (String) -> Unit = {},
-    isBroadcasterOverride: Boolean = false,
+    initialStreamer: Streamer? = null,
+    onHostPublishReady: suspend (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -244,15 +246,19 @@ fun StreamRoomScreen(
     // Web: swipe horizontal esconde/mostra a UI; teclado aberto força visível
     var isUiVisible by remember { mutableStateOf(true) }
     val showUi = isUiVisible || chatOpen
-    var streamInfo by remember { mutableStateOf<Streamer?>(null) }
-    var streamInfoLoaded by remember { mutableStateOf(false) }
+    var streamInfo by remember(streamId, initialStreamer) { mutableStateOf(initialStreamer) }
+    var streamInfoLoaded by remember(streamId, initialStreamer) {
+        mutableStateOf(initialStreamer != null)
+    }
     var streamRaw by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var hostUser by remember { mutableStateOf<User?>(null) }
     var playError by remember { mutableStateOf<String?>(null) }
     var isVideoPlaying by remember { mutableStateOf(false) }
+    var playbackAttemptId by remember(streamId) { mutableIntStateOf(0) }
     var streamEnded by remember { mutableStateOf(false) }
     var hostPublishError by remember { mutableStateOf<String?>(null) }
-    var hostPublishRetry by remember { mutableIntStateOf(0) }
+    var publishAnnounced by remember(streamId) { mutableStateOf(false) }
+    val hostPublishReady by rememberUpdatedState(onHostPublishReady)
 
     // ── Estado social ──────────────────────────────────────────────
     var likes by remember { mutableStateOf(0) }
@@ -337,8 +343,7 @@ fun StreamRoomScreen(
         val hostId = streamInfo?.hostId?.trim().orEmpty()
         val currentId = user?.id?.trim().orEmpty()
         val identification = user?.identification?.trim().orEmpty()
-        return isBroadcasterOverride ||
-            (hostId.isNotEmpty() &&
+        return (hostId.isNotEmpty() &&
                 (hostId.equals(currentId, ignoreCase = true) ||
                     (identification.isNotEmpty() && hostId.equals(identification, ignoreCase = true)))) ||
             (hostId.isEmpty() && streamInfo?.id == user?.id)
@@ -353,6 +358,7 @@ fun StreamRoomScreen(
     val eglBase = remember { EglBase.create() }
     val player = remember { WhepPlayer(context) }
     var rendererReady by remember { mutableStateOf(false) }
+    val frameListenerInstalled = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var hostMediaPermissionsGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
@@ -384,8 +390,12 @@ fun StreamRoomScreen(
     }
 
     fun watchForFirstVideoFrame() {
+        if (!frameListenerInstalled.compareAndSet(false, true)) return
         renderer.addFrameListener({ frame ->
-            if (frame != null) scope.launch { isVideoPlaying = true }
+            if (frame != null) scope.launch {
+                isVideoPlaying = true
+                playError = null
+            }
         }, 0.1f)
     }
 
@@ -393,12 +403,36 @@ fun StreamRoomScreen(
         playError = null
         isVideoPlaying = false
         watchForFirstVideoFrame()
-        player.play(Env.whepPlayUrl(streamInfo?.streamKey ?: streamId))
+        val playbackId = streamInfo?.streamKey?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
+            ?: streamId
+        val attemptId = ++playbackAttemptId
+        player.play(Env.whepPlayUrl(playbackId), playbackId)
         scope.launch {
             delay(15_000)
-            if (!isVideoPlaying && playError == null) {
+            if (playbackAttemptId == attemptId && !isVideoPlaying && playError == null) {
                 playError = "A transmissão não enviou vídeo."
             }
+        }
+    }
+
+    suspend fun playViewerWithRetry() {
+        var retries = 0
+        while (true) {
+            startViewerPlayback()
+            var waitedMs = 0
+            while (waitedMs < 15_000 && !isVideoPlaying && playError == null) {
+                delay(100)
+                waitedMs += 100
+            }
+            if (isVideoPlaying) return
+            if (retries >= 8) {
+                if (playError == null) playError = "Transmissão indisponível. Tente novamente."
+                return
+            }
+            retries++
+            delay((1500L * retries).coerceAtMost(5000L))
         }
     }
 
@@ -777,10 +811,22 @@ fun StreamRoomScreen(
         // (Streamer doc: id=hostId, streamKey, viewers, isPrivate, entryFee...).
         try {
             val det = ApiClient.api.getLiveDetails(streamId)
-            val st = det["stream"] as? Map<String, Any?>
+            val data = det["data"] as? Map<String, Any?>
+            val st = (det["stream"] as? Map<String, Any?>)
+                ?: (data?.get("stream") as? Map<String, Any?>)
+                ?: det.takeIf {
+                    it.containsKey("streamKey") || it.containsKey("streamId") ||
+                        it.containsKey("hostId")
+                }
             if (st != null) {
                 streamRaw = st
-                streamInfo = screenGson.fromJson(screenGson.toJson(st), Streamer::class.java)
+                val fetched = screenGson.fromJson(screenGson.toJson(st), Streamer::class.java)
+                val current = streamInfo
+                streamInfo = if (current == null) fetched else fetched.copy(
+                    hostId = fetched.hostId ?: current.hostId,
+                    streamId = fetched.streamId ?: current.streamId,
+                    streamKey = fetched.streamKey ?: current.streamKey,
+                )
             }
         } catch (e: Exception) {
             android.util.Log.w("StreamRoom", "Falha ao carregar detalhes da live $streamId", e)
@@ -790,8 +836,9 @@ fun StreamRoomScreen(
             try {
                 val res = ApiClient.api.getLiveStreamers(category = "popular", isLive = true)
                 val card = res.data?.streams?.firstOrNull {
-                    it.id == streamId || it.streamKey == streamId ||
+                    it.id == streamId || it.streamId == streamId || it.streamKey == streamId ||
                         it.id == streamId.removePrefix("stream_") ||
+                        it.streamId == streamId.removePrefix("stream_") ||
                         it.streamKey == streamId.removePrefix("stream_")
                 }
                 card?.let { streamInfo = it }
@@ -1370,9 +1417,9 @@ fun StreamRoomScreen(
             onRemoteStream = {},
             onFailed = { err -> playError = err; isVideoPlaying = false },
         )
-        val isHost = isBroadcaster
+        val isHost = isCurrentHost()
         if (!isHost) {
-            startViewerPlayback()
+            playViewerWithRetry()
         }
 
         // Mantém a sala aberta; cleanup ao sair da composição
@@ -1393,7 +1440,6 @@ fun StreamRoomScreen(
         rendererReady,
         streamInfoLoaded,
         hostMediaPermissionsGranted,
-        hostPublishRetry,
     ) {
         if (!isBroadcaster || !rendererReady || !streamInfoLoaded) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
@@ -1409,18 +1455,21 @@ fun StreamRoomScreen(
             ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
             ?: streamInfo?.id?.takeIf { it.isNotBlank() }
             ?: streamId
-        val publisher = HostStreamPublisher(context, scope, eglBase.eglBaseContext)
+        val cameraCapture = HostStreamPublisher(context, eglBase.eglBaseContext)
+        val publisher = StreamPublishService(
+            scope = scope,
+            appContext = context,
+            captureStream = { facingMode -> cameraCapture.capture(renderer, facingMode) },
+            releaseStream = { media -> media?.close?.invoke() },
+        )
         hostPublishError = null
         isVideoPlaying = false
         try {
             watchForFirstVideoFrame()
-            publisher.start(streamKey, renderer)
-            val gotFrame = withTimeoutOrNull(12_000) {
-                while (!isVideoPlaying) delay(100)
-                true
-            } == true
-            if (!gotFrame) {
-                throw IllegalStateException("A câmera conectou, mas nenhum quadro de vídeo foi renderizado.")
+            publisher.startPublish(streamKey, renderer, user?.id)
+            if (!publishAnnounced) {
+                hostPublishReady(streamId)
+                publishAnnounced = true
             }
             awaitCancellation()
         } catch (e: CancellationException) {
@@ -1429,22 +1478,8 @@ fun StreamRoomScreen(
             hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
             android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP", e)
         } finally {
-            publisher.stop()
+            publisher.stopPublish()
             isVideoPlaying = false
-        }
-    }
-
-    // Player sinaliza quando o vídeo começa (callback interno do WhepPlayer
-    // dispara onRemoteStream; usamos um observer simples no renderer)
-    LaunchedEffect(isBroadcaster) {
-        if (isBroadcaster) return@LaunchedEffect
-        // Polling leve: quando o renderer tem vídeo, marca playing
-        repeat(120) {
-            delay(1000)
-            // SurfaceViewRenderer não expõe estado; consideramos playing
-            // após o primeiro segundo sem erro (comportamento equivalente
-            // ao onPlaying do <video> do web).
-            if (!isVideoPlaying && playError == null) isVideoPlaying = true
         }
     }
 
@@ -1506,7 +1541,7 @@ fun StreamRoomScreen(
                         modifier = Modifier.padding(horizontal = 32.dp),
                     )
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = { startViewerPlayback() }) {
+                    Button(onClick = { scope.launch { playViewerWithRetry() } }) {
                         Text("Tentar novamente")
                     }
                 }
@@ -1534,10 +1569,6 @@ fun StreamRoomScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 32.dp),
                     )
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { hostPublishRetry++ }) {
-                        Text("Tentar novamente")
-                    }
                 }
             }
         }

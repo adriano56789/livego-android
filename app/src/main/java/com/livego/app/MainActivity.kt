@@ -18,7 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.google.gson.Gson
+import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
+import com.livego.app.data.TokenStore
 import com.livego.app.hooks.GlobalNotifications
 import com.livego.app.ui.components.ToastHost
 import com.livego.app.ui.components.UpdateChecker
@@ -45,6 +48,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             LiveGoTheme {
                 val me by AuthStore.user.collectAsState()
+
+                // A sessão restaurada pode conter apenas o usuário em cache.
+                // Sincronize-o com a VPS antes que telas dependentes do ID
+                // (como /messages) iniciem suas chamadas reais.
+                LaunchedEffect(Unit) {
+                    if (!TokenStore.token.isNullOrBlank()) {
+                        runCatching {
+                            val response = ApiClient.api.getMe()
+                            val rawUser = response["user"] ?: response["data"] ?: response
+                            val user = Gson().fromJson(Gson().toJson(rawUser), com.livego.app.data.User::class.java)
+                            if (!user.id.isNullOrBlank()) {
+                                AuthStore.updateUser(user)
+                            }
+                        }
+                    }
+                }
 
                 // "Bloquear prints e gravação de tela" (screenSecurityEnabled):
                 // quando ativo, a janela fica FLAG_SECURE — screenshots e

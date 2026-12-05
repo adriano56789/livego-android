@@ -40,8 +40,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +91,10 @@ fun BroadcasterProfileScreen(
     onBack: () -> Unit,
     onOpenChat: (String) -> Unit = {},
     onOpenStream: (String) -> Unit = {},
+    onOpenFans: (String) -> Unit = {},
+    onOpenFollowing: (String) -> Unit = {},
+    onOpenTopFans: (String) -> Unit = {},
+    onEditProfile: () -> Unit = {},
 ) {
     val me by AuthStore.user.collectAsState()
     val scope = rememberCoroutineScope()
@@ -102,14 +108,19 @@ fun BroadcasterProfileScreen(
     var obras by remember { mutableStateOf<List<ProfilePhoto>>(emptyList()) }
     var curtidas by remember { mutableStateOf<List<ProfilePhoto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var profileError by remember { mutableStateOf<String?>(null) }
+    var profileActionError by remember { mutableStateOf<String?>(null) }
+    var blockedByOwner by remember { mutableStateOf(false) }
     var loadingObras by remember { mutableStateOf(false) }
     var loadingCurtidas by remember { mutableStateOf(false) }
     var isFollowing by remember { mutableStateOf(false) }
+    var followPending by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(0) } // 0=Obras 1=Curtidas 2=Detalhes
     var showMenu by remember { mutableStateOf(false) }
     var viewerPhotos by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
 
     val isSelf = me?.id == userId
+    val currentUserId = me?.id
 
     fun parsePhotos(res: Map<String, Any?>?): List<ProfilePhoto> {
         @Suppress("UNCHECKED_CAST")
@@ -131,7 +142,28 @@ fun BroadcasterProfileScreen(
         }
     }
 
-    LaunchedEffect(userId) {
+    fun toggleFollow() {
+        if (followPending) return
+        followPending = true
+        profileActionError = null
+        scope.launch {
+            try {
+                val response = ApiClient.api.toggleFollowById(userId)
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível atualizar o seguimento."
+                }
+                val state = response["isFollowing"] ?: response["following"]
+                    ?: throw IllegalStateException("A API não informou o novo estado de seguimento.")
+                isFollowing = mBool(state)
+            } catch (e: Exception) {
+                profileActionError = e.message ?: "Não foi possível atualizar o seguimento."
+            } finally {
+                followPending = false
+            }
+        }
+    }
+
+    LaunchedEffect(userId, currentUserId) {
         scope.launch {
             try {
                 val res = ApiClient.api.getUser(userId)
@@ -139,19 +171,32 @@ fun BroadcasterProfileScreen(
                 u = (res["user"] as? Map<String, Any?>)
                     ?: (res["data"] as? Map<String, Any?>) ?: res
                 isFollowing = mBool(u?.get("isFollowed")) || mBool(u?.get("isFollowing"))
-            } catch (_: Exception) {}
+                profileError = null
+            } catch (e: Exception) {
+                profileError = e.message ?: "Não foi possível carregar o perfil."
+            }
             try {
                 status = ApiClient.api.getUserStatus(userId)
             } catch (_: Exception) {}
             try {
-                val r = ApiClient.api.getRanking(userId)
-                @Suppress("UNCHECKED_CAST")
-                val fansArr = (r["fans"] as? List<*>) ?: (r["data"] as? List<*>) ?: emptyList<Any?>()
-                topFans = fansArr.mapNotNull { it as? Map<String, Any?> }
+                topFans = ApiClient.api.getRankingForPeriod(
+                    period = "monthly",
+                    userId = userId,
+                    scope = "fans",
+                    cacheBuster = System.currentTimeMillis(),
+                )
             } catch (_: Exception) {}
             try {
-                // Registra visita (web: api.recordVisit)
-                if (!isSelf) ApiClient.api.visitUser(userId)
+                if (!isSelf && !currentUserId.isNullOrBlank()) {
+                    ApiClient.api.visitUser(userId, mapOf("userId" to currentUserId))
+                }
+            } catch (_: Exception) {}
+            try {
+                if (!isSelf && !currentUserId.isNullOrBlank()) {
+                    blockedByOwner = mBool(
+                        ApiClient.api.checkUserBlocked(userId, currentUserId)["isBlocked"],
+                    )
+                }
             } catch (_: Exception) {}
             loading = false
         }
@@ -220,6 +265,50 @@ fun BroadcasterProfileScreen(
         ("Profissão" to mStr(user?.get("profession"))).takeIf { it.second.isNotBlank() },
     )
 
+    if (loading && user == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            LoadingBox(Modifier.fillMaxSize())
+        }
+        return
+    }
+    if (user == null && profileError != null) {
+        Column(
+            Modifier.fillMaxSize().background(Color.Black).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(profileError.orEmpty(), color = Color(0xFFEF4444), fontSize = 14.sp)
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onBack) { Text("Voltar", color = Color.White) }
+        }
+        return
+    }
+    if (blockedByOwner) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            GlassCircleButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    "Voltar", tint = Color.White, modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(Icons.Default.Shield, null, tint = Color(0xFFF87171), modifier = Modifier.size(56.dp))
+                Spacer(Modifier.height(16.dp))
+                Text("Você foi bloqueado", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${user?.get("name") ?: "Este usuário"} bloqueou você.",
+                    color = Color(0xFF9CA3AF), fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize()) {
             // ══ Scroll principal ════════════════════════════════════
@@ -228,7 +317,7 @@ fun BroadcasterProfileScreen(
             ) {
                 // ── Header: capa + botões + avatar ──────────────────
                 Box(
-                    Modifier.fillMaxWidth().height(300.dp)
+                    Modifier.fillMaxWidth().height(520.dp)
                         .background(Color(0xFF121214)),
                 ) {
                     coil.compose.AsyncImage(
@@ -252,7 +341,7 @@ fun BroadcasterProfileScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (isSelf) {
                                 // Editar perfil → tela de edição do app
-                                GlassCircleButton(onClick = { /* nav edit */ }) {
+                                GlassCircleButton(onClick = onEditProfile) {
                                     Icon(Icons.Default.Edit, "Editar", tint = Color.White,
                                         modifier = Modifier.size(16.dp))
                                 }
@@ -271,23 +360,41 @@ fun BroadcasterProfileScreen(
                                             text = { Text("Denunciar", color = Color.White, fontSize = 14.sp) },
                                             onClick = {
                                                 showMenu = false
+                                                profileActionError = null
                                                 scope.launch {
                                                     try {
                                                         ApiClient.api.reportUser(userId,
                                                             mapOf("reason" to "profile"))
-                                                    } catch (_: Exception) {}
+                                                    } catch (e: Exception) {
+                                                        profileActionError = e.message ?: "Não foi possível denunciar este usuário."
+                                                    }
                                                 }
                                             },
                                         )
+                                        if (isFollowing) {
+                                            DropdownMenuItem(
+                                                text = { Text("Deixar de seguir", color = Color.White, fontSize = 14.sp) },
+                                                onClick = {
+                                                    showMenu = false
+                                                    toggleFollow()
+                                                },
+                                            )
+                                        }
                                         DropdownMenuItem(
                                             text = { Text("Bloquear", color = Color(0xFFEF4444), fontSize = 14.sp) },
                                             onClick = {
                                                 showMenu = false
+                                                profileActionError = null
                                                 scope.launch {
                                                     try {
-                                                        ApiClient.api.blockUserById(userId)
+                                                        val response = ApiClient.api.blockUserById(userId)
+                                                        check(response["success"] == true) {
+                                                            response["error"]?.toString() ?: "Não foi possível bloquear este usuário."
+                                                        }
                                                         onBack()
-                                                    } catch (_: Exception) {}
+                                                    } catch (e: Exception) {
+                                                        profileActionError = e.message ?: "Não foi possível bloquear este usuário."
+                                                    }
                                                 }
                                             },
                                         )
@@ -489,9 +596,13 @@ fun BroadcasterProfileScreen(
                         .border(1.dp, Color(0x05FFFFFF), RoundedCornerShape(16.dp))
                         .padding(vertical = 12.dp),
                 ) {
-                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("fans"))), "Fans")
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("fans"))), "Fans") {
+                        onOpenFans(userId)
+                    }
                     StatCell(Modifier.weight(1f),
-                        fmtCount(mNum(user?.get("following")).coerceAtLeast(0)), "Seguindo")
+                        fmtCount(mNum(user?.get("following")).coerceAtLeast(0)), "Seguindo") {
+                        onOpenFollowing(userId)
+                    }
                     StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("receptores"))), "Receptores")
                     StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("enviados"))), "Enviados")
                 }
@@ -506,7 +617,7 @@ fun BroadcasterProfileScreen(
                             )
                         )
                         .border(1.dp, Color(0x4DE1CA7A), RoundedCornerShape(12.dp))
-                        .clickable { /* top fans — web abre tela dedicada */ }
+                        .clickable { onOpenTopFans(userId) }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -603,17 +714,8 @@ fun BroadcasterProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Button(
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    val r = ApiClient.api.toggleFollowById(userId)
-                                    isFollowing = mBool(r["following"]) || mBool(r["isFollowing"])
-                                        .let { if (it) true else !isFollowing }
-                                } catch (_: Exception) {
-                                    isFollowing = !isFollowing
-                                }
-                            }
-                        },
+                        onClick = { toggleFollow() },
+                        enabled = !followPending,
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -622,7 +724,11 @@ fun BroadcasterProfileScreen(
                         ),
                     ) {
                         Text(
-                            if (isFollowing) "Seguindo" else "Seguir",
+                            when {
+                                followPending -> "..."
+                                isFollowing -> "Seguindo"
+                                else -> "Seguir"
+                            },
                             color = if (isFollowing) Color(0xFFC9C7D4) else Color.White,
                             fontWeight = FontWeight.Bold, fontSize = 15.sp,
                         )
@@ -638,6 +744,13 @@ fun BroadcasterProfileScreen(
                     }
                 }
             }
+        }
+
+        profileActionError?.let {
+            Text(
+                it, color = Color(0xFFF87171), fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 96.dp),
+            )
         }
 
         // ══ Badge AO VIVO (canto inferior direito — clicável) ══
@@ -678,9 +791,14 @@ private fun GlassCircleButton(onClick: () -> Unit, content: @Composable () -> Un
 }
 
 @Composable
-private fun StatCell(modifier: Modifier, value: String, label: String) {
+private fun StatCell(
+    modifier: Modifier,
+    value: String,
+    label: String,
+    onClick: (() -> Unit)? = null,
+) {
     Column(
-        modifier.clickable { },
+        modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -1050,44 +1168,78 @@ private fun LiveSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 // Lista de bloqueados (BlockListScreen web)
 // ══════════════════════════════════════════════════════════════════
 @Composable
-fun BlockListScreen(onBack: () -> Unit) {
+fun BlockListScreen(
+    onBack: () -> Unit,
+    onOpenUser: (String) -> Unit = {},
+) {
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var pendingUnblocks by remember { mutableStateOf<Set<String>>(emptySet()) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        scope.launch {
-            try {
-                users = ApiClient.api.getBlockList()
-            } catch (_: Exception) {}
+        try {
+            users = ApiClient.api.getBlockList()
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar a lista de bloqueio."
+        } finally {
             loading = false
         }
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
         TopBar("Lista de Bloqueio", onBack)
+        error?.let {
+            Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
         if (loading) LoadingBox(Modifier.fillMaxSize())
         else if (users.isEmpty()) {
             EmptyState(Icons.Default.Block, "Você não bloqueou ninguém.")
         } else {
             LazyColumn {
-                items(users) { u ->
+                items(users, key = { it.id }) { u ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        UserAvatar(u, size = 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
+                        Row(
+                            Modifier.weight(1f).clickable { onOpenUser(u.id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            UserAvatar(u, size = 56.dp)
+                            Spacer(Modifier.width(16.dp))
+                            Column {
                             Text(u.name, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text("Nível ${u.level}", color = TextSecondary, fontSize = 12.sp)
-                        }
-                        TextButton(onClick = {
-                            scope.launch {
-                                try { ApiClient.api.unblockUser(u.id) } catch (_: Exception) {}
-                                users = users.filter { it.id != u.id }
+                                Text("ID: ${u.id}", color = TextSecondary, fontSize = 13.sp)
                             }
-                        }) { Text("Desbloquear", color = AccentPink, fontSize = 13.sp) }
+                        }
+                        TextButton(
+                            enabled = u.id !in pendingUnblocks,
+                            onClick = {
+                            error = null
+                            pendingUnblocks = pendingUnblocks + u.id
+                            scope.launch {
+                                try {
+                                    val response = ApiClient.api.unblockUser(u.id)
+                                    check(response["success"] == true) {
+                                        response["error"]?.toString() ?: "Não foi possível desbloquear este usuário."
+                                    }
+                                    users = users.filterNot { it.id == u.id }
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Não foi possível desbloquear este usuário."
+                                } finally {
+                                    pendingUnblocks = pendingUnblocks - u.id
+                                }
+                            }
+                        },
+                        ) {
+                            Text(
+                                if (u.id in pendingUnblocks) "..." else "Desbloquear",
+                                color = AccentPink, fontSize = 13.sp,
+                            )
+                        }
                     }
                     Hairline(Modifier.padding(start = 72.dp))
                 }
@@ -1102,40 +1254,131 @@ fun BlockListScreen(onBack: () -> Unit) {
 @Composable
 fun AvatarProtectionScreen(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(false) }
+    var savedEnabled by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val me by AuthStore.user.collectAsState()
 
+    LaunchedEffect(me?.id) {
+        val userId = me?.id
+        if (userId.isNullOrBlank()) {
+            error = "Não foi possível identificar sua conta."
+            loading = false
+            return@LaunchedEffect
+        }
+        loading = true
+        error = null
+        try {
+            val response = ApiClient.api.getAvatarProtection(userId)
+            val isEnabled = response["isEnabled"] as? Boolean
+                ?: throw IllegalStateException("A API não informou o estado da proteção.")
+            enabled = isEnabled
+            savedEnabled = isEnabled
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar a proteção de avatar."
+        } finally {
+            loading = false
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Proteção de Avatar", onBack)
-        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Shield, null, tint = AccentBlue, modifier = Modifier.size(56.dp))
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Proteja seu avatar contra capturas de tela e downloads.",
-                color = TextSecondary, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            Spacer(Modifier.height(24.dp))
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BgCard)
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Proteção ativa", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("Bloqueia print e gravação do seu avatar", color = TextSecondary, fontSize = 12.sp)
-                }
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = {
-                        enabled = it
-                        scope.launch {
-                            try {
-                                ApiClient.api.updateMe(mapOf("isAvatarProtected" to it))
-                            } catch (_: Exception) {}
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
+            }
+            Text("Proteção de avatar", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(
+                enabled = !loading && !saving && error == null && enabled != savedEnabled,
+                onClick = {
+                    val userId = me?.id ?: return@TextButton
+                    saving = true
+                    error = null
+                    scope.launch {
+                        try {
+                            val response = ApiClient.api.setAvatarProtection(
+                                userId, mapOf("isEnabled" to enabled),
+                            )
+                            check(response["success"] == true) {
+                                response["error"]?.toString() ?: "Falha ao salvar a configuração."
+                            }
+                            val userData = response["user"]
+                                ?: throw IllegalStateException("A API não retornou o usuário atualizado.")
+                            val updatedUser = com.google.gson.Gson().fromJson(
+                                com.google.gson.Gson().toJson(userData), User::class.java,
+                            )
+                            AuthStore.updateUser(updatedUser)
+                            savedEnabled = enabled
+                            onBack()
+                        } catch (e: Exception) {
+                            error = e.message ?: "Não foi possível salvar a proteção de avatar."
+                        } finally {
+                            saving = false
                         }
-                    },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentPink),
-                )
+                    }
+                }
+            ) {
+                Text(if (saving) "Salvando..." else "Salvar", color = TextPrimary, fontSize = 16.sp)
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF111111)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                LoadingBox(Modifier.fillMaxSize())
+            } else {
+                Column(
+                    Modifier.fillMaxSize().padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        Modifier.padding(top = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(160.dp).clip(CircleShape)
+                                .background(Brush.sweepGradient(listOf(AccentPink, AccentBlue, AccentPink))),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            UserAvatarUrl(
+                                me?.avatarUrl ?: me?.avatar, me?.name,
+                                modifier = Modifier.size(152.dp).border(4.dp, Color.Black, CircleShape),
+                                size = 152.dp,
+                            )
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        Text("Proteja seu avatar", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Ative a proteção para evitar que outras pessoas usem sua foto de perfil, prevenindo golpes e perfis falsos.",
+                            color = TextSecondary, fontSize = 14.sp,
+                        )
+                    }
+                    error?.let {
+                        Text(it, color = DangerRed, fontSize = 13.sp)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .background(BgCard).padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Ativar proteção de avatar", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Switch(
+                            checked = enabled,
+                            onCheckedChange = { enabled = it },
+                            enabled = error == null && !saving,
+                            colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF9333EA)),
+                        )
+                    }
+                }
             }
         }
     }

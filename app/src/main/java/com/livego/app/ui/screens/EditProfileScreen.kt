@@ -32,6 +32,7 @@ fun EditProfileScreen(
     photos: List<EditProfilePhoto> = emptyList(),
     values: Map<String, String> = emptyMap(),
     country: String = "br",
+    isSaving: Boolean = false,
     onBack: () -> Unit = {},
     onSave: () -> Unit = {},
     onFieldChange: (String, String) -> Unit = { _, _ -> },
@@ -58,7 +59,13 @@ fun EditProfileScreen(
                     BackIcon(Modifier.size(24.dp), tint = Color.White)
                 }
                 Text("Editar o perfil", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("Concluir", color = Color(0xFF9333EA), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onSave() })
+                Text(
+                    if (isSaving) "Salvando..." else "Concluir",
+                    color = Color(0xFF9333EA),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(enabled = !isSaving) { onSave() },
+                )
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF18181B)))
 

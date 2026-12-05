@@ -1,5 +1,9 @@
 package com.livego.app.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,12 +24,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.gson.Gson
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
+import com.livego.app.data.User
+import com.livego.app.services.NotificationService
 import com.livego.app.ui.components.*
 import com.livego.app.ui.theme.*
 import com.livego.app.ui.modals.bodyToMap
@@ -36,6 +44,30 @@ import org.json.JSONObject
 // SettingsScreens.kt — todas as sub-telas de Configurações do web
 // (components/settings/*.tsx)
 // ════════════════════════════════════════════════════════════════════
+
+private fun booleanSettings(value: Any?): Map<String, Boolean> =
+    (value as? Map<*, *>)?.mapNotNull { (key, enabled) ->
+        key?.toString()?.let { it to (enabled as? Boolean ?: false) }
+    }?.toMap().orEmpty()
+
+private fun updateAuthUser(response: Map<String, Any?>): User? {
+    val rawUser = response["user"] ?: response["data"] ?: return null
+    val user = Gson().fromJson(Gson().toJson(rawUser), User::class.java)
+    AuthStore.updateUser(user)
+    return user
+}
+
+@Composable
+private fun SettingsError(message: String?) {
+    if (!message.isNullOrBlank()) {
+        Text(
+            message,
+            color = DangerRed,
+            fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+    }
+}
 
 @Composable
 private fun settingsColors() = OutlinedTextFieldDefaults.colors(
@@ -111,57 +143,6 @@ fun AppVersionScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} LiveGO. Todos os direitos reservados.", color = TextFaint, fontSize = 11.sp, textAlign = TextAlign.Center)
         }
-    }
-}
-
-// ── ConnectedAccountsScreen ──────────────────────────────────────────
-@Composable
-fun ConnectedAccountsScreen(onBack: () -> Unit) {
-    var accounts by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        try {
-            val r = ApiClient.api.getGoogleConnected()
-            accounts = (r["accounts"] ?: r["data"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
-        } catch (_: Exception) { }
-        loading = false
-    }
-    SettingsScaffold("Contas conectadas", onBack) {
-        if (loading) LoadingBox(Modifier.fillMaxWidth().height(120.dp))
-        else if (accounts.isEmpty()) {
-            Text("Nenhuma conta conectada", color = TextSecondary, modifier = Modifier.padding(20.dp))
-        } else {
-            accounts.forEach { acc ->
-                val email = (acc["email"] ?: acc["name"] ?: "").toString()
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("🔵", fontSize = 22.sp)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(email, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Google", color = TextSecondary, fontSize = 11.sp)
-                    }
-                    TextButton(onClick = {
-                        scope.launch {
-                            try {
-                                ApiClient.api.disconnectGoogle(bodyToMap(JSONObject().put("email", email)))
-                                accounts = accounts.filter { (it["email"] ?: it["name"])?.toString() != email }
-                            } catch (_: Exception) { }
-                        }
-                    }) { Text("Desconectar", color = DangerRed, fontSize = 12.sp) }
-                }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { /* fluxo de conexão Google */ },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = BgCard2),
-        ) { Text("+ Conectar conta Google", color = TextPrimary, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -348,28 +329,44 @@ fun EarningsInfoScreen(onBack: () -> Unit) {
 @Composable
 fun GiftNotificationSettingsScreen(onBack: () -> Unit) {
     val userId = AuthStore.currentUser?.id ?: ""
-    var settings by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var enabled by remember(userId) { mutableStateOf(true) }
+    var loading by remember(userId) { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userId) {
         try {
-            val r = ApiClient.api.getGiftNotificationSettings(userId)
-            settings = (r["settings"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value as? Boolean ?: false } ?: emptyMap()
-        } catch (_: Exception) { }
+            check(userId.isNotBlank()) { "Usuário não autenticado." }
+            val response = ApiClient.api.getGiftNotificationSettings(userId)
+            enabled = booleanSettings(response["settings"])["enabled"] ?: true
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar as notificações de presentes."
+        } finally {
+            loading = false
+        }
     }
     SettingsScaffold("Notificações de presentes", onBack) {
-        val options = listOf(
-            "gift_received" to "Presente recebido",
-            "gift_milestone" to "Marcos de presentes",
-            "top_gifter" to "Top doador da live",
-            "daily_summary" to "Resumo diário",
-        )
-        options.forEach { (key, label) ->
-            ToggleRow(label, checked = settings[key] ?: true) { v ->
-                settings = settings + (key to v)
+        SettingsError(error)
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        } else {
+            ToggleRow("Notificações de presentes", "Receber alertas de presentes", enabled) { value ->
+                val previous = enabled
+                enabled = value
+                error = null
                 scope.launch {
                     try {
-                        ApiClient.api.updateGiftNotifications(userId, bodyToMap(JSONObject().put("settings", org.json.JSONObject(settings))))
-                    } catch (_: Exception) { }
+                        val response = ApiClient.api.updateGiftNotifications(
+                            userId,
+                            bodyToMap(JSONObject().put("settings", JSONObject().put("enabled", value))),
+                        )
+                        check(response["success"] == true) {
+                            response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                        }
+                    } catch (e: Exception) {
+                        enabled = previous
+                        error = e.message ?: "Não foi possível salvar as notificações de presentes."
+                    }
                 }
             }
         }
@@ -402,34 +399,113 @@ fun LanguageSelectionModal(visible: Boolean, currentLang: String, onSelect: (Str
 
 // ── NotificationSettingsScreen ───────────────────────────────────────
 @Composable
-fun NotificationSettingsScreen(onBack: () -> Unit) {
+fun NotificationSettingsScreen(
+    onBack: () -> Unit,
+    onOpenPushSettings: () -> Unit = {},
+) {
     val userId = AuthStore.currentUser?.id ?: ""
-    var settings by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    val context = LocalContext.current
+    var settings by remember(userId) {
+        mutableStateOf(
+            mapOf(
+                "newMessages" to false,
+                "streamerLive" to false,
+                "followedPosts" to false,
+                "pedido" to false,
+                "interactive" to false,
+            ),
+        )
+    }
+    var loading by remember(userId) { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var permissionStatus by remember(context, userId) {
+        mutableStateOf(NotificationService.permissionStatus(context))
+    }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        scope.launch {
+            permissionStatus = NotificationService.onPermissionResult(context, granted, userId)
+            if (permissionStatus == "error") {
+                error = "Não foi possível registrar as notificações neste dispositivo."
+            }
+        }
+    }
+
+    LaunchedEffect(userId) {
         try {
-            val r = ApiClient.api.getNotificationSettings(userId)
-            settings = (r["settings"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value as? Boolean ?: false } ?: emptyMap()
-        } catch (_: Exception) { }
+            check(userId.isNotBlank()) { "Usuário não autenticado." }
+            val response = ApiClient.api.getNotificationSettings(userId)
+            settings = settings.keys.associateWith { key -> response[key] as? Boolean ?: false }
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar as configurações de notificação."
+        } finally {
+            loading = false
+        }
     }
     fun update(key: String, v: Boolean) {
+        val previous = settings
         settings = settings + (key to v)
+        error = null
         scope.launch {
-            try { ApiClient.api.updateNotificationSettings(userId, bodyToMap(JSONObject().put(key, v))) }
-            catch (_: Exception) { }
+            try {
+                val response = ApiClient.api.updateNotificationSettings(
+                    userId,
+                    bodyToMap(JSONObject().put(key, v)),
+                )
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                }
+            } catch (e: Exception) {
+                settings = previous
+                error = e.message ?: "Não foi possível salvar as configurações de notificação."
+            }
         }
     }
     SettingsScaffold("Notificações", onBack) {
-        Text("Push", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        ToggleRow("Notificações push", "Receber alertas no dispositivo", settings["push"] ?: true) { update("push", it) }
-        ToggleRow("Som", "Tocar som nas notificações", settings["sound"] ?: true) { update("sound", it) }
-        ToggleRow("Vibração", settings["vibration"] ?: true) { update("vibration", it) }
-        Text("Conteúdo", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        ToggleRow("Lives favoritas", "Avisar quando entrar ao vivo", settings["favoriteLives"] ?: true) { update("favoriteLives", it) }
-        ToggleRow("Mensagens", settings["messages"] ?: true) { update("messages", it) }
-        ToggleRow("Seguidores novos", settings["newFollowers"] ?: true) { update("newFollowers", it) }
-        ToggleRow("Presentes", settings["gifts"] ?: true) { update("gifts", it) }
-        ToggleRow("Batalhas PK", settings["pkBattles"] ?: true) { update("pkBattles", it) }
+        SettingsError(error)
+        if (permissionStatus != "granted") {
+            Text(
+                "Ative as notificações para receber alertas de lives, presentes e mensagens.",
+                color = TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+            Button(
+                onClick = {
+                    scope.launch {
+                        val status = NotificationService.requestNotificationPermission(context, userId)
+                        if (status == "default" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            permissionStatus = status
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
+            ) {
+                Text(if (permissionStatus == "denied") "Notificações bloqueadas" else "Ativar notificações")
+            }
+        } else {
+            Text("✅ Notificações ativadas neste dispositivo", color = Color(0xFF86EFAC), fontSize = 13.sp, modifier = Modifier.padding(20.dp))
+        }
+
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        } else {
+            Text("Receber notificações", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            ToggleRow("Novas mensagens", checked = settings["newMessages"] == true) { update("newMessages", it) }
+            ToggleRow("Início ao vivo do streamer seguido", checked = settings["streamerLive"] == true) { update("streamerLive", it) }
+            SettingsNavRow(Icons.Filled.Notifications, "Configurações de push", onClick = onOpenPushSettings)
+            ToggleRow("Publicações de quem eu sigo", checked = settings["followedPosts"] == true) { update("followedPosts", it) }
+
+            Text("Notificações interativas", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            ToggleRow("Pedido", checked = settings["pedido"] == true) { update("pedido", it) }
+            ToggleRow("Notificações interativas", checked = settings["interactive"] == true) { update("interactive", it) }
+        }
     }
 }
 
@@ -481,78 +557,173 @@ fun PipSettingsModal(visible: Boolean, currentEnabled: Boolean, onToggle: (Boole
 
 // ── PrivacySettingsScreen ────────────────────────────────────────────
 @Composable
-fun PrivacySettingsScreen(onBack: () -> Unit) {
+fun PrivacySettingsScreen(
+    onBack: () -> Unit,
+    onOpenWhoCanMessage: () -> Unit = {},
+    onOpenAvatarProtection: () -> Unit = {},
+) {
     val userId = AuthStore.currentUser?.id ?: ""
-    var activityVisibility by remember { mutableStateOf("friends") }
-    var locationVisibility by remember { mutableStateOf("friends") }
+    val user by AuthStore.user.collectAsState()
     val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var showPipSettings by remember { mutableStateOf(false) }
+
+    fun updateVisibility(show: Boolean, isActivity: Boolean) {
+        val current = user ?: return
+        val optimistic = if (isActivity) current.copy(showActivityStatus = show) else current.copy(showLocation = show)
+        AuthStore.updateUser(optimistic)
+        error = null
+        scope.launch {
+            try {
+                val response = if (isActivity) {
+                    ApiClient.api.setActivityPrivacy(userId, mapOf("show" to show))
+                } else {
+                    ApiClient.api.setLocationPrivacy(userId, mapOf("show" to show))
+                }
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível salvar a configuração de privacidade."
+                }
+                check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
+            } catch (e: Exception) {
+                AuthStore.updateUser(current)
+                error = e.message ?: "Não foi possível salvar a configuração de privacidade."
+            }
+        }
+    }
+
+    fun updatePip(enabled: Boolean) {
+        error = null
+        scope.launch {
+            try {
+                val response = ApiClient.api.togglePip(userId, mapOf("enabled" to enabled))
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível salvar a configuração de PiP."
+                }
+                check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
+            } catch (e: Exception) {
+                error = e.message ?: "Não foi possível salvar a configuração de PiP."
+            }
+        }
+    }
 
     SettingsScaffold("Privacidade", onBack) {
-        Text("Quem pode ver sua atividade", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        listOf("all" to "Todos", "friends" to "Amigos", "none" to "Ninguém").forEach { (key, label) ->
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    activityVisibility = key
-                    scope.launch { try { ApiClient.api.setActivityPrivacy(userId, bodyToMap(JSONObject().put("show", key != "none"))) } catch (_: Exception) { } }
-                }.padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(label, color = if (activityVisibility == key) Gold else TextPrimary, fontSize = 14.sp,
-                    fontWeight = if (activityVisibility == key) FontWeight.Bold else FontWeight.Normal)
-                Spacer(Modifier.weight(1f))
-                if (activityVisibility == key) Text("✓", color = Gold)
-            }
-        }
-        Text("Quem pode ver sua localização", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        listOf("all" to "Todos", "friends" to "Amigos", "none" to "Ninguém").forEach { (key, label) ->
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    locationVisibility = key
-                    scope.launch { try { ApiClient.api.setLocationPrivacy(userId, bodyToMap(JSONObject().put("show", key != "none"))) } catch (_: Exception) { } }
-                }.padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(label, color = if (locationVisibility == key) Gold else TextPrimary, fontSize = 14.sp,
-                    fontWeight = if (locationVisibility == key) FontWeight.Bold else FontWeight.Normal)
-                Spacer(Modifier.weight(1f))
-                if (locationVisibility == key) Text("✓", color = Gold)
-            }
-        }
-        Text("Outras opções", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp))
-        SettingsNavRow(Icons.Filled.Block, "Lista de bloqueados", onClick = { }, value = "")
-        SettingsNavRow(Icons.Filled.Shield, "Proteção de avatar", onClick = { }, value = "")
+        SettingsError(error)
+        SettingsNavRow(
+            Icons.Filled.Email,
+            "Quem pode me enviar mensagens",
+            onClick = onOpenWhoCanMessage,
+            value = when (user?.chatPermission ?: "all") {
+                "followers" -> "Apenas seguidores"
+                "following" -> "Apenas quem sigo"
+                "friends" -> "Apenas amigos"
+                "none" -> "Ninguém"
+                else -> "Todos"
+            },
+        )
+        SettingsNavRow(
+            Icons.Filled.Shield,
+            "Proteção de avatar",
+            onClick = onOpenAvatarProtection,
+            value = if (user?.isAvatarProtected == true) "Ativada" else "Desativada",
+        )
+        ToggleRow(
+            "Mostrar local",
+            "Desligar irá ocultar sua localização de outros.",
+            user?.showLocation ?: true,
+        ) { updateVisibility(it, isActivity = false) }
+        ToggleRow(
+            "Mostrar estado ativo",
+            "Desligar oculta seu estado de atividade de outras pessoas.",
+            user?.showActivityStatus ?: true,
+        ) { updateVisibility(it, isActivity = true) }
+        SettingsNavRow(
+            Icons.Filled.Visibility,
+            "Picture-in-Picture",
+            onClick = { showPipSettings = true },
+            value = if (user?.pipEnabled == true) "Ativado" else "Desativado",
+        )
     }
+
+    PipSettingsModal(
+        visible = showPipSettings,
+        currentEnabled = user?.pipEnabled == true,
+        onToggle = ::updatePip,
+        onClose = { showPipSettings = false },
+    )
 }
 
 // ── PrivateLiveSettingsScreen ────────────────────────────────────────
 @Composable
 fun PrivateLiveSettingsScreen(onBack: () -> Unit) {
     val userId = AuthStore.currentUser?.id ?: ""
-    var settings by remember { mutableStateOf<Map<String, Any?>>(emptyMap()) }
+    val defaults = mapOf(
+        "privateInvite" to true,
+        "followersOnly" to true,
+        "fansOnly" to false,
+        "friendsOnly" to false,
+    )
+    var settings by remember(userId) { mutableStateOf(defaults) }
+    var loading by remember(userId) { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        try { settings = ApiClient.api.getPrivateStreamSettings(userId) } catch (_: Exception) { }
-    }
-    fun update(key: String, v: Any) {
-        settings = settings + (key to v)
-        scope.launch {
-            try { ApiClient.api.updatePrivateStreamSettings(userId, bodyToMap(JSONObject().put(key, v))) }
-            catch (_: Exception) { }
+    LaunchedEffect(userId) {
+        try {
+            check(userId.isNotBlank()) { "Usuário não autenticado." }
+            val response = ApiClient.api.getPrivateStreamSettings(userId)
+            settings = defaults + booleanSettings(response["settings"])
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar as configurações de live privada."
+        } finally {
+            loading = false
         }
     }
-    SettingsScaffold("Lives privadas", onBack) {
-        ToggleRow("Live privada por padrão", "Novas lives começam privadas", settings["defaultPrivate"] as? Boolean ?: false) { update("defaultPrivate", it) }
-        ToggleRow("Permitir convidados", settings["allowInvites"] as? Boolean ?: true) { update("allowInvites", it) }
-        ToggleRow("Câmera obrigatória", "Espectadores precisam de câmera", settings["requireCamera"] as? Boolean ?: false) { update("requireCamera", it) }
-        Spacer(Modifier.height(16.dp))
-        Text("Taxa de entrada", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-        var fee by remember { mutableStateOf((settings["entryFee"] ?: "0").toString()) }
-        OutlinedTextField(
-            value = fee, onValueChange = { fee = it.filter(Char::isDigit); update("entryFee", it.filter(Char::isDigit).toIntOrNull() ?: 0) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), singleLine = true,
-            placeholder = { Text("Diamantes", color = TextFaint) },
-            colors = settingsColors(), shape = RoundedCornerShape(12.dp),
-        )
+
+    fun update(key: String, value: Boolean) {
+        val previous = settings
+        val updated = settings + (key to value)
+        settings = updated
+        error = null
+        scope.launch {
+            try {
+                val response = ApiClient.api.updatePrivateStreamSettings(
+                    userId,
+                    bodyToMap(JSONObject().put("settings", JSONObject(updated))),
+                )
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível salvar as configurações de live privada."
+                }
+                check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
+            } catch (e: Exception) {
+                settings = previous
+                error = e.message ?: "Não foi possível salvar as configurações de live privada."
+            }
+        }
+    }
+
+    SettingsScaffold("Convite privado ao vivo", onBack) {
+        SettingsError(error)
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        } else {
+            ToggleRow(
+                "Convite privado ao vivo",
+                "Você recebe um convite privado ao vivo quando o liga.",
+                settings["privateInvite"] == true,
+            ) { update("privateInvite", it) }
+            ToggleRow(
+                "Após a abertura, só aceito usuários que sigo.",
+                checked = settings["followersOnly"] == true,
+            ) { update("followersOnly", it) }
+            ToggleRow(
+                "Após a abertura, apenas meus fãs são aceitos.",
+                checked = settings["fansOnly"] == true,
+            ) { update("fansOnly", it) }
+            ToggleRow(
+                "Após a abertura, só aceito meus amigos.",
+                checked = settings["friendsOnly"] == true,
+            ) { update("friendsOnly", it) }
+        }
     }
 }
 
@@ -562,47 +733,75 @@ fun PushSettingsScreen(onBack: () -> Unit, onOpenFollowing: () -> Unit = {}) {
     val userId = AuthStore.currentUser?.id ?: ""
     var settings by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var followingUsers by remember { mutableStateOf<List<com.livego.app.data.User>>(emptyList()) }
+    var loading by remember(userId) { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userId) {
         try {
-            val r = ApiClient.api.getPushSettings(userId)
-            settings = (r["settings"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value as? Boolean ?: false } ?: emptyMap()
+            check(userId.isNotBlank()) { "Usuário não autenticado." }
             followingUsers = ApiClient.api.getFollowing(userId)
-        } catch (_: Exception) { }
+            val response = ApiClient.api.getPushSettings(userId)
+            settings = booleanSettings(response["settings"]).mapKeys { (key, _) ->
+                key.removePrefix("user_")
+            }
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar as configurações de push."
+        } finally {
+            loading = false
+        }
     }
     fun update(key: String, v: Boolean) {
-        settings = settings + (key to v)
+        val previous = settings
+        val updated = settings + (key to v)
+        settings = updated
+        error = null
         scope.launch {
-            try { ApiClient.api.updatePushSettings(userId, bodyToMap(JSONObject().put("settings", org.json.JSONObject(settings)))) }
-            catch (_: Exception) { }
+            try {
+                val response = ApiClient.api.updatePushSettings(
+                    userId,
+                    bodyToMap(JSONObject().put("settings", JSONObject(updated))),
+                )
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível salvar as configurações de push."
+                }
+            } catch (e: Exception) {
+                settings = previous
+                error = e.message ?: "Não foi possível salvar as configurações de push."
+            }
         }
     }
     SettingsScaffold("Notificações push", onBack) {
-        Text("Geral", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        ToggleRow("Notificações push", "Receber no dispositivo", settings["enabled"] ?: true) { update("enabled", it) }
-        ToggleRow("Som", settings["sound"] ?: true) { update("sound", it) }
-        ToggleRow("Vibração", settings["vibration"] ?: true) { update("vibration", it) }
-        Text("Por usuário seguido", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        if (followingUsers.isEmpty()) {
-            Text("Você ainda não segue ninguém", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(20.dp))
+        SettingsError(error)
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         } else {
-            followingUsers.take(20).forEach { u ->
-                val uid = u.id
-                val name = u.name.ifBlank { "Usuário" }
-                val avatar = u.avatarUrl ?: u.avatar ?: ""
-                val key = "user_$uid"
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    UserAvatarUrl(avatar.ifEmpty { null }, name, size = 36.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(name, color = TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = settings[key] ?: true,
-                        onCheckedChange = { update(key, it) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = AccentPink),
-                    )
+            Text(
+                "Receba alertas quando os streamers que você segue entrarem ao vivo.",
+                color = TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+            if (followingUsers.isEmpty()) {
+                Text("Nenhum streamer seguido", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(20.dp))
+            } else {
+                followingUsers.forEach { followedUser ->
+                    val id = followedUser.id
+                    val name = followedUser.name.ifBlank { "Usuário" }
+                    val avatar = followedUser.avatarUrl ?: followedUser.avatar ?: ""
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        UserAvatarUrl(avatar.ifEmpty { null }, name, size = 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(name, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = settings[id] ?: true,
+                            onCheckedChange = { update(id, it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = AccentPink),
+                        )
+                    }
                 }
             }
         }
@@ -614,35 +813,85 @@ fun PushSettingsScreen(onBack: () -> Unit, onOpenFollowing: () -> Unit = {}) {
 fun WhoCanMessageScreen(onBack: () -> Unit) {
     val userId = AuthStore.currentUser?.id ?: ""
     var permission by remember { mutableStateOf("all") }
+    var selectedPermission by remember { mutableStateOf("all") }
+    var loading by remember(userId) { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userId) {
         try {
-            val r = ApiClient.api.getChatPermissionStatus(userId)
-            permission = (r["permission"] ?: "all").toString()
-        } catch (_: Exception) { }
+            check(userId.isNotBlank()) { "Usuário não autenticado." }
+            val response = ApiClient.api.getChatPermissionStatus(userId)
+            permission = (response["permission"] ?: "all").toString()
+            selectedPermission = permission
+            error = null
+        } catch (e: Exception) {
+            error = e.message ?: "Não foi possível carregar as permissões de mensagem."
+        } finally {
+            loading = false
+        }
     }
     val options = listOf(
-        "all" to "Todos podem me enviar mensagens",
+        "all" to "Todos",
         "followers" to "Apenas seguidores",
-        "friends" to "Apenas amigos",
+        "following" to "Apenas quem eu sigo",
+        "friends" to "Apenas meus amigos",
         "none" to "Ninguém",
     )
     SettingsScaffold("Quem pode me enviar mensagens", onBack) {
-        options.forEach { (key, label) ->
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    permission = key
+        SettingsError(error)
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        } else {
+            options.forEach { (key, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { selectedPermission = key }
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        label,
+                        color = if (selectedPermission == key) Gold else TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = if (selectedPermission == key) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RadioButton(
+                        selected = selectedPermission == key,
+                        onClick = { selectedPermission = key },
+                        colors = RadioButtonDefaults.colors(selectedColor = AccentPink),
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    if (saving) return@Button
+                    saving = true
+                    error = null
                     scope.launch {
-                        try { ApiClient.api.updateChatPermission(userId, bodyToMap(JSONObject().put("permission", key))) }
-                        catch (_: Exception) { }
+                        try {
+                            val response = ApiClient.api.updateChatPermission(
+                                userId,
+                                bodyToMap(JSONObject().put("permission", selectedPermission)),
+                            )
+                            check(response["success"] == true) {
+                                response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                            }
+                            check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
+                            onBack()
+                        } catch (e: Exception) {
+                            error = e.message ?: "Não foi possível salvar as permissões de mensagem."
+                        } finally {
+                            saving = false
+                        }
                     }
-                }.padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
             ) {
-                Text(label, color = if (permission == key) Gold else TextPrimary, fontSize = 14.sp,
-                    fontWeight = if (permission == key) FontWeight.Bold else FontWeight.Normal)
-                Spacer(Modifier.weight(1f))
-                if (permission == key) Text("✓", color = Gold)
+                Text(if (saving) "Salvando..." else "Salvar")
             }
         }
     }

@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
+import com.livego.app.ui.screens.FullScreenPhoto
+import com.livego.app.ui.screens.PhotoUser
 import com.livego.app.ui.components.*
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -38,34 +40,32 @@ import kotlinx.coroutines.launch
 @Composable
 fun ExploreScreen(
     onBack: () -> Unit,
-    onOpenPhoto: (String, Int) -> Unit = { _, _ -> },
-    onViewProfile: (String) -> Unit = {},
+    onOpenPhoto: (FullScreenPhoto) -> Unit,
+    onViewProfile: (String) -> Unit,
     bottomBar: (@Composable () -> Unit)? = null,
 ) {
     var items by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
 
     fun load() {
         scope.launch {
             loading = true
+            loadError = false
             try {
-                val res = ApiClient.api.getFeedPhotos(user?.id)
-                @Suppress("UNCHECKED_CAST")
-                items = (res["photos"] as? List<Map<String, Any?>>)
-                    ?: (res["feed"] as? List<Map<String, Any?>>)
-                    ?: (res["data"] as? List<Map<String, Any?>>)
-                    ?: (res["items"] as? List<Map<String, Any?>>)
-                    ?: emptyList()
-            } catch (_: Exception) {
+                items = ApiClient.api.getFeedPhotos(user?.id)
+            } catch (e: Exception) {
+                android.util.Log.e("ExploreScreen", "Falha ao carregar o feed de mídia", e)
                 items = emptyList()
+                loadError = true
             } finally {
                 loading = false
             }
         }
     }
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(user?.id) { load() }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF111111))) {
         Column(Modifier.fillMaxSize()) {
@@ -91,6 +91,22 @@ fun ExploreScreen(
             Box(Modifier.weight(1f)) {
             if (loading) {
                 LoadingBox(Modifier.fillMaxSize())
+            } else if (loadError) {
+                Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        "Não foi possível carregar o conteúdo.",
+                        color = TextPrimary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { load() }) {
+                        Text("Tentar novamente")
+                    }
+                }
             } else if (items.isEmpty()) {
                 EmptyState(Icons.Default.PlayArrow, "Nenhum conteúdo por aqui ainda.")
             } else {
@@ -98,7 +114,7 @@ fun ExploreScreen(
                     columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    itemsIndexed(items) { index, p ->
+                    itemsIndexed(items) { _, p ->
                         val mediaUrl = (p["mediaUrl"] ?: p["url"] ?: p["imageUrl"]
                             ?: p["photoUrl"] ?: p["src"]) as? String
                         val isVideo = mediaUrl?.let {
@@ -112,10 +128,22 @@ fun ExploreScreen(
                             ?: p["avatarUrl"]) as? String
                         val authorId = (userMap?.get("id") ?: p["userId"]) as? String ?: ""
                         val id = (p["id"] ?: p["photoId"] ?: "") as? String ?: ""
+                        val photo = mediaUrl?.let {
+                            FullScreenPhoto(
+                                id = id,
+                                mediaUrl = it,
+                                isVideo = isVideo,
+                                user = PhotoUser(authorId, authorName, authorAvatar.orEmpty()),
+                                likes = (p["likes"] as? Number)?.toInt()
+                                    ?: (p["likesCount"] as? Number)?.toInt()
+                                    ?: 0,
+                                isLiked = p["isLiked"] as? Boolean ?: false,
+                            )
+                        }
 
                         Box(
                             Modifier.aspectRatio(1f)
-                                .clickable { onOpenPhoto(id.ifBlank { mediaUrl ?: "" }, index) },
+                                .clickable { photo?.let(onOpenPhoto) },
                         ) {
                             if (!mediaUrl.isNullOrEmpty()) {
                                 if (isVideo) {

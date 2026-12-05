@@ -136,7 +136,10 @@ interface LiveGoApi {
     suspend fun searchUsers(@Query("q") q: String, @Query("limit") limit: Int = 20): UsersResponse
 
     @GET("api/search/users")
-    suspend fun searchUsersByName(@Query("q") q: String): UsersResponse
+    suspend fun searchUsersByName(
+        @Query("q") q: String,
+        @Query("limit") limit: Int = 20,
+    ): UsersResponse
 
     // GET /api/users — lista de usuários (avatarGuard compara hashes de avatar)
     @GET("api/users")
@@ -186,6 +189,14 @@ interface LiveGoApi {
     // ── Ranking / top fans ─────────────────────────────────────────
     @GET("api/ranking/{userId}")
     suspend fun getRanking(@Path("userId") userId: String): Map<String, Any?>
+
+    @GET("api/ranking/{period}")
+    suspend fun getRankingForPeriod(
+        @Path("period") period: String,
+        @Query("userId") userId: String,
+        @Query("scope") scope: String,
+        @Query("_t") cacheBuster: Long,
+    ): List<Map<String, Any?>>
 
     @GET("api/level/{userId}")
     suspend fun getLevel(@Path("userId") userId: String): Map<String, Any?>
@@ -321,14 +332,14 @@ interface LiveGoApi {
 
     // ── Interações / feed ──────────────────────────────────────────
     @GET("api/interactions/feed/photos")
-    suspend fun getFeedPhotos(@Query("userId") userId: String?): Map<String, Any?>
+    suspend fun getFeedPhotos(@Query("userId") userId: String?): List<Map<String, Any?>>
 
     // Visitantes — MESMA rota do web (api.getVisitors):
     // GET /api/interactions/visitors/list/{userId} → array de usuários
     @GET("api/interactions/visitors/list/{userId}")
     suspend fun getVisitorsList(@Path("userId") userId: String): List<User>
 
-    @POST("api/interactions/visitors/clear/{userId}")
+    @DELETE("api/interactions/visitors/clear/{userId}")
     suspend fun clearVisitors(@Path("userId") userId: String): Map<String, Any?>
 
     // Galeria de presentes — MESMA rota do web (api.getGifts):
@@ -615,7 +626,7 @@ interface LiveGoApi {
     suspend fun getBeautyEffects(): Map<String, Any?>
 
     @GET("api/interactions/feed/photos")
-    suspend fun getInteractionsFeedPhotos(@Query("userId") userId: String? = null): Map<String, Any?>
+    suspend fun getInteractionsFeedPhotos(@Query("userId") userId: String? = null): List<Map<String, Any?>>
 
     // ── Gifts extra ───────────────────────────────────────────────
     @GET("api/gifts/category/{category}")
@@ -641,7 +652,13 @@ interface LiveGoApi {
     suspend fun deleteUser(@Path("id") id: String): Map<String, Any?>
 
     @POST("api/users/{id}/visit")
-    suspend fun visitUser(@Path("id") id: String): Map<String, Any?>
+    suspend fun visitUser(@Path("id") id: String, @Body body: Any): Map<String, Any?>
+
+    @GET("api/blocks/check/{blockerId}/{blockedId}")
+    suspend fun checkUserBlocked(
+        @Path("blockerId") blockerId: String,
+        @Path("blockedId") blockedId: String,
+    ): Map<String, Any?>
 
     @POST("api/users/{id}/online")
     suspend fun setUserOnline(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
@@ -790,7 +807,10 @@ interface LiveGoApi {
     suspend fun markAllMessagesRead(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @DELETE("api/messages/{id}")
-    suspend fun deleteMessage(@Path("id") id: String): Map<String, Any?>
+    suspend fun deleteMessage(
+        @Path("id") id: String,
+        @Query("userId") userId: String,
+    ): Map<String, Any?>
 
     @GET("api/can-send-message/{senderId}/{receiverId}")
     suspend fun canSendMessage(@Path("senderId") senderId: String, @Path("receiverId") receiverId: String): Map<String, Any?>
@@ -946,7 +966,7 @@ interface LiveGoApi {
     suspend fun getGoogleAccount(): Map<String, Any?>
 
     @GET("api/accounts/google/connected")
-    suspend fun getGoogleConnected(): Map<String, Any?>
+    suspend fun getGoogleConnected(): List<Map<String, Any?>>
 
     @POST("api/accounts/google/disconnect")
     suspend fun disconnectGoogle(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
@@ -955,8 +975,19 @@ interface LiveGoApi {
     @POST("api/upload/chat")
     suspend fun uploadChatFile(@Body body: Any): Map<String, Any?>
 
+    @Multipart
+    @POST("api/upload/chat")
+    suspend fun uploadChatImage(@Part image: okhttp3.MultipartBody.Part): Map<String, Any?>
+
     @POST("api/upload/avatar/{userId}")
     suspend fun uploadUserAvatar(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
+
+    @Multipart
+    @POST("api/upload/avatar/{userId}")
+    suspend fun uploadProfileAvatar(
+        @Path("userId") userId: String,
+        @Part avatar: okhttp3.MultipartBody.Part,
+    ): Map<String, Any?>
 
     // ── Rooms / video quality / zoom / misc ───────────────────────
     @GET("api/rooms")

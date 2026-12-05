@@ -405,6 +405,60 @@ fun AppShell(
                 photo = pv.photo,
                 isLiking = pv.isLiking,
                 onClose = { state.photoViewerData = null },
+                onLike = {
+                    val photo = pv.photo
+                    val userId = currentUser?.id?.takeIf { it.isNotBlank() }
+                    when {
+                        pv.isLiking -> Unit
+                        photo == null || photo.id.isBlank() ->
+                            AppShellBridge.addToast("Esta publicação não pode ser curtida.", ToastType.ERROR)
+                        userId == null ->
+                            AppShellBridge.addToast("Faça login para curtir.", ToastType.ERROR)
+                        else -> {
+                            state.photoViewerData = pv.copy(isLiking = true)
+                            reminderScope.launch {
+                                try {
+                                    val result = ApiClient.api.likePhoto(
+                                        photo.id,
+                                        mapOf("userId" to userId, "photoUrl" to photo.mediaUrl),
+                                    )
+                                    if (result["success"] != true) {
+                                        throw IllegalStateException("A API não confirmou a curtida.")
+                                    }
+                                    val current = state.photoViewerData
+                                    if (current?.photo?.id == photo.id) {
+                                        val isLiked = result["isLiked"] as? Boolean ?: !photo.isLiked
+                                        val likes = (result["likes"] as? Number)?.toInt()
+                                            ?: (photo.likes + if (isLiked) 1 else -1).coerceAtLeast(0)
+                                        state.photoViewerData = current.copy(
+                                            photo = current.photo?.copy(likes = likes, isLiked = isLiked),
+                                            isLiking = false,
+                                        )
+                                    }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("AppShell", "Falha ao curtir publicação", e)
+                                    val current = state.photoViewerData
+                                    if (current?.photo?.id == photo.id) {
+                                        state.photoViewerData = current.copy(isLiking = false)
+                                    }
+                                    AppShellBridge.addToast(
+                                        e.message ?: "Não foi possível curtir a publicação.",
+                                        ToastType.ERROR,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                onViewProfile = { user ->
+                    state.photoViewerData = null
+                    if (user.id.isBlank()) {
+                        AppShellBridge.addToast("Perfil indisponível.", ToastType.ERROR)
+                    } else {
+                        AppShellBridge.navController?.navigate(Routes.broadcaster(user.id))
+                            ?: AppShellBridge.addToast("Não foi possível abrir o perfil.", ToastType.ERROR)
+                    }
+                },
             )
         }
         if (state.isEndStreamSummaryOpen) {

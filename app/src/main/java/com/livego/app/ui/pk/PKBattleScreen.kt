@@ -478,8 +478,8 @@ fun PKBattleScreen(
         playerB.setCallbacks(scope, rendererB, {}, { err -> })
         playerA.setAudioMuted(isLocalMuted)
         playerB.setAudioMuted(isOpponentMuted)
-        playerA.play(Env.whepPlayUrl(myStreamKey))
-        playerB.play(Env.whepPlayUrl(oppStreamKey))
+        playerA.play(Env.whepPlayUrl(myStreamKey), myStreamKey)
+        playerB.play(Env.whepPlayUrl(oppStreamKey), oppStreamKey)
 
         onDispose {
             listeners.forEach { (ev, l) -> SocketManager.off(ev, l) }

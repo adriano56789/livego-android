@@ -67,7 +67,7 @@ fun ProfileScreen(
     onOpenFollowing: () -> Unit,
     onOpenFans: () -> Unit,
     onOpenVisitors: () -> Unit,
-    onEditProfile: () -> Unit = {},
+    onOpenProfile: () -> Unit,
     onEnterMyStream: () -> Unit = {},
     visitorsCount: Int = 0,
     bottomBar: (@Composable () -> Unit)? = null,
@@ -114,7 +114,7 @@ fun ProfileScreen(
             // Avatar XL (96px) — web: moldura z-2 ACIMA do avatar, badges z-20 no topo
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.clickable { onEditProfile() },
+                modifier = Modifier.clickable { onOpenProfile() },
             ) {
                 // 1) Foto do avatar
                 Box(
@@ -225,10 +225,10 @@ fun ProfileScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Identificação + cidade (clicável → editar perfil)
+            // Identificação + cidade abrem a visualização do perfil, como na web.
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { onEditProfile() },
+                modifier = Modifier.clickable { onOpenProfile() },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

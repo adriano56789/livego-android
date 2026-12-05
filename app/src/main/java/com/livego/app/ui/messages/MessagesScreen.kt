@@ -34,7 +34,10 @@ import com.livego.app.data.Streamer
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
 import com.livego.app.ui.theme.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 
 /**
  * Mensagens — equivalente ao MessagesScreen web:
@@ -58,34 +61,81 @@ fun MessagesScreen(
     var tab by remember { mutableStateOf(0) } // 0=Mensagens 1=Amigos
     var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var friends by remember { mutableStateOf<List<User>>(emptyList()) }
+    var followingUsers by remember { mutableStateOf<List<User>>(emptyList()) }
     var fans by remember { mutableStateOf<List<User>>(emptyList()) }
     var liveUsers by remember { mutableStateOf<List<Streamer>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
 
-    fun load() {
-        scope.launch {
-            loading = true
-            try {
-                // Mesma rota do web: GET /api/users/{id}/messages → array de conversas
-                conversations = ApiClient.api.getUserMessages(user?.id ?: "")
-                friends = ApiClient.api.getFollowing(user?.id ?: "")
-                fans = ApiClient.api.getFollowers(user?.id ?: "")
-                val live = ApiClient.api.getLiveStreamers("popular", isLive = true)
-                liveUsers = live.data?.streams?.take(15) ?: emptyList()
-            } catch (_: Exception) {
-            } finally {
-                loading = false
-            }
-        }
+    suspend fun <T> request(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
-    LaunchedEffect(Unit) { load() }
+
+    suspend fun load() {
+        loading = true
+        loadError = null
+        val userId = user?.id
+        if (userId.isNullOrBlank()) {
+            loadError = "Não foi possível identificar sua conta."
+            loading = false
+            return
+        }
+
+        val (conversationsResult, friendsResult, followingResult) = supervisorScope {
+            val conversationsRequest = async { request { ApiClient.api.getUserMessages(userId) } }
+            val friendsRequest = async { request { ApiClient.api.getFriends(userId) } }
+            val followingRequest = async { request { ApiClient.api.getFollowing(userId) } }
+            Triple(conversationsRequest.await(), friendsRequest.await(), followingRequest.await())
+        }
+
+        val errors = mutableListOf<String>()
+        conversationsResult
+            .onSuccess { conversations = it }
+            .onFailure { errors += it.message ?: "Não foi possível carregar o histórico de mensagens." }
+        friendsResult
+            .onSuccess { friends = it }
+            .onFailure { errors += it.message ?: "Não foi possível carregar seus amigos." }
+        followingResult
+            .onSuccess { followingUsers = it }
+            .onFailure { errors += it.message ?: "Não foi possível carregar quem você segue." }
+        loadError = errors.firstOrNull()
+        loading = false
+
+        val (fansResult, liveResult) = supervisorScope {
+            val fansRequest = async { request { ApiClient.api.getFollowers(userId) } }
+            val liveRequest = async {
+                request {
+                    ApiClient.api.getLiveStreamers("popular", isLive = true)
+                        .data?.streams?.take(15) ?: emptyList()
+                }
+            }
+            Pair(fansRequest.await(), liveRequest.await())
+        }
+
+        fansResult
+            .onSuccess { fans = it }
+            .onFailure { if (loadError == null) loadError = it.message ?: "Não foi possível carregar seus fãs." }
+        liveResult
+            .onSuccess { liveUsers = it }
+            .onFailure {
+                if (loadError == null) {
+                    loadError = it.message ?: "Não foi possível carregar as transmissões ao vivo."
+                }
+            }
+    }
+    LaunchedEffect(user?.id) { load() }
 
     // Pedidos de amizade = fãs que ainda não sigo de volta
-    val followingIds = friends.mapNotNull { it.id }.toSet()
+    val followingIds = followingUsers.mapNotNull { it.id }.toSet()
     val incomingRequests = fans.filter { it.id.isNotEmpty() && it.id !in followingIds }
 
     Column(Modifier.fillMaxSize().background(MsgBg)) {
@@ -110,6 +160,10 @@ fun MessagesScreen(
             }
         }
 
+        loadError?.let {
+            Text(it, color = DangerRed, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
+
         // ===== Conteúdo =====
         Box(Modifier.weight(1f)) {
             when (tab) {
@@ -124,6 +178,7 @@ fun MessagesScreen(
                         val pid = p?.id ?: c.otherUserId ?: c.userId ?: c.participantId ?: ""
                         if (pid.isNotEmpty()) onOpenChat(pid)
                     },
+                    onOpenFriendChat = { friend -> onOpenChat(friend.id) },
                     onViewProfile = { u -> onOpenUser(u.id) },
                     onOpenStream = { s -> onOpenStream(s.id) },
                     onOpenFriendRequests = onOpenFriendRequests,
@@ -131,9 +186,11 @@ fun MessagesScreen(
                 )
                 else -> FriendsTab(
                     friends = friends,
+                    liveUsers = liveUsers,
                     loading = loading,
                     onStartChat = { f -> onOpenChat(f.id) },
                     onViewProfile = { f -> onOpenUser(f.id) },
+                    onOpenStream = { s -> onOpenStream(s.id) },
                 )
             }
         }
@@ -163,10 +220,14 @@ fun MessagesScreen(
                     "Todo o histórico de mensagens com ${partner?.name ?: "este usuário"} será apagado permanentemente.",
                     color = Color(0xFFA0A0A5), fontSize = 14.sp, lineHeight = 20.sp,
                 )
+                deleteError?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = DangerRed, fontSize = 12.sp)
+                }
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
-                        onClick = { deleteTarget = null },
+                        onClick = { deleteTarget = null; deleteError = null },
                         enabled = !deleting,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
@@ -178,14 +239,23 @@ fun MessagesScreen(
                             val partnerId = partner?.id ?: c.otherUserId ?: c.userId ?: c.participantId
                             if (me != null && partnerId != null && !deleting) {
                                 deleting = true
+                                deleteError = null
                                 scope.launch {
                                     try {
-                                        ApiClient.api.deleteUserMessage(me, partnerId, me)
-                                    } catch (_: Exception) {}
-                                    conversations = conversations.filter { it.id != c.id }
-                                    deleting = false
-                                    deleteTarget = null
+                                        val response = ApiClient.api.deleteUserMessage(me, partnerId, me)
+                                        check(response["success"] == true) {
+                                            response["error"]?.toString() ?: "Não foi possível apagar a conversa."
+                                        }
+                                        conversations = conversations.filter { it.id != c.id }
+                                        deleteTarget = null
+                                    } catch (e: Exception) {
+                                        deleteError = e.message ?: "Não foi possível apagar a conversa."
+                                    } finally {
+                                        deleting = false
+                                    }
                                 }
+                            } else if (partnerId.isNullOrBlank()) {
+                                deleteError = "Não foi possível identificar esta conversa."
                             }
                         },
                         enabled = !deleting,
@@ -230,6 +300,7 @@ private fun MessagesTab(
     incomingRequests: List<User>,
     loading: Boolean,
     onOpenChat: (Conversation) -> Unit,
+    onOpenFriendChat: (User) -> Unit,
     onViewProfile: (User) -> Unit,
     onOpenStream: (Streamer) -> Unit,
     onOpenFriendRequests: () -> Unit,
@@ -333,13 +404,28 @@ private fun MessagesTab(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
-            items(friends) { f -> FriendItem(f, onStartChat = { onViewProfile(f) }, onOpenChat = { /* abre chat */ }) }
+            items(friends) { f ->
+                val liveStream = liveUsers.firstOrNull { it.hostId == f.id }
+                FriendItem(
+                    friend = f,
+                    liveStream = liveStream,
+                    onViewProfile = { onViewProfile(f) },
+                    onOpenChat = { onOpenFriendChat(f) },
+                    onOpenLive = { liveStream?.let(onOpenStream) },
+                )
+            }
         } else {
             items(conversations, key = { it.id }) { c ->
+                val friend = partnerUser(c)
+                val liveStream = liveUsers.firstOrNull {
+                    it.hostId == friend?.id || it.id == friend?.currentStreamId
+                }
                 ConversationItem(
                     c,
                     onClick = { onOpenChat(c) },
                     onViewProfile = { p -> onViewProfile(p) },
+                    liveStream = liveStream,
+                    onOpenLive = { liveStream?.let(onOpenStream) },
                     onLongPress = { onLongPress(c) },
                 )
             }
@@ -365,6 +451,8 @@ private fun ConversationItem(
     c: Conversation,
     onClick: () -> Unit,
     onViewProfile: (User) -> Unit,
+    liveStream: Streamer?,
+    onOpenLive: (String) -> Unit,
     onLongPress: () -> Unit,
 ) {
     val friend = partnerUser(c)
@@ -375,7 +463,6 @@ private fun ConversationItem(
     ) {
         // Avatar 54dp com border
         Box(Modifier.padding(bottom = 12.dp)) {
-            val live = c.isLive || c.partnerIsLive || (friend?.isLive == true)
             Box(Modifier.clickable { friend?.let(onViewProfile) }) {
                 AvatarImage(
                     friend?.avatar ?: friend?.avatarUrl, friend?.name ?: "U",
@@ -383,11 +470,12 @@ private fun ConversationItem(
                         .border(1.dp, Color(0xFF4B5563), CircleShape),
                 )
             }
-            if (live) {
+            if (liveStream != null) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)
                         .size(15.dp).clip(CircleShape).background(OnlineGreen)
-                        .border(2.dp, MsgBg, CircleShape),
+                        .border(2.dp, MsgBg, CircleShape)
+                        .clickable { onOpenLive(liveStream.id) },
                 ) {
                     Text("●", color = Color.White, fontSize = 6.sp,
                         modifier = Modifier.align(Alignment.Center))
@@ -454,27 +542,33 @@ private fun ConversationItem(
 @Composable
 private fun FriendItem(
     friend: User,
-    onStartChat: () -> Unit,
+    liveStream: Streamer?,
+    onViewProfile: () -> Unit,
     onOpenChat: () -> Unit,
+    onOpenLive: (String) -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onOpenChat)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
     ) {
         Box(Modifier.padding(bottom = 12.dp)) {
-            Box(Modifier.clickable { onStartChat() }) {
+            Box(Modifier.clickable { onViewProfile() }) {
                 AvatarImage(
                     friend.avatar ?: friend.avatarUrl, friend.name,
                     modifier = Modifier.size(54.dp).clip(CircleShape)
                         .border(1.dp, Color(0xFF4B5563), CircleShape),
                 )
             }
-            if (friend.isLive == true) {
+            if (liveStream != null) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)
                         .size(15.dp).clip(CircleShape).background(OnlineGreen)
-                        .border(2.dp, MsgBg, CircleShape),
-                )
+                        .border(2.dp, MsgBg, CircleShape)
+                        .clickable { onOpenLive(liveStream.id) },
+                ) {
+                    Text("●", color = Color.White, fontSize = 6.sp,
+                        modifier = Modifier.align(Alignment.Center))
+                }
             } else if (friend.isOnline == true) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp)
@@ -510,9 +604,11 @@ private fun FriendItem(
 @Composable
 private fun FriendsTab(
     friends: List<User>,
+    liveUsers: List<Streamer>,
     loading: Boolean,
     onStartChat: (User) -> Unit,
     onViewProfile: (User) -> Unit,
+    onOpenStream: (Streamer) -> Unit,
 ) {
     if (loading) {
         LoadingBox(Modifier.fillMaxSize())
@@ -530,7 +626,14 @@ private fun FriendsTab(
     } else {
         LazyColumn(Modifier.fillMaxSize()) {
             items(friends) { f ->
-                FriendItem(f, onStartChat = { onStartChat(f) }, onOpenChat = { onStartChat(f) })
+                val liveStream = liveUsers.firstOrNull { it.hostId == f.id }
+                FriendItem(
+                    friend = f,
+                    liveStream = liveStream,
+                    onViewProfile = { onViewProfile(f) },
+                    onOpenChat = { onStartChat(f) },
+                    onOpenLive = { id -> liveStream?.takeIf { it.id == id }?.let(onOpenStream) },
+                )
             }
         }
     }
@@ -613,7 +716,8 @@ private fun formatConvoTime(value: Any?): String {
             cal.get(java.util.Calendar.DAY_OF_YEAR) == today.get(java.util.Calendar.DAY_OF_YEAR)) {
             "%02d:%02d".format(cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE))
         } else {
-            "%02d/%02d".format(cal.get(java.util.Calendar.DAY_OF_MONTH) + 1, cal.get(java.util.Calendar.MONTH))
+            java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault())
+                .format(java.util.Date(ms))
         }
     } catch (_: Exception) {
         s.take(16)

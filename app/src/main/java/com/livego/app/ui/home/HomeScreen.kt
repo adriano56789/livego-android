@@ -28,7 +28,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,10 @@ import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.screens.RegionModal
 import com.livego.app.ui.screens.WebCountry
 import com.livego.app.ui.theme.*
+import com.livego.app.core.Env
+import com.livego.app.player.WhepPlayer
+import org.webrtc.EglBase
+import org.webrtc.SurfaceViewRenderer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,7 +81,7 @@ private fun countryCodeOf(raw: String?): String {
  */
 @Composable
 fun HomeScreen(
-    onOpenStream: (String) -> Unit,
+    onOpenStream: (Streamer) -> Unit,
     onGoLive: () -> Unit,
     onMessages: () -> Unit,
     onProfile: () -> Unit,
@@ -248,7 +254,7 @@ fun HomeScreen(
                             if ((s.isVoiceRoom == true) || s.streamStatus == "voice_room") {
                                 onOpenVoiceRoom(sid)
                             } else {
-                                onOpenStream(sid)
+                                onOpenStream(s)
                             }
                         }
                     }
@@ -308,6 +314,16 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
     val title = s.message?.takeIf { it.isNotBlank() } ?: "Acabei de chegar aqui"
     val thumb = s.coverUrl ?: s.cover ?: s.avatarUrl ?: s.avatar
 
+    // Preview ao vivo (web: StreamPreviewVideo — máx 4 simultâneas,
+    // streamPreviewEnabled, admin vê privadas)
+    val user by AuthStore.user.collectAsState()
+    val isAdmin = isPlatformAdmin(user)
+    val previewEnabled = user?.streamPreviewEnabled == true
+    val previewKey = s.streamKey?.takeIf { it.isNotBlank() }
+        ?: s.id.takeIf { it.isNotBlank() }
+    val canPreview = !isVoice && previewKey != null &&
+        (isAdmin || (previewEnabled && !isPrivate))
+
     Box(
         Modifier
             .fillMaxWidth()
@@ -323,6 +339,10 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
+        // Vídeo ao vivo por cima da thumb (web: <video> entre img e gradient)
+        if (canPreview) {
+            LiveCardPreview(previewKey!!)
+        }
         // Gradiente escuro (from-black via-black/30 to-black/30)
         Box(
             Modifier.fillMaxSize().background(
@@ -334,8 +354,8 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
             )
         )
 
-        // 🔒 Sala privada — cadeado dourado no centro
-        if (isPrivate) {
+        // 🔒 Sala privada — cadeado dourado no centro (admin bypassa, igual web)
+        if (isPrivate && !isAdmin) {
             Column(
                 Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -488,4 +508,75 @@ private fun countryNameOf(raw: String?): String {
     if (c.isEmpty()) return "Global"
     val code = if (c.length > 2) COUNTRY_NAME_TO_CODE[c] ?: "" else c
     return COUNTRY_NAMES[code] ?: c.uppercase()
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Preview ao vivo nos cards — equivalente ao StreamPreviewVideo.tsx
+// do web: WHEP mudo, no máx MAX_PREVIEWS simultâneas, fila de espera.
+// ═══════════════════════════════════════════════════════════════════
+
+private object StreamPreviewPool {
+    private var active = 0
+    private const val MAX = 4
+    @Synchronized fun tryAcquire(): Boolean =
+        if (active < MAX) { active++; true } else false
+    @Synchronized fun release() { if (active > 0) active-- }
+}
+
+// OWNER_IDS do utils/platformAdmin.ts do web
+private val PLATFORM_OWNER_IDS =
+    setOf("adriano", "98501723", "65384127", ":98501723", "6771613")
+
+private fun isPlatformAdmin(user: com.livego.app.data.User?): Boolean {
+    if (user == null) return false
+    if (user.isAdmin == true) return true
+    val role = (user.role ?: user.userRole ?: "").lowercase()
+    if (role == "admin" || role == "owner") return true
+    return PLATFORM_OWNER_IDS.contains(user.id)
+}
+
+@Composable
+private fun LiveCardPreview(streamKey: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val renderer = remember { SurfaceViewRenderer(context) }
+    val eglBase = remember { EglBase.create() }
+    val player = remember { WhepPlayer(context) }
+    var slotHeld = remember { mutableStateOf(false) }
+
+    LaunchedEffect(streamKey) {
+        // Fila de vagas (web: fila de MAX_PREVIEWS)
+        var tries = 0
+        while (!slotHeld.value) {
+            if (StreamPreviewPool.tryAcquire()) {
+                slotHeld.value = true
+                break
+            }
+            if (++tries > 60) return@LaunchedEffect // ~30s esperando vaga
+            delay(500)
+        }
+        try {
+            player.setAudioMuted(true) // preview sempre mudo
+            renderer.init(eglBase.eglBaseContext, null)
+            renderer.setEnableHardwareScaler(true)
+            renderer.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+            player.setCallbacks(
+                scope = scope,
+                videoSink = renderer,
+                onRemoteStream = {},
+                onFailed = {},
+            )
+            player.play(Env.whepPlayUrl(streamKey), streamKey)
+        } catch (_: Exception) {}
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { player.release() }
+            runCatching { eglBase.release() }
+            if (slotHeld.value) StreamPreviewPool.release()
+        }
+    }
+
+    AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
 }

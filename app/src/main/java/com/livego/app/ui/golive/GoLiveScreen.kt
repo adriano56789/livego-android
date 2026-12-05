@@ -43,8 +43,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
+import com.livego.app.data.Streamer
 import com.livego.app.ui.theme.*
+import com.google.gson.Gson
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 // Cores fiéis ao web (CategorySelector / StreamToolsPanel / CategoryModal)
@@ -96,11 +99,12 @@ private val RESOLUTIONS = listOf("1080p", "720p", "480p", "360p", "auto")
 @Composable
 fun GoLiveScreen(
     onClose: () -> Unit,
-    onOpenStream: (String) -> Unit = {},
+    onOpenStream: (Streamer) -> Unit = {},
     onOpenVoiceRoom: (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val user by AuthStore.user.collectAsState()
+    val gson = remember { Gson() }
 
     // ── Estado do formulário (useStreamManager web) ──────────────
     var title by remember { mutableStateOf("") }
@@ -127,6 +131,7 @@ fun GoLiveScreen(
 
     // Draft da live (pré-criado no backend, como o web faz 1,5s após abrir)
     var draftStreamId by remember { mutableStateOf<String?>(null) }
+    var draftStreamer by remember { mutableStateOf<Streamer?>(null) }
     var draftPrefetchDone by remember { mutableStateOf(false) }
 
     // ── Câmera / beleza ──────────────────────────────────────────
@@ -219,7 +224,7 @@ fun GoLiveScreen(
     /** Cria o draft no backend (POST /api/streams) se ainda não existir. */
     suspend fun ensureDraft(): String? {
         draftStreamId?.let { return it }
-        val uid = user?.id ?: return null
+        val uid = user?.id?.takeIf { it.isNotBlank() } ?: return null
         return try {
             val res = ApiClient.api.createStream(mapOf(
                 "name" to title,
@@ -229,17 +234,23 @@ fun GoLiveScreen(
                 "isPrivate" to isPrivate,
                 "entryFee" to entryFee,
             ))
-            val stream = res["stream"] as? Map<*, *>
-            val id = (stream?.get("id") ?: stream?.get("streamId")
-                ?: res["id"] ?: res["streamId"])?.toString()
+            check(res["success"] == true) {
+                res["error"]?.toString() ?: "O servidor não conseguiu preparar a transmissão."
+            }
+            val stream = res["stream"] as? Map<*, *> ?: res
+            val id = stream["id"]?.toString()?.takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("O servidor não retornou o ID da transmissão.")
+            val data = stream
             draftStreamId = id
+            draftStreamer = gson.fromJson(gson.toJson(data), Streamer::class.java)
+                .copy(id = id, hostId = data["hostId"]?.toString() ?: uid)
+            error = null
             id
         } catch (e: Exception) {
-            // Fallback local igual ao web (localStream.id = currentUser.id):
-            // o draft não pode travar a live — publish/save usam o mesmo id.
-            android.util.Log.e("GoLive", "createStream falhou — draft local", e)
-            draftStreamId = uid
-            uid
+            if (e is CancellationException) throw e
+            error = e.message ?: "Não foi possível preparar a transmissão."
+            android.util.Log.e("GoLive", "Falha ao criar o draft da transmissão", e)
+            null
         }
     }
 
@@ -324,6 +335,18 @@ fun GoLiveScreen(
                     .padding(horizontal = 24.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.Black.copy(alpha = 0.75f))
+                    .padding(16.dp),
+            )
+        }
+        error?.let {
+            Text(
+                it,
+                color = Color.White,
+                fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.Center)
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xE67F1D1D))
                     .padding(16.dp),
             )
         }
@@ -673,6 +696,7 @@ fun GoLiveScreen(
                                     val roomId = (room?.get("roomId") ?: room?.get("id")
                                         ?: res["roomId"])?.toString()
                                     if (res["success"] == true && roomId != null) {
+                                        cameraProvider?.unbindAll()
                                         onOpenVoiceRoom(roomId)
                                     } else {
                                         showToast("Falha ao criar sala de voz.")
@@ -682,8 +706,37 @@ fun GoLiveScreen(
                                     if (sid == null) {
                                         showToast("Falha ao preparar transmissão. Tente novamente.")
                                     } else {
-                                        ApiClient.api.publishStream(sid)
-                                        onOpenStream(sid)
+                                        val draft = draftStreamer ?: Streamer()
+                                        val publishResponse = ApiClient.api.publishStream(sid)
+                                        if (publishResponse.containsKey("success") &&
+                                            publishResponse["success"] != true) {
+                                            throw IllegalStateException(
+                                                publishResponse["error"]?.toString()
+                                                    ?: "O servidor não ativou a transmissão."
+                                            )
+                                        }
+                                        cameraProvider?.unbindAll()
+                                        onOpenStream(draft.copy(
+                                            id = sid,
+                                            streamId = draft.streamId ?: sid,
+                                            streamKey = draft.streamKey?.takeIf { it.isNotBlank() }
+                                                ?: draft.streamId?.takeIf { it.isNotBlank() }
+                                                ?: "stream_$uid",
+                                            name = title.ifBlank {
+                                                draft.name.ifBlank { "Live de ${user?.name ?: "host"}" }
+                                            },
+                                            avatar = user?.avatarUrl ?: draft.avatar,
+                                            coverUrl = coverUrl ?: draft.coverUrl,
+                                            title = title.ifBlank { draft.title },
+                                            message = description.ifBlank { draft.message },
+                                            category = selectedCategory,
+                                            hostId = draft.hostId?.takeIf { it.isNotBlank() } ?: uid,
+                                            country = selectedRegion,
+                                            isLive = true,
+                                            isPrivate = isPrivate,
+                                            entryFee = entryFee,
+                                            streamStatus = "active",
+                                        ))
                                     }
                                 }
                             } catch (e: Exception) {

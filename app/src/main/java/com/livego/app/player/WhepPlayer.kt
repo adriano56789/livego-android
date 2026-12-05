@@ -2,31 +2,39 @@ package com.livego.app.player
 
 import android.content.Context
 import android.util.Log
+import com.livego.app.data.ApiClient
+import com.livego.app.data.TokenStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import org.webrtc.*
 import java.util.concurrent.TimeUnit
 
 /**
  * WHEP playback — equivalente ao WhepPreloader/getWhepPlayUrl do web.
- * Fluxo: createOffer → POST SDP offer em /api/rtc/v1/whep/?app=live&stream=...
- * → answer no body, trickle ICE via PATCH na URL do header Location.
+ * Fluxo: valida acesso → oferta recvonly → aguarda candidates ICE → POST SDP
+ * com autenticação/playToken → aplica a answer do SRS.
  */
 class WhepPlayer(private val context: Context) {
 
     private var factory: PeerConnectionFactory? = null
-    private var peerConnection: PeerConnection? = null
+    @Volatile private var peerConnection: PeerConnection? = null
     private var remoteStream: MediaStream? = null
+    private val remoteAudioTracks = java.util.concurrent.CopyOnWriteArrayList<AudioTrack>()
+    private val remoteVideoTracks = java.util.concurrent.CopyOnWriteArrayList<VideoTrack>()
+    @Volatile private var offerCall: Call? = null
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
     private var videoSink: VideoSink? = null
@@ -41,6 +49,9 @@ class WhepPlayer(private val context: Context) {
         try {
             remoteStream?.audioTracks?.forEach { it.setEnabled(!m) }
         } catch (_: Exception) {}
+        remoteAudioTracks.forEach {
+            try { it.setEnabled(!m) } catch (_: Exception) {}
+        }
     }
 
     private fun applyAudioMute(stream: MediaStream) {
@@ -76,9 +87,19 @@ class WhepPlayer(private val context: Context) {
             .createPeerConnectionFactory()
     }
 
-    fun play(whepUrl: String) {
+    fun play(whepUrl: String, streamKey: String? = null) {
         init()
         stop()
+        val accessDeferred = streamKey?.takeIf { it.isNotBlank() }?.let { key ->
+            scope.async(Dispatchers.IO) {
+                try {
+                    ApiClient.api.validateStreamAccess(mapOf("streamId" to key, "action" to "play"))
+                } catch (e: Exception) {
+                    Log.w("WhepPlayer", "Validação de acesso indisponível; tentando WHEP sem playToken", e)
+                    null
+                }
+            }
+        }
 
         val iceServers = listOf(
             PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
@@ -89,40 +110,48 @@ class WhepPlayer(private val context: Context) {
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
         }
 
-        val pc = factory!!.createPeerConnection(rtcConfig, object : PeerConnection.Observer {
+        lateinit var pc: PeerConnection
+        pc = factory!!.createPeerConnection(rtcConfig, object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
                 Log.d("WhepPlayer", "ICE state: $state")
                 if (state == PeerConnection.IceConnectionState.FAILED ||
-                    state == PeerConnection.IceConnectionState.DISCONNECTED) {
-                    onFailed?.invoke("Conexão perdida ($state)")
+                    state == PeerConnection.IceConnectionState.CLOSED) {
+                    reportFailure("Conexão perdida ($state)", pc)
                 }
             }
             override fun onIceConnectionReceivingChange(receiving: Boolean) {}
             override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {}
-            override fun onIceCandidate(candidate: IceCandidate?) {
-                // Trickle ICE via PATCH no recurso WHEP (Location header da resposta 201)
-                candidate?.let { trickleIce(it) }
-            }
+            override fun onIceCandidate(candidate: IceCandidate?) {}
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onAddStream(stream: MediaStream?) {
                 stream?.let {
                     remoteStream = it
                     applyAudioMute(it)
                     it.videoTracks.firstOrNull()?.addSink(videoSink)
-                    onRemoteStream?.invoke(it)
+                    scope.launch(Dispatchers.Main) { onRemoteStream?.invoke(it) }
                 }
             }
             override fun onRemoveStream(stream: MediaStream?) {}
             override fun onDataChannel(channel: DataChannel?) {}
             override fun onRenegotiationNeeded() {}
             override fun onAddTrack(receiver: RtpReceiver?, streams: Array<out MediaStream>?) {
-                // Unified Plan: áudio/vídeo chegam por track, não por stream.
                 receiver?.track()?.let { track ->
+                    streams?.firstOrNull()?.let { stream ->
+                        remoteStream = stream
+                        applyAudioMute(stream)
+                        scope.launch(Dispatchers.Main) { onRemoteStream?.invoke(stream) }
+                    }
                     if (track.kind() == "audio") {
-                        try { track.setEnabled(!audioMuted) } catch (_: Exception) {}
+                        (track as? AudioTrack)?.let { audioTrack ->
+                            if (!remoteAudioTracks.contains(audioTrack)) remoteAudioTracks.add(audioTrack)
+                            try { audioTrack.setEnabled(!audioMuted) } catch (_: Exception) {}
+                        }
                     } else if (track.kind() == "video") {
-                        try { (track as? VideoTrack)?.addSink(videoSink) } catch (_: Exception) {}
+                        (track as? VideoTrack)?.let { videoTrack ->
+                            if (!remoteVideoTracks.contains(videoTrack)) remoteVideoTracks.add(videoTrack)
+                            try { videoTrack.addSink(videoSink) } catch (_: Exception) {}
+                        }
                     }
                 }
             }
@@ -132,8 +161,11 @@ class WhepPlayer(private val context: Context) {
         }
         peerConnection = pc
 
-        // WHEP: o offer pede recvonly — o SRS empurra o stream do publicador.
-        val recvInit = RtpTransceiver.RtpTransceiverInit()
+        // WHEP é somente recepção; SEND_RECV pode produzir uma SDP incompatível
+        // com o papel de player esperado pelo endpoint SRS.
+        val recvInit = RtpTransceiver.RtpTransceiverInit(
+            RtpTransceiver.RtpTransceiverDirection.RECV_ONLY,
+        )
         pc.addTransceiver(
             org.webrtc.MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,
             recvInit,
@@ -143,101 +175,150 @@ class WhepPlayer(private val context: Context) {
             recvInit,
         )
 
-        val constraints = MediaConstraints().apply {
-            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
-            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
-        }
-
         pc.createOffer(object : SdpObserverAdapter() {
             override fun onCreateSuccess(sdp: SessionDescription?) {
-                if (sdp == null) { onFailed?.invoke("createOffer: sdp nulo"); return }
+                if (sdp == null) { reportFailure("createOffer: sdp nulo", pc); return }
                 pc.setLocalDescription(object : SdpObserverAdapter() {
                     override fun onSetSuccess() {
-                        scope.launch(Dispatchers.IO) { sendOffer(whepUrl, sdp) }
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val access = accessDeferred?.await()
+                                if (peerConnection !== pc) return@launch
+                                if (access?.get("allowed") == false) {
+                                    val reason = if (access["requiresPayment"] == true) {
+                                        "Pagamento de ${access["entryFee"] ?: 0} diamantes necessário para assistir"
+                                    } else {
+                                        access["reason"]?.toString()
+                                            ?: "Sem permissão para assistir esta transmissão"
+                                    }
+                                    reportFailure(reason, pc)
+                                    pc.close()
+                                    return@launch
+                                }
+                                awaitIceGatheringComplete(pc)
+                                if (peerConnection !== pc) return@launch
+                                val finalSdp = pc.localDescription?.description
+                                    ?: throw IllegalStateException("WHEP sem SDP local")
+                                val playToken = access?.get("playToken")?.toString().orEmpty()
+                                sendOffer(withPlayToken(whepUrl, playToken), finalSdp, pc)
+                            } catch (e: Exception) {
+                                reportFailure("WHEP: ${e.message ?: "falha na negociação"}", pc)
+                            }
+                        }
                     }
                     override fun onSetError(err: String) {
-                        onFailed?.invoke("setLocalDescription: $err")
+                        reportFailure("setLocalDescription: $err", pc)
                     }
                 }, sdp)
             }
             override fun onCreateError(err: String) {
-                onFailed?.invoke("createOffer: $err")
+                reportFailure("createOffer: $err", pc)
             }
-        }, constraints)
+        }, MediaConstraints())
     }
 
     private var whepResourceUrl: String? = null
 
-    private fun trickleIce(candidate: IceCandidate) {
-        val url = whepResourceUrl ?: return
-        scope.launch(Dispatchers.IO) {
-            try {
-                val body = JSONObject().apply {
-                    put("candidate", candidate.sdp)
-                    put("sdpMid", candidate.sdpMid)
-                    put("sdpMLineIndex", candidate.sdpMLineIndex)
-                }.toString()
-                val req = Request.Builder()
-                    .url(url)
-                    .patch(body.toRequestBody("application/trickle-ice-sdpfrag".toMediaType()))
-                    .build()
-                http.newCall(req).execute().close()
-            } catch (e: Exception) {
-                Log.w("WhepPlayer", "trickle ICE falhou: ${e.message}")
+    private suspend fun awaitIceGatheringComplete(pc: PeerConnection) {
+        withTimeoutOrNull(5_000L) {
+            while (pc.iceGatheringState() != PeerConnection.IceGatheringState.COMPLETE) {
+                delay(50)
             }
         }
     }
 
-    private fun sendOffer(whepUrl: String, offer: SessionDescription) {
+    private fun withPlayToken(whepUrl: String, playToken: String): String {
+        if (playToken.isBlank()) return whepUrl
+        return "$whepUrl&playToken=${java.net.URLEncoder.encode(playToken, "UTF-8")}"
+    }
+
+    private fun sendOffer(whepUrl: String, sdp: String, pc: PeerConnection) {
+        var call: Call? = null
         try {
-            val req = Request.Builder()
+            val request = Request.Builder()
                 .url(whepUrl)
-                .post(offer.description.toRequestBody("application/sdp".toMediaType()))
-                .build()
-            http.newCall(req).execute().use { resp ->
+                .header("Content-Type", "application/sdp")
+                .post(sdp.toRequestBody("application/sdp".toMediaType()))
+            TokenStore.token?.takeIf { it.isNotBlank() }?.let {
+                request.header("Authorization", "Bearer $it")
+            }
+            val activeCall = http.newCall(request.build())
+            call = activeCall
+            offerCall = activeCall
+            activeCall.execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    scope.launch(Dispatchers.Main) {
-                        onFailed?.invoke("WHEP HTTP ${resp.code}")
-                    }
+                    val detail = resp.body?.string()?.takeIf { it.isNotBlank() }
+                    reportFailure("WHEP HTTP ${resp.code}${detail?.let { ": $it" }.orEmpty()}", pc)
                     return
                 }
-                whepResourceUrl = resp.header("Location")
+                val location = resp.header("Location")
+                val resourceUrl = location?.let { resp.request.url.resolve(it)?.toString() }
+                if (peerConnection !== pc) {
+                    resourceUrl?.let { deleteWhepResource(it) }
+                    return
+                }
+                whepResourceUrl = resourceUrl
                 val answerSdp = resp.body?.string() ?: run {
-                    scope.launch(Dispatchers.Main) { onFailed?.invoke("WHEP sem answer") }
+                    reportFailure("WHEP sem answer", pc)
                     return
                 }
                 val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
                 scope.launch(Dispatchers.Main) {
-                    peerConnection?.setRemoteDescription(object : SdpObserverAdapter() {
+                    if (peerConnection !== pc) return@launch
+                    pc.setRemoteDescription(object : SdpObserverAdapter() {
                         override fun onSetSuccess() {
                             Log.d("WhepPlayer", "Remote description OK — assistindo")
                         }
                         override fun onSetError(err: String) {
-                            onFailed?.invoke("setRemoteDescription: $err")
+                            reportFailure("setRemoteDescription: $err", pc)
                         }
                     }, answer)
                 }
             }
         } catch (e: Exception) {
-            scope.launch(Dispatchers.Main) { onFailed?.invoke("WHEP: ${e.message}") }
+            reportFailure("WHEP: ${e.message}", pc)
+        } finally {
+            if (offerCall === call) offerCall = null
+        }
+    }
+
+    private fun deleteWhepResource(url: String) {
+        try {
+            val request = Request.Builder().url(url)
+            TokenStore.token?.takeIf { it.isNotBlank() }?.let {
+                request.header("Authorization", "Bearer $it")
+            }
+            http.newCall(request.delete().build()).execute().close()
+        } catch (e: Exception) {
+            Log.w("WhepPlayer", "Falha ao encerrar sessão WHEP: ${e.message}")
+        }
+    }
+
+    private fun reportFailure(message: String, pc: PeerConnection? = null) {
+        scope.launch(Dispatchers.Main) {
+            if (pc == null || peerConnection === pc) onFailed?.invoke(message)
         }
     }
 
     fun stop() {
-        try {
-            remoteStream?.videoTracks?.firstOrNull()?.removeSink(videoSink)
-        } catch (_: Exception) {}
+        offerCall?.cancel()
+        offerCall = null
+        remoteStream?.videoTracks?.forEach {
+            try { it.removeSink(videoSink) } catch (_: Exception) {}
+        }
+        remoteVideoTracks.forEach {
+            try { it.removeSink(videoSink) } catch (_: Exception) {}
+        }
         try { peerConnection?.close() } catch (_: Exception) {}
         peerConnection = null
         remoteStream = null
-        // DELETE no recurso WHEP encerra a sessão no SRS
+        remoteAudioTracks.clear()
+        remoteVideoTracks.clear()
         val resourceUrl = whepResourceUrl
         whepResourceUrl = null
         resourceUrl?.let { url ->
             scope.launch(Dispatchers.IO) {
-                try {
-                    http.newCall(Request.Builder().url(url).delete().build()).execute().close()
-                } catch (_: Exception) {}
+                deleteWhepResource(url)
             }
         }
     }

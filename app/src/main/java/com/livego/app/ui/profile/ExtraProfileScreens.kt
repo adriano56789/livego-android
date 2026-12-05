@@ -178,9 +178,18 @@ fun VideoScreen(
     LaunchedEffect(Unit) {
         val userId = AuthStore.currentUser?.id
         try {
-            val r = if (userId != null) ApiClient.api.getUserPhotoGallery(userId) else ApiClient.api.getInteractionsFeedPhotos()
-            photos = (r["photos"] ?: r["data"] ?: r["items"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
-        } catch (_: Exception) { photos = emptyList() }
+            if (userId != null) {
+                val response = ApiClient.api.getUserPhotoGallery(userId)
+                @Suppress("UNCHECKED_CAST")
+                photos = (response["photos"] ?: response["data"] ?: response["items"] ?: emptyList<Any>())
+                    as? List<Map<String, Any?>> ?: emptyList()
+            } else {
+                photos = ApiClient.api.getInteractionsFeedPhotos()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("VideoScreen", "Falha ao carregar o feed de mídia", e)
+            photos = emptyList()
+        }
         loading = false
     }
     Column(Modifier.fillMaxSize().background(BgDark)) {
