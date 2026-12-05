@@ -83,6 +83,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.EglBase
@@ -216,6 +217,7 @@ fun StreamRoomScreen(
     onBack: () -> Unit,
     onOpenProfile: (String) -> Unit = {},
     onOpenChat: (String) -> Unit = {},
+    isBroadcasterOverride: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -243,6 +245,7 @@ fun StreamRoomScreen(
     var isUiVisible by remember { mutableStateOf(true) }
     val showUi = isUiVisible || chatOpen
     var streamInfo by remember { mutableStateOf<Streamer?>(null) }
+    var streamInfoLoaded by remember { mutableStateOf(false) }
     var streamRaw by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var hostUser by remember { mutableStateOf<User?>(null) }
     var playError by remember { mutableStateOf<String?>(null) }
@@ -330,9 +333,18 @@ fun StreamRoomScreen(
         )
     }
 
-    val isBroadcaster = streamInfo?.hostId == user?.id ||
-        (streamInfo?.hostId == null && streamInfo?.id == user?.id)
-    val isSelfStreamer = hostUser?.id == user?.id || streamInfo?.hostId == user?.id
+    fun isCurrentHost(): Boolean {
+        val hostId = streamInfo?.hostId?.trim().orEmpty()
+        val currentId = user?.id?.trim().orEmpty()
+        val identification = user?.identification?.trim().orEmpty()
+        return isBroadcasterOverride ||
+            (hostId.isNotEmpty() &&
+                (hostId.equals(currentId, ignoreCase = true) ||
+                    (identification.isNotEmpty() && hostId.equals(identification, ignoreCase = true)))) ||
+            (hostId.isEmpty() && streamInfo?.id == user?.id)
+    }
+    val isBroadcaster = isCurrentHost()
+    val isSelfStreamer = isBroadcaster || hostUser?.id == user?.id
     // 🛡️ PODE MODERAR: host da sala ou moderador ativo (web: canModerateUsers)
     val canModerateUsers = isBroadcaster || user?.id in moderatorIds
 
@@ -360,6 +372,7 @@ fun StreamRoomScreen(
     LaunchedEffect(Unit) {
         renderer.init(eglBase.eglBaseContext, null)
         renderer.setEnableHardwareScaler(true)
+        renderer.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
         rendererReady = true
     }
     DisposableEffect(Unit) {
@@ -368,6 +381,25 @@ fun StreamRoomScreen(
 
     fun showToast(msg: String, type: ToastType = ToastType.INFO) {
         toast = ToastData(msg, type)
+    }
+
+    fun watchForFirstVideoFrame() {
+        renderer.addFrameListener({ frame ->
+            if (frame != null) scope.launch { isVideoPlaying = true }
+        }, 0.1f)
+    }
+
+    fun startViewerPlayback() {
+        playError = null
+        isVideoPlaying = false
+        watchForFirstVideoFrame()
+        player.play(Env.whepPlayUrl(streamInfo?.streamKey ?: streamId))
+        scope.launch {
+            delay(15_000)
+            if (!isVideoPlaying && playError == null) {
+                playError = "A transmissão não enviou vídeo."
+            }
+        }
     }
 
     // ── Chat helpers ───────────────────────────────────────────────
@@ -750,7 +782,9 @@ fun StreamRoomScreen(
                 streamRaw = st
                 streamInfo = screenGson.fromJson(screenGson.toJson(st), Streamer::class.java)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("StreamRoom", "Falha ao carregar detalhes da live $streamId", e)
+        }
         // Fallback: card da listagem de lives (mesmo payload do feed)
         if (streamInfo == null) {
             try {
@@ -761,7 +795,13 @@ fun StreamRoomScreen(
                         it.streamKey == streamId.removePrefix("stream_")
                 }
                 card?.let { streamInfo = it }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.w("StreamRoom", "Falha ao localizar live no feed $streamId", e)
+            }
+        }
+        streamInfoLoaded = true
+        if (streamInfo == null) {
+            android.util.Log.e("StreamRoom", "Live $streamId não encontrada; usando chave da rota.")
         }
 
         streamInfo?.let { s ->
@@ -962,8 +1002,7 @@ fun StreamRoomScreen(
 
         // isBroadcaster dentro dos listeners precisa do valor ATUAL (o `val`
         // da composição fica stale depois que streamInfo carrega).
-        fun hostNow() = streamInfo?.hostId == user?.id ||
-            (streamInfo?.hostId == null && streamInfo?.id == user?.id)
+        fun hostNow() = isCurrentHost()
 
         // 💬 live_message — payload {id,userId,userName,avatarUrl,level,text,
         //    timestamp,isRoulette,isCaption,captionLang,activeBubbleId...}
@@ -1331,10 +1370,10 @@ fun StreamRoomScreen(
             onRemoteStream = {},
             onFailed = { err -> playError = err; isVideoPlaying = false },
         )
-        val isHost = streamInfo?.let {
-            it.hostId == user?.id || (it.hostId == null && it.id == user?.id)
-        } == true
-        if (!isHost) player.play(Env.whepPlayUrl(streamInfo?.streamKey ?: streamId))
+        val isHost = isBroadcaster
+        if (!isHost) {
+            startViewerPlayback()
+        }
 
         // Mantém a sala aberta; cleanup ao sair da composição
         try {
@@ -1352,10 +1391,11 @@ fun StreamRoomScreen(
         streamInfo?.id,
         user?.id,
         rendererReady,
+        streamInfoLoaded,
         hostMediaPermissionsGranted,
         hostPublishRetry,
     ) {
-        if (!isBroadcaster || !rendererReady) return@LaunchedEffect
+        if (!isBroadcaster || !rendererReady || !streamInfoLoaded) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
             hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
             hostMediaPermissionLauncher.launch(
@@ -1373,8 +1413,15 @@ fun StreamRoomScreen(
         hostPublishError = null
         isVideoPlaying = false
         try {
+            watchForFirstVideoFrame()
             publisher.start(streamKey, renderer)
-            isVideoPlaying = true
+            val gotFrame = withTimeoutOrNull(12_000) {
+                while (!isVideoPlaying) delay(100)
+                true
+            } == true
+            if (!gotFrame) {
+                throw IllegalStateException("A câmera conectou, mas nenhum quadro de vídeo foi renderizado.")
+            }
             awaitCancellation()
         } catch (e: CancellationException) {
             throw e
@@ -1443,12 +1490,26 @@ fun StreamRoomScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(
-                    color = Color(0xFFA855F7), strokeWidth = 3.dp,
-                    modifier = Modifier.size(40.dp),
-                )
-                Spacer(Modifier.height(12.dp))
-                Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                if (playError == null) {
+                    CircularProgressIndicator(
+                        color = Color(0xFFA855F7), strokeWidth = 3.dp,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                } else {
+                    Text(
+                        playError.orEmpty(),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { startViewerPlayback() }) {
+                        Text("Tentar novamente")
+                    }
+                }
             }
         }
         if (isBroadcaster && !isVideoPlaying && !streamEnded) {

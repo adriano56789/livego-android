@@ -42,6 +42,7 @@ object Routes {
     const val HOME = "home"
     const val EXPLORE = "explore"
     const val STREAM = "stream/{streamId}"
+    const val HOST_STREAM = "host-stream/{streamId}"
     const val GOLIVE = "golive"
     const val MESSAGES = "messages"
     const val CHAT = "chat/{userId}"
@@ -98,6 +99,7 @@ object Routes {
     const val AGE_VERIFICATION_SETTINGS = "age-verification-settings"
 
     fun stream(id: String) = "stream/$id"
+    fun hostStream(id: String) = "host-stream/$id"
     fun chat(userId: String) = "chat/$userId"
     fun wallet(tab: String = "Diamante") = "wallet?tab=$tab"
     fun fans(userId: String) = "fans/$userId"
@@ -222,11 +224,22 @@ fun LiveGoNavHost() {
                 onBack = { nav.popBackStack() },
             )
         }
+        composable(
+            Routes.HOST_STREAM,
+            arguments = listOf(navArgument("streamId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val streamId = backStackEntry.arguments?.getString("streamId") ?: ""
+            StreamRoomScreen(
+                streamId = streamId,
+                isBroadcasterOverride = true,
+                onBack = { nav.popBackStack() },
+            )
+        }
         composable(Routes.GOLIVE) {
             GoLiveScreen(
                 onClose = { nav.popBackStack() },
                 onOpenStream = { id ->
-                    nav.navigate(Routes.stream(id)) {
+                    nav.navigate(Routes.hostStream(id)) {
                         popUpTo(Routes.GOLIVE) { inclusive = true }
                     }
                 },
