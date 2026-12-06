@@ -257,6 +257,7 @@ fun StreamRoomScreen(
     var playbackAttemptId by remember(streamId) { mutableIntStateOf(0) }
     var streamEnded by remember { mutableStateOf(false) }
     var hostPublishError by remember { mutableStateOf<String?>(null) }
+    var hostPublishRetry by remember { mutableIntStateOf(0) }
     var publishAnnounced by remember(streamId) { mutableStateOf(false) }
     val hostPublishReady by rememberUpdatedState(onHostPublishReady)
 
@@ -1440,6 +1441,7 @@ fun StreamRoomScreen(
         rendererReady,
         streamInfoLoaded,
         hostMediaPermissionsGranted,
+        hostPublishRetry,
     ) {
         if (!isBroadcaster || !rendererReady || !streamInfoLoaded) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
@@ -1455,32 +1457,44 @@ fun StreamRoomScreen(
             ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
             ?: streamInfo?.id?.takeIf { it.isNotBlank() }
             ?: streamId
-        val cameraCapture = HostStreamPublisher(context, eglBase.eglBaseContext)
-        val publisher = StreamPublishService(
-            scope = scope,
-            appContext = context,
-            captureStream = { facingMode -> cameraCapture.capture(renderer, facingMode) },
-            releaseStream = { media -> media?.close?.invoke() },
-        )
         hostPublishError = null
         isVideoPlaying = false
-        try {
-            watchForFirstVideoFrame()
-            publisher.startPublish(streamKey, renderer, user?.id)
-            if (!publishAnnounced) {
-                hostPublishReady(streamId)
-                publishAnnounced = true
+        watchForFirstVideoFrame()
+
+        // Backoff igual ao web (StreamRoom.tsx — retomada 2/5/10/20/35/50s):
+        // cobre RtcStreamBusy do SRS (sessão WHIP órfã de tentativa anterior),
+        // câmera ainda ocupada logo após o unbindAll do CameraX do GoLive e
+        // ICE lento. Sem retry a sala ficava preta para sempre.
+        val retryDelaysMs = longArrayOf(0L, 2_000L, 5_000L, 10_000L, 20_000L, 35_000L, 50_000L)
+        var lastPublishError: String? = null
+        for (attempt in retryDelaysMs.indices) {
+            if (attempt > 0) delay(retryDelaysMs[attempt])
+            val cameraCapture = HostStreamPublisher(context, eglBase.eglBaseContext)
+            val publisher = StreamPublishService(
+                scope = scope,
+                appContext = context,
+                captureStream = { facingMode -> cameraCapture.capture(renderer, facingMode) },
+                releaseStream = { media -> media?.close?.invoke() },
+            )
+            try {
+                android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
+                publisher.startPublish(streamKey, renderer, user?.id)
+                if (!publishAnnounced) {
+                    hostPublishReady(streamId)
+                    publishAnnounced = true
+                }
+                awaitCancellation()
+            } catch (e: CancellationException) {
+                publisher.stopPublish()
+                throw e
+            } catch (e: Exception) {
+                lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+                android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
+                publisher.stopPublish()
+                isVideoPlaying = false
             }
-            awaitCancellation()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
-            android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP", e)
-        } finally {
-            publisher.stopPublish()
-            isVideoPlaying = false
         }
+        hostPublishError = lastPublishError ?: "Não foi possível iniciar a transmissão."
     }
 
     // ── Sub-seção: VideoLayer ──
@@ -1569,6 +1583,10 @@ fun StreamRoomScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 32.dp),
                     )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { hostPublishRetry++ }) {
+                        Text("Tentar novamente")
+                    }
                 }
             }
         }
