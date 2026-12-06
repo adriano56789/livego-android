@@ -51,6 +51,9 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
+import com.livego.app.ui.screens.AppShellBridge
+import com.livego.app.ui.screens.BlockReportModal
+import com.livego.app.ui.screens.BlockStatus
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -117,6 +120,7 @@ fun BroadcasterProfileScreen(
     var followPending by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(0) } // 0=Obras 1=Curtidas 2=Detalhes
     var showMenu by remember { mutableStateOf(false) }
+    var blockStatus by remember { mutableStateOf<BlockStatus?>(null) }
     var viewerPhotos by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
 
     val isSelf = me?.id == userId
@@ -227,6 +231,65 @@ fun BroadcasterProfileScreen(
             curtidas = parsePhotos(ApiClient.api.getLikedPhotos(userId))
         } catch (_: Exception) { curtidas = emptyList() }
         loadingCurtidas = false
+    }
+
+    // Status anti-golpe do bloqueio — web BlockReportModal chama
+    // api.checkBlockStatus(currentUser.id, targetUser.id) ao abrir.
+    LaunchedEffect(showMenu) {
+        if (!showMenu) { blockStatus = null; return@LaunchedEffect }
+        val meId = currentUserId
+        if (isSelf || meId.isNullOrBlank()) { blockStatus = BlockStatus(canBlock = false); return@LaunchedEffect }
+        blockStatus = BlockStatus(isLoading = true)
+        try {
+            val res = ApiClient.api.checkBlockStatus(meId, userId)
+            @Suppress("UNCHECKED_CAST")
+            val restrictions = (res["restrictions"] as? List<*>)?.mapNotNull { it?.toString() }
+                ?: emptyList()
+            blockStatus = BlockStatus(
+                canBlock = mBool(res["canBlock"]),
+                reason = mStr(res["reason"]),
+                restrictions = restrictions,
+                message = mStr(res["message"]),
+            )
+        } catch (_: Exception) {
+            // Web: em erro, permite bloqueio por segurança
+            blockStatus = BlockStatus(canBlock = true)
+        }
+    }
+
+    fun blockUser() {
+        val meId = currentUserId ?: return
+        profileActionError = null
+        scope.launch {
+            try {
+                // Web registra a tentativa antes de bloquear (auditoria anti-golpe)
+                try {
+                    ApiClient.api.registerBlockAttempt(
+                        mapOf(
+                            "userId" to meId,
+                            "targetUserId" to userId,
+                            "reason" to "Bloqueio via perfil",
+                            "success" to true,
+                        ),
+                    )
+                } catch (_: Exception) {}
+                val response = ApiClient.api.blockUserById(userId)
+                check(response["success"] == true) {
+                    response["error"]?.toString() ?: "Não foi possível bloquear este usuário."
+                }
+                showMenu = false
+                AppShellBridge.addToast("Usuário bloqueado", ToastType.SUCCESS)
+                onBack()
+            } catch (e: Exception) {
+                profileActionError = e.message ?: "Não foi possível bloquear este usuário."
+            }
+        }
+    }
+
+    fun reportUser() {
+        // Web handleReportUser: apenas toast de confirmação (não persiste)
+        showMenu = false
+        AppShellBridge.addToast("Denúncia enviada", ToastType.SUCCESS)
     }
 
     val user = u
@@ -346,65 +409,9 @@ fun BroadcasterProfileScreen(
                                         modifier = Modifier.size(16.dp))
                                 }
                             }
-                            Box {
-                                GlassCircleButton(onClick = { showMenu = true }) {
-                                    Icon(Icons.Default.MoreVert, "Mais", tint = Color.White,
-                                        modifier = Modifier.size(18.dp))
-                                }
-                                DropdownMenu(
-                                    expanded = showMenu, onDismissRequest = { showMenu = false },
-                                    modifier = Modifier.background(Color(0xFF1C1C1E)),
-                                ) {
-                                    if (!isSelf) {
-                                        DropdownMenuItem(
-                                            text = { Text("Denunciar", color = Color.White, fontSize = 14.sp) },
-                                            onClick = {
-                                                showMenu = false
-                                                profileActionError = null
-                                                scope.launch {
-                                                    try {
-                                                        ApiClient.api.reportUser(userId,
-                                                            mapOf("reason" to "profile"))
-                                                    } catch (e: Exception) {
-                                                        profileActionError = e.message ?: "Não foi possível denunciar este usuário."
-                                                    }
-                                                }
-                                            },
-                                        )
-                                        if (isFollowing) {
-                                            DropdownMenuItem(
-                                                text = { Text("Deixar de seguir", color = Color.White, fontSize = 14.sp) },
-                                                onClick = {
-                                                    showMenu = false
-                                                    toggleFollow()
-                                                },
-                                            )
-                                        }
-                                        DropdownMenuItem(
-                                            text = { Text("Bloquear", color = Color(0xFFEF4444), fontSize = 14.sp) },
-                                            onClick = {
-                                                showMenu = false
-                                                profileActionError = null
-                                                scope.launch {
-                                                    try {
-                                                        val response = ApiClient.api.blockUserById(userId)
-                                                        check(response["success"] == true) {
-                                                            response["error"]?.toString() ?: "Não foi possível bloquear este usuário."
-                                                        }
-                                                        onBack()
-                                                    } catch (e: Exception) {
-                                                        profileActionError = e.message ?: "Não foi possível bloquear este usuário."
-                                                    }
-                                                }
-                                            },
-                                        )
-                                    } else {
-                                        DropdownMenuItem(
-                                            text = { Text("Fechar", color = Color.White, fontSize = 14.sp) },
-                                            onClick = { showMenu = false },
-                                        )
-                                    }
-                                }
+                            GlassCircleButton(onClick = { showMenu = true }) {
+                                Icon(Icons.Default.MoreVert, "Mais", tint = Color.White,
+                                    modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -745,6 +752,19 @@ fun BroadcasterProfileScreen(
                 }
             }
         }
+
+        // ══ Modal de ações — MESMO BlockReportModal do web
+        // (3-pontinhos do BroadcasterProfileScreen.tsx) ══
+        BlockReportModal(
+            isOpen = showMenu,
+            blockStatus = blockStatus,
+            onClose = { showMenu = false },
+            onUnfriend = if (!isSelf && isFollowing) {
+                { showMenu = false; toggleFollow() }
+            } else null,
+            onBlock = ::blockUser,
+            onReport = ::reportUser,
+        )
 
         profileActionError?.let {
             Text(

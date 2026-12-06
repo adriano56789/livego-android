@@ -1,6 +1,57 @@
 package com.livego.app.data
 
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
+import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
+import java.lang.reflect.Type
+
+/**
+ * `location` no backend é polimórfico: às vezes string ("Petrolina, PE",
+ * "desconhecido"), às vezes GeoJSON ({type:"Point",coordinates:[...]}) ou
+ * objeto de endereço. Gson não converte objeto → String (quebra o parse de
+ * TODA a lista de conversas/amigos com JsonSyntaxException). Este adapter
+ * aceita os três formatos e devolve String? sempre.
+ */
+class LocationStringDeserializer : JsonDeserializer<String?> {
+    override fun deserialize(
+        json: JsonElement?,
+        typeOfT: Type?,
+        context: JsonDeserializationContext?,
+    ): String? {
+        if (json == null || json.isJsonNull) return null
+        if (json.isJsonPrimitive) return json.asString
+        if (json.isJsonObject) {
+            val obj = json.asJsonObject
+            obj.get("address")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }?.let { return it }
+            val city = obj.get("city")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+            val state = obj.get("state")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+            return when {
+                city.isNotBlank() && state.isNotBlank() -> "$city, $state"
+                city.isNotBlank() -> city
+                state.isNotBlank() -> state
+                else -> null
+            }
+        }
+        return null
+    }
+}
+
+/**
+ * `replyTo` no backend vem como objeto OU string vazia ("") quando não há
+ * reply — Gson não converte STRING → Map. Devolve null para não-objetos.
+ */
+class ReplyToMapDeserializer : JsonDeserializer<Map<String, Any?>?> {
+    override fun deserialize(
+        json: JsonElement?,
+        typeOfT: Type?,
+        context: JsonDeserializationContext?,
+    ): Map<String, Any?>? {
+        if (json == null || !json.isJsonObject) return null
+        return context?.deserialize(json, Map::class.java) as? Map<String, Any?>
+    }
+}
 
 // ── Usuário ──────────────────────────────────────────────────────────
 data class User(
@@ -9,6 +60,7 @@ data class User(
     val name: String = "",
     val username: String = "",
     val email: String? = null,
+    @JsonAdapter(ReplyToMapDeserializer::class)
     val cadastral: Map<String, Any?>? = null,
     val avatarUrl: String? = null,
     val avatar: String? = null,
@@ -46,17 +98,20 @@ data class User(
     val showLocation: Boolean? = null,
     val pipEnabled: Boolean? = null,
     val chatPermission: String? = null,
+    @JsonAdapter(ReplyToMapDeserializer::class)
     val privateStreamSettings: Map<String, Boolean>? = null,
     val isLive: Boolean? = null,
     val streamStatus: String? = null,
     val currentStreamId: String? = null,
     val visitTimestamp: String? = null,
+    @JsonAdapter(LocationStringDeserializer::class)
     val location: String? = null,
     val platformEarnings: Double? = null,
     val ageVerified: Boolean? = null,
     val ageVerificationStatus: String? = null,
     val isVerified: Boolean? = null,
     @SerializedName("withdrawal_method")
+    @JsonAdapter(ReplyToMapDeserializer::class)
     val withdrawalMethod: Map<String, Any?>? = null,
 )
 
@@ -125,6 +180,7 @@ data class ChatMessage(
     val from: String? = null,
     val to: String? = null,
     val imageUrl: String? = null,
+    @JsonAdapter(ReplyToMapDeserializer::class)
     val replyTo: Map<String, Any?>? = null,
     val senderName: String? = null,
     val senderAvatar: String? = null,

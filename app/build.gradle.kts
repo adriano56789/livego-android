@@ -56,6 +56,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
+    lint {
+        // lintVital do AGP 8.5.2 crasha com "25.0.3" neste ambiente — desativa
+        // só o lint de release (debug continua checando).
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

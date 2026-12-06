@@ -10,6 +10,18 @@
 -dontwarn org.webrtc.**
 -keep class org.webrtc.** { *; }
 
+# webrtc-sdk (JNIGEN/jni_zero) — o JNI_OnLoad da libjingle procura essas
+# classes via FindClass; se o R8 renomear/remover, crash "java_class == null".
+-keep class org.jni_zero.** { *; }
+# JniZeroJni só existe quando o gerador jni_zero roda no app — na AAR
+# pré-compilada é referência morta. Regra oficial dos consumidores.
+-dontwarn org.jni_zero.JniZeroJni
+-keep @interface org.jni_zero.**
+-keep @interface org.webrtc.CalledByNative
+-keep @interface org.webrtc.CalledByNativeUnchecked
+-keep @interface org.webrtc.UsedReflectively
+-keepattributes *Annotation*
+
 # Gson — modelos de dados não podem ser ofuscados
 -keep class com.livego.app.data.** { *; }
 -keepattributes Signature, InnerClasses, EnclosingMethod
