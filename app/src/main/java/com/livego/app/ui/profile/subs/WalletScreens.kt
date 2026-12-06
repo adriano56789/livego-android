@@ -357,6 +357,55 @@ private fun Brush_gold() = androidx.compose.ui.graphics.Brush.linearGradient(
 // ══════════════════════════════════════════════════════════════════
 // Histórico de compras (PurchaseHistoryScreen web)
 // ══════════════════════════════════════════════════════════════════
+private fun histStr(m: Map<String, Any?>, vararg keys: String): String {
+    for (k in keys) when (val v = m[k]) {
+        is String -> if (v.isNotBlank()) return v
+        is Number -> return v.toString()
+        else -> {}
+    }
+    return ""
+}
+
+private fun histNum(m: Map<String, Any?>, vararg keys: String): Double {
+    for (k in keys) (m[k] as? Number)?.let { return it.toDouble() }
+    return 0.0
+}
+
+private fun histTsMs(m: Map<String, Any?>): Long {
+    fun parse(v: Any?): Long = when (v) {
+        is Number -> v.toLong()
+        is String -> {
+            val s = v.trim()
+            runCatching { java.time.Instant.parse(s).toEpochMilli() }.getOrElse {
+                runCatching {
+                    java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli()
+                }.getOrElse {
+                    runCatching {
+                        java.time.LocalDateTime.parse(s.replace(' ', 'T'))
+                            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    }.getOrDefault(0L)
+                }
+            }
+        }
+        is Map<*, *> -> parse(v["\$date"] ?: v["date"] ?: v["\$numberLong"])
+        else -> 0L
+    }
+    return parse(m["timestamp"] ?: m["createdAt"] ?: m["updatedAt"])
+}
+
+private fun histDateBR(ms: Long): String {
+    if (ms <= 0L) return ""
+    val d = java.util.Date(ms)
+    val cal = java.util.Calendar.getInstance().apply { time = d }
+    val months = listOf(
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+    )
+    val hh = String.format("%02d", cal.get(java.util.Calendar.HOUR_OF_DAY))
+    val mm = String.format("%02d", cal.get(java.util.Calendar.MINUTE))
+    return "${cal.get(java.util.Calendar.DAY_OF_MONTH)} de ${months[cal.get(java.util.Calendar.MONTH)]}, $hh:$mm"
+}
+
 @Composable
 fun PurchaseHistoryScreen(onBack: () -> Unit) {
     var items by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
@@ -365,55 +414,307 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val me by AuthStore.user.collectAsState()
 
+    // ─── Estado do estorno (igual ao web) ───
+    var estornoItem by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var reasons by remember { mutableStateOf<Map<String, String>?>(null) }
+    var reasonCode by remember { mutableStateOf("") }
+    var reasonDetail by remember { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var resultMsg by remember { mutableStateOf<String?>(null) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    fun openEstorno(item: Map<String, Any?>) {
+        estornoItem = item
+        reasonCode = ""
+        reasonDetail = ""
+        resultMsg = null
+        errorMsg = null
+        scope.launch {
+            try {
+                val res = ApiClient.api.estornoReasons()
+                @Suppress("UNCHECKED_CAST")
+                reasons = (res["reasons"] as? Map<String, Any?>)?.mapValues { it.value.toString() }
+                    ?: emptyMap()
+            } catch (e: Exception) {
+                errorMsg = e.message ?: "Não foi possível carregar os motivos."
+            }
+        }
+    }
+
+    fun submitEstorno() {
+        val item = estornoItem ?: return
+        if (reasonCode.isBlank()) { errorMsg = "Selecione um motivo."; return }
+        submitting = true
+        errorMsg = null
+        resultMsg = null
+        scope.launch {
+            try {
+                val orderId = histStr(item, "id", "_id", "orderId")
+                ApiClient.api.estornoRequest(
+                    mapOf(
+                        "orderId" to orderId,
+                        "reasonCode" to reasonCode,
+                        "reasonDetail" to reasonDetail,
+                    )
+                )
+                resultMsg = "Estorno solicitado. O valor correspondente ficou bloqueado na carteira da host por até 7 dias enquanto o banco confirma."
+                reasonCode = ""
+                reasonDetail = ""
+            } catch (e: Exception) {
+                errorMsg = e.message ?: "Falha ao solicitar estorno."
+            } finally {
+                submitting = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         scope.launch {
             try {
-                val res = ApiClient.api.getPurchaseHistory(me?.id ?: "")
-                @Suppress("UNCHECKED_CAST")
-                items = (res["purchases"] as? List<Map<String, Any?>>)
-                    ?: (res["data"] as? List<Map<String, Any?>>)
-                    ?: (res["transactions"] as? List<Map<String, Any?>>)
-                    ?: emptyList()
+                // Mesma regra do web: compras primeiro; se vazio, cai pro histórico de saques
+                var list = ApiClient.api.getPurchaseHistory(me?.id ?: "")
+                if (list.isEmpty()) {
+                    try {
+                        val res = ApiClient.api.getWithdrawalHistory(me?.id ?: "")
+                        @Suppress("UNCHECKED_CAST")
+                        list = (res["withdrawals"] as? List<Map<String, Any?>>) ?: emptyList()
+                    } catch (_: Exception) {}
+                }
+                items = list.sortedByDescending { histTsMs(it) }
             } catch (_: Exception) {}
             loading = false
         }
     }
 
+    val filtered = remember(items, filter) {
+        if (filter == "all") items else items.filter { histStr(it, "status") == filter }
+    }
+
     Column(Modifier.fillMaxSize().background(BgDark)) {
         TopBar("Histórico de Compras", onBack)
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("all" to "Todos", "diamonds" to "Diamantes", "vip" to "VIP").forEach { (code, label) ->
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                "all" to "Todos",
+                "Concluído" to "Concluído",
+                "Pendente" to "Pendente",
+                "Cancelado" to "Cancelado",
+            ).forEach { (code, label) ->
                 CategoryChip(label, filter == code) { filter = code }
             }
         }
         Spacer(Modifier.height(12.dp))
         if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (items.isEmpty()) {
+        else if (filtered.isEmpty()) {
             EmptyState(Icons.Default.CheckCircle, "Nenhuma compra encontrada.")
         } else {
-            LazyColumn(Modifier.padding(horizontal = 16.dp)) {
-                items(items) { p ->
+            LazyColumn(
+                Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
+                items(filtered) { p ->
+                    val type = histStr(p, "type")
+                    val desc = histStr(p, "description", "name", "packageName").ifBlank { "Compra" }
+                    val status = histStr(p, "status")
+                    val isFrame = type == "purchase_frame" || desc.lowercase().contains("quadro")
+                    val isPurchase = type == "purchase_diamonds"
+                    val amountBRL = histNum(p, "amountBRL", "amount", "price")
+                    val amountCoins = histNum(p, "amountCoins", "coins", "diamonds").toLong()
+                    val dateStr = histDateBR(histTsMs(p))
+                    val canEstorno = isPurchase && status == "Concluído"
+
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(BgCard).padding(14.dp),
+                            .background(Color(0xFF111216))
+                            .border(1.dp, Color(0xFF202128), RoundedCornerShape(14.dp))
+                            .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // Thumbnail — diamond azul pra quadros, recibo pros demais
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF0A0A0D)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(if (isFrame) "💎" else "🧾", fontSize = 22.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                (p["description"] ?: p["name"] ?: p["packageName"] ?: "Compra") as String,
-                                color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                desc, color = TextPrimary, fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                (p["date"] ?: p["createdAt"] ?: p["timestamp"] ?: "") as String,
-                                color = TextMuted, fontSize = 11.sp,
-                            )
+                            if (dateStr.isNotBlank()) {
+                                Text(dateStr, color = TextMuted, fontSize = 11.sp)
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            // Badge de status — igual ao web
+                            val (badgeText, badgeBg, badgeFg) = when (status) {
+                                "Concluído", "Processando", "Aprovado", "success" ->
+                                    Triple("Sucesso", Color(0xFF10B981).copy(alpha = 0.12f), Color(0xFF10B981))
+                                "Pendente", "pending", "Processando" ->
+                                    Triple(
+                                        if (isPurchase) "Aguardando Pagamento" else "Pendente",
+                                        Color(0xFFFACC15), Color(0xFF111216),
+                                    )
+                                else -> Triple("Cancelado", Color(0xFF881337).copy(alpha = 0.4f), Color(0xFFFB7185))
+                            }
+                            Box(
+                                Modifier.clip(RoundedCornerShape(999.dp))
+                                    .background(badgeBg)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                            ) {
+                                Text(badgeText, color = badgeFg, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                            }
                         }
-                        Text(
-                            "R$ ${((p["price"] ?: p["amount"] ?: 0) as? Number)?.let { String.format("%.2f", it.toDouble()) } ?: "0,00"}",
-                            color = AccentGold, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (isFrame) {
+                                Text(
+                                    "%,d".format(amountCoins),
+                                    color = Color(0xFF818CF8), fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text("Diamantes", color = Color(0xFF818CF8).copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            } else {
+                                Text(
+                                    "R$ ${String.format("%.2f", amountBRL).replace('.', ',')}",
+                                    color = Color(0xFFA1A1AA), fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                            }
+                            if (canEstorno) {
+                                Spacer(Modifier.height(6.dp))
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0xFF241A38))
+                                        .clickable { openEstorno(p) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                ) {
+                                    Text(
+                                        "Solicitar Estorno", color = Color(0xFF7A3BE9),
+                                        fontSize = 10.sp, fontWeight = FontWeight.Black,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ─── Modal de Estorno (igual ao web) ───
+    estornoItem?.let { item ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { if (!submitting) estornoItem = null },
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF141316))
+                    .border(1.dp, Color(0xFF27262A), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Solicitar Estorno", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        "×", color = Color(0xFF8A8894), fontSize = 22.sp,
+                        modifier = Modifier.clickable(enabled = !submitting) { estornoItem = null },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Ao solicitar, o valor correspondente fica bloqueado na carteira da host por até 7 dias enquanto o banco confirma com a plataforma. Só há devolução se a fraude for comprovada.",
+                    color = Color(0xFFA1A1AA), fontSize = 12.sp, lineHeight = 16.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                errorMsg?.takeIf { resultMsg == null }?.let {
+                    Text(it, color = Color(0xFFFB7185), fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFFB7185).copy(alpha = 0.1f))
+                            .padding(10.dp))
+                    Spacer(Modifier.height(8.dp))
+                }
+                resultMsg?.let {
+                    Text(it, color = Color(0xFF10B981), fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF10B981).copy(alpha = 0.1f))
+                            .padding(10.dp))
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                if (resultMsg == null) {
+                    Text("MOTIVO (CAUSA)", color = Color(0xFF8A8894), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        reasons?.forEach { (code, label) ->
+                            val sel = reasonCode == code
+                            Box(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(if (sel) Color(0xFF7A3BE9).copy(alpha = 0.15f) else Color(0xFF18191D))
+                                    .border(
+                                        1.dp,
+                                        if (sel) Color(0xFF7A3BE9).copy(alpha = 0.5f) else Color(0xFF27262A),
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .clickable { reasonCode = code; errorMsg = null }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    label, color = if (sel) Color.White else Color(0xFFA1A1AA),
+                                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                    if (reasonCode == "other") {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = reasonDetail,
+                            onValueChange = { reasonDetail = it },
+                            placeholder = { Text("Descreva o motivo...") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = false,
+                            maxLines = 3,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF8A3FFC).copy(alpha = 0.5f),
+                                unfocusedBorderColor = Color(0xFF27262A),
+                            ),
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (submitting || reasonCode.isBlank()) Color(0xFF7A3BE9).copy(alpha = 0.4f) else Color(0xFF7A3BE9))
+                            .clickable(enabled = !submitting && reasonCode.isNotBlank()) { submitEstorno() }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (submitting) "Enviando..." else "Confirmar Estorno",
+                            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black,
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF27262A))
+                            .clickable { estornoItem = null }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Fechar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
         }

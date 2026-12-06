@@ -261,8 +261,9 @@ interface LiveGoApi {
     @POST("api/checkout/credit-card")
     suspend fun checkoutCard(@Body body: Any): Map<String, Any?>
 
+    // Retorna array puro de PurchaseRecord (igual api.getPurchaseHistory do web)
     @GET("api/wallet/purchases/history/{userId}")
-    suspend fun getPurchaseHistory(@Path("userId") userId: String): Map<String, Any?>
+    suspend fun getPurchaseHistory(@Path("userId") userId: String): List<Map<String, Any?>>
 
     @GET("api/wallet/earnings/get/{userId}")
     suspend fun getEarnings(@Path("userId") userId: String): Map<String, Any?>

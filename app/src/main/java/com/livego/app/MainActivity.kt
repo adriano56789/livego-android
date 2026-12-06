@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -133,8 +134,20 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             toastStack = {
+                                // Web App.tsx: toast some sozinho em 3s
+                                // (setTimeout 3000). Aqui NADA removia o
+                                // toast — ficava preso até outro chegar.
                                 AppShellBridge.toasts.lastOrNull()?.let { t ->
-                                    ToastHost(toast = t)
+                                    LaunchedEffect(t) {
+                                        kotlinx.coroutines.delay(3_000)
+                                        AppShellBridge.dismissToast(t)
+                                    }
+                                    ToastHost(
+                                        toast = t,
+                                        modifier = Modifier.clickable {
+                                            AppShellBridge.dismissToast(t)
+                                        },
+                                    )
                                 }
                             },
                             inAppNotificationBanner = {

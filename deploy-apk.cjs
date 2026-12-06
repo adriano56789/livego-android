@@ -16,6 +16,7 @@ const FILES = [
   ['app-2.0.9.apk', 'app-2.0.9.apk'],
   ['app-2.0.9.apk.gz', 'app.apk.gz'],
   ['app-version.json', 'app-version.json'],
+  ['app-version.json.gz', 'app-version.json.gz'],
 ];
 
 const conn = new Client();

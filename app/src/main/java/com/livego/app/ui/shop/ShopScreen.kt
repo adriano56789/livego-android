@@ -281,7 +281,10 @@ private fun ShopItemCard(
             Text(item.description, color = Color(0xFF9CA3AF), fontSize = 12.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text("Duração: 7 dias", color = Color(0xFFA78BFA), fontSize = 12.sp)
+        val durDays = item.durationDays ?: item.duration
+        if (durDays != null && durDays > 0) {
+            Text("Duração: $durDays dias", color = Color(0xFFA78BFA), fontSize = 12.sp)
+        }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("🪙", fontSize = 14.sp)
