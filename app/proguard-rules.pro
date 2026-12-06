@@ -28,3 +28,9 @@
 -dontwarn com.ss.**
 -dontwarn com.pangle.**
 -dontwarn com.tiktok.**
+
+# AutoValue/javapoet (annotation processor vazado no classpath de alguma lib)
+# — classes javax.lang.model só existem em compile-time, nunca em runtime.
+-dontwarn javax.lang.model.**
+-dontwarn autovalue.shaded.**
+-dontwarn com.google.auto.value.**
