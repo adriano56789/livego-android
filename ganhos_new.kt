@@ -521,7 +521,7 @@ fun GanhosTab(onConfigure: () -> Unit) {
                         msg = "Erro ao solicitar saque"
                     }
                     isWithdrawing = false
-                }
+c                }
             },
             enabled = !withdrawDisabled,
             modifier = Modifier.fillMaxWidth().height(54.dp),

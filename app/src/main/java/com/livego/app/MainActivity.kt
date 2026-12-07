@@ -66,16 +66,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // "Bloquear prints e gravação de tela" (screenSecurityEnabled):
-                // quando ativo, a janela fica FLAG_SECURE — screenshots e
-                // gravações saem pretas, igual ao comportamento do app web.
-                LaunchedEffect(me?.screenSecurityEnabled == true) {
-                    if (me?.screenSecurityEnabled == true) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
-                }
+
 
                 val focusManager = LocalFocusManager.current
                 val keyboardController = LocalSoftwareKeyboardController.current

@@ -48,8 +48,10 @@ class ReplyToMapDeserializer : JsonDeserializer<Map<String, Any?>?> {
         typeOfT: Type?,
         context: JsonDeserializationContext?,
     ): Map<String, Any?>? {
-        if (json == null || !json.isJsonObject) return null
-        return context?.deserialize(json, Map::class.java) as? Map<String, Any?>
+        if (json == null || json.isJsonNull || !json.isJsonObject) return null
+        return runCatching {
+            context?.deserialize(json, Map::class.java) as? Map<String, Any?>
+        }.getOrNull()
     }
 }
 

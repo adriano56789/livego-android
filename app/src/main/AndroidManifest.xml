@@ -28,7 +28,7 @@
         android:label="LiveGo"
         android:supportsRtl="true"
         android:theme="@style/Theme.LiveGo"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         tools:targetApi="34">
 
         <activity
