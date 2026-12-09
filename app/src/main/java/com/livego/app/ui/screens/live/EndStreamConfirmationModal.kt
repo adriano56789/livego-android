@@ -1,6 +1,7 @@
 package com.livego.app.ui.screens.live
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,13 +25,15 @@ fun EndStreamConfirmationModal(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { onCancel() },
-        contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxSize().clickable { onCancel() },
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp).clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF1C1C1E).copy(alpha = 0.95f)).padding(32.dp)
-                .clickable(enabled = false) {},
+                .background(Color(0xE6131124))
+                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+                .padding(32.dp)
+                .clickable {},
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(

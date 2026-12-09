@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.livego.app.ui.screens.icons.CloseIcon
+import kotlinx.coroutines.delay
 
 data class FloatingNotifSender(val id: String = "", val name: String = "", val avatarUrl: String = "")
 data class FloatingNotificationData(
@@ -57,6 +59,11 @@ private fun FloatingNotifBanner(
     onDismiss: (String) -> Unit,
     onOpen: (FloatingNotificationData) -> Unit
 ) {
+    // Aviso rápido: some sozinho depois de alguns segundos (nunca fica preso).
+    LaunchedEffect(notification.id) {
+        delay(5_000)
+        onDismiss(notification.id)
+    }
     val senderName = notification.sender.name.ifEmpty { "Usuário" }
     val preview = notification.text.take(60)
     Column(modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).clickable { onOpen(notification) }) {

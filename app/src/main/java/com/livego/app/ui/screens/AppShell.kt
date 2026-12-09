@@ -21,6 +21,7 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.ui.components.ToastType
 import com.livego.app.ui.nav.Routes
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.livego.app.ui.screens.live.AgeVerificationGate
 import com.livego.app.ui.screens.live.EndStreamConfirmationModal
@@ -214,6 +215,20 @@ fun AppShell(
         } finally {
             reminderLoading = false
         }
+    }
+
+    // Convites/overlays transitórios: fecham sozinhos. Sem isto um convite
+    // PK/palco antigo (ou que o outro lado cancelou sem avisar) ficava por
+    // cima de tudo, esperando um clique para liberar o app.
+    LaunchedEffect(state.activePKInvite) {
+        val inv = state.activePKInvite ?: return@LaunchedEffect
+        delay(10_000)
+        if (state.activePKInvite === inv) state.activePKInvite = null
+    }
+    LaunchedEffect(state.stageInvite) {
+        val inv = state.stageInvite ?: return@LaunchedEffect
+        delay(10_000)
+        if (state.stageInvite === inv) state.stageInvite = null
     }
 
     // Guards do web: loading → spinner; sem user → spinner

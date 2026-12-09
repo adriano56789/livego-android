@@ -6005,3 +6005,251 @@ private val ZoomInIconVector: ImageVector by lazy {
         )
         .build()
 }
+
+// ════════════════════════════════════════════════════════════════════
+// Ícones do ToolsModal (components/ToolsModal.tsx do web) — mesmos SVGs
+// customizados do painel "Ferramentas de Interação"/"Ferramentas de Âncora".
+// ════════════════════════════════════════════════════════════════════
+private fun toolVector(
+    name: String,
+    strokePaths: List<String>,
+    filledPaths: List<String> = emptyList(),
+): ImageVector {
+    val builder = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.0f.dp,
+        defaultHeight = 24.0f.dp,
+        viewportWidth = 24.0f,
+        viewportHeight = 24.0f,
+    )
+    strokePaths.forEach { d ->
+        builder.addPath(
+            pathData = PathParser().parsePathString(d).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color(0xFF000000)),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+    filledPaths.forEach { d ->
+        builder.addPath(
+            pathData = PathParser().parsePathString(d).toNodes(),
+            fill = SolidColor(Color(0xFF000000)),
+            stroke = null,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+    return builder.build()
+}
+
+object ToolIcons {
+    /** CoHostIcon — dois usuários. */
+    val CoHost: ImageVector by lazy {
+        toolVector(
+            "ToolCoHost",
+            listOf(
+                "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+                "M13 7a4 4 0 11-8 0 4 4 0 018 0z",
+                "M22 21v-2a4 4 0 0 0-3-3.87",
+                "M16 3.13a4 4 0 0 1 0 7.75",
+            ),
+        )
+    }
+
+    /** ConvidarIcon — usuário + plus. */
+    val Invite: ImageVector by lazy {
+        toolVector(
+            "ToolInvite",
+            listOf(
+                "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+                "M13 7a4 4 0 11-8 0 4 4 0 018 0z",
+                "M19 8v6",
+                "M16 11h6",
+            ),
+        )
+    }
+
+    /** ChamadaIcon — telefone. */
+    val Call: ImageVector by lazy {
+        toolVector(
+            "ToolCall",
+            listOf(
+                "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
+            ),
+        )
+    }
+
+    /** BatalhaIcon — espadas cruzadas. */
+    val Battle: ImageVector by lazy {
+        toolVector(
+            "ToolBattle",
+            listOf(
+                "M4 20L20 4",
+                "M20 20L4 4",
+                "M6 14L10 18",
+                "M14 18L18 14",
+            ),
+        )
+    }
+
+    /** ChatBubbleIconCustom — balão quadrado. */
+    val ChatBubble: ImageVector by lazy {
+        toolVector(
+            "ToolChatBubble",
+            listOf("M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"),
+        )
+    }
+
+    /** PlaquinhaIcon — bandeira/plaquinha. */
+    val Sign: ImageVector by lazy {
+        toolVector(
+            "ToolSign",
+            listOf(
+                "M4 21V4h13.6l-2 3.6 2 3.6H4",
+                "M12 13v8",
+                "M14 17a2 2 0 11-4 0 2 2 0 014 0z",
+            ),
+        )
+    }
+
+    /** EmbelezarIcon — varinha com brilhos. */
+    val Beautify: ImageVector by lazy {
+        toolVector(
+            "ToolBeautify",
+            listOf(
+                "m15 4-2-2",
+                "M17 7l2-2",
+                "M12 2h2",
+                "M19 9l2-2",
+                "M19 2l-2 2",
+                "M2.27 21.73a2.38 2.38 0 0 0 3.36 0l16.1-16.1a2.38 2.38 0 0 0-3.36-3.36l-16.1 16.1a2.38 2.38 0 0 0 0 3.36Z",
+                "m18 10 2 2",
+            ),
+        )
+    }
+
+    /** MicrophoneIconCustom — microfone ligado. */
+    val Mic: ImageVector by lazy {
+        toolVector(
+            "ToolMic",
+            listOf(
+                "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z",
+                "M19 10v2a7 7 0 0 1-14 0v-2",
+                "M12 19v4",
+                "M8 23h8",
+            ),
+        )
+    }
+
+    /** MicrophoneOffIconCustom — microfone mutado. */
+    val MicOff: ImageVector by lazy {
+        toolVector(
+            "ToolMicOff",
+            listOf(
+                "M1 1l22 22",
+                "M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6",
+                "M17 11a6.97 6.97 0 0 1-1.5 4.5M12 19V23M8 23h8",
+                "M19 10v2a7 7 0 0 1-8.5 6.5M5 10v2",
+            ),
+        )
+    }
+
+    /** SoundOnIconCustom — alto-falante com ondas. */
+    val SoundOn: ImageVector by lazy {
+        toolVector(
+            "ToolSoundOn",
+            listOf(
+                "M11 5L6 9H2v6h4l5 4V5z",
+                "M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07",
+            ),
+        )
+    }
+
+    /** SoundOffIconCustom — alto-falante mutado. */
+    val SoundOff: ImageVector by lazy {
+        toolVector(
+            "ToolSoundOff",
+            listOf(
+                "M11 5L6 9H2v6h4l5 4V5z",
+                "M23 9l-6 6M17 9l6 6",
+            ),
+        )
+    }
+
+    /** TrocarCamIcon — câmera. */
+    val SwitchCamera: ImageVector by lazy {
+        toolVector(
+            "ToolSwitchCamera",
+            listOf(
+                "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z",
+                "M16 13a4 4 0 11-8 0 4 4 0 018 0z",
+            ),
+        )
+    }
+
+    /** ModerarIcon — círculo com metade preenchida. */
+    val Moderate: ImageVector by lazy {
+        toolVector(
+            "ToolModerate",
+            listOf("M22 12a10 10 0 11-20 0 10 10 0 0120 0z"),
+            listOf("M12 2v20a10 10 0 0 1 0-20z"),
+        )
+    }
+
+    /** ClarezaIcon — círculo com a outra metade preenchida. */
+    val Clarity: ImageVector by lazy {
+        toolVector(
+            "ToolClarity",
+            listOf("M22 12a10 10 0 11-20 0 10 10 0 0120 0z"),
+            listOf("M12 2v20a10 10 0 0 0 0-20z"),
+        )
+    }
+
+    /** TraducaoIcon — linhas + "A" estilizado. */
+    val Translate: ImageVector by lazy {
+        toolVector(
+            "ToolTranslate",
+            listOf(
+                "M4 5h9",
+                "M4 10h7",
+                "M4 15h5",
+                "M13 4l6 16",
+                "M16.5 11l3.5-4",
+                "M19.5 15l1.5-2",
+            ),
+        )
+    }
+
+    /** ShareIcon — compartilhar (nós). */
+    val Share: ImageVector by lazy {
+        toolVector(
+            "ToolShare",
+            listOf(
+                "M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186l5.572 3.142m-5.572-3.142l5.572-3.142m0 0a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185zm0 8.411a2.25 2.25 0 1 0 3.933 2.185 2.25 2.25 0 0 0-3.933-2.185z",
+            ),
+        )
+    }
+
+    /** DenunciarIcon — bandeira. */
+    val Report: ImageVector by lazy {
+        toolVector(
+            "ToolReport",
+            listOf(
+                "M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a1.125 1.125 0 0 0 .818-1.088V5.008c0-.6-.441-1.112-1.037-1.18l-3.166-.363a9 9 0 0 0-5.68 1.256l-.161.098a9 9 0 0 1-5.11 1.285L3 6v9z",
+            ),
+        )
+    }
+
+    /** HelpIcon — interrogação em círculo. */
+    val Help: ImageVector by lazy {
+        toolVector(
+            "ToolHelp",
+            listOf(
+                "M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z",
+            ),
+        )
+    }
+}

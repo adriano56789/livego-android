@@ -224,10 +224,10 @@ fun RouletteModal(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("GO", color = Color(0xFF4C1D95), fontSize = 20.sp, fontWeight = FontWeight.Black)
+                            Text("IR", color = Color(0xFF4C1D95), fontSize = 18.sp, fontWeight = FontWeight.Black)
                             if (displayCost > 0) {
-                                Box(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f)).border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                                    Text("${displayCost}💎", color = Color(0xFFFBBF24), fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                Box(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f)).border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.5f), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                    Text("${displayCost} 💎", color = Color(0xFFFBBF24), fontSize = 7.sp, fontWeight = FontWeight.Black)
                                 }
                             }
                         }
@@ -261,25 +261,31 @@ fun RouletteModal(
             if (!isSpinning) {
                 Spacer(Modifier.height(12.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFF581C87).copy(alpha = 0.9f), Color(0xFF1E1B4B).copy(alpha = 0.9f)))).border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.4f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF6D28D9), Color(0xFF4C1D95))))
+                            .border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.5f), RoundedCornerShape(50))
+                            .clickable(enabled = canEdit) { spinCostInput = spinCost.toString(); editingCostInline = true }
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         if (canEdit && editingCostInline) {
                             BasicTextField(
                                 value = spinCostInput, onValueChange = { spinCostInput = it.filter { c -> c.isDigit() } },
                                 modifier = Modifier.width(80.dp),
-                                textStyle = TextStyle(color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), singleLine = true
+                                textStyle = TextStyle(color = Color(0xFFFBBF24), fontSize = 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center), singleLine = true
                             )
                         } else {
                             Text(
-                                "Custo: ${displayCost}💴 por giro",
-                                color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clickable(enabled = canEdit) { spinCostInput = spinCost.toString(); editingCostInline = true }
+                                "${displayCost} 💎 DIAMANTES PRA RODAR",
+                                color = Color(0xFFFBBF24), fontSize = 13.sp, fontWeight = FontWeight.Black
                             )
                         }
                     }
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFF451A03).copy(alpha = 0.4f)).border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
-                            if (isHost) "Você é o host — gire para sortear!" else "Custa ${displayCost}💎 para girar",
-                            color = Color(0xFFFDE68A), fontSize = 12.sp, textAlign = TextAlign.Center
+                            if (isHost) "Cada rodada custa ${displayCost}💎 (definido por você). Você pode girar para testar." else "Custa ${displayCost}💎 para girar",
+                            color = Color(0xFFFDE68A), fontSize = 11.sp, textAlign = TextAlign.Center
                         )
                     }
                     Box(
@@ -289,7 +295,7 @@ fun RouletteModal(
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (isSpinning) "Girando..." else "GIRAR", color = Color(0xFF4C1D95), fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Text(if (isSpinning) "Girando..." else "GIRAR ROLETA", color = Color(0xFF4C1D95), fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                     }
                 }
             }

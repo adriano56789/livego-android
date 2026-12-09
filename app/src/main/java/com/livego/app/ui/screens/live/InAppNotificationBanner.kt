@@ -162,8 +162,9 @@ fun InAppNotificationBanner(
                         }
                     }
                 }
-                // barra de progresso (só topo, some sozinha — exceto AO VIVO)
-                if (isTop && n.type != InAppNotificationType.LIVE_STARTED) {
+                // Barra de progresso + auto-dismiss de TODOS os tipos (inclusive
+                // "AO VIVO"): nenhuma notificação pode ficar presa na tela.
+                if (isTop) {
                     var progress by remember(n.id) { mutableStateOf(0f) }
                     LaunchedEffect(n.id) {
                         val start = System.currentTimeMillis()
@@ -188,7 +189,10 @@ fun InAppNotificationBanner(
         }
     }
 
-    // visualizador de foto
+    // visualizador de foto — fecha sozinho para não prender a tela
+    LaunchedEffect(viewer) {
+        if (viewer != null) { kotlinx.coroutines.delay(6000); viewer = null }
+    }
     viewer?.let { n ->
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.95f)).clickable { viewer = null }, contentAlignment = Alignment.Center) {
             CloseIcon(Modifier.align(Alignment.TopEnd).padding(16.dp).size(24.dp).clickable { viewer = null }, tint = Color.White)

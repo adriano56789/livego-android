@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -58,6 +59,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,13 +72,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.core.Env
 import com.livego.app.data.*
 import com.livego.app.player.SdpObserverAdapter
 import com.livego.app.player.WhepPlayer
 import com.livego.app.services.FacingMode
 import com.livego.app.services.HostStreamPublisher
+import com.livego.app.services.LT_LANG
 import com.livego.app.services.StreamPublishService
+import com.livego.app.services.translateText
+import com.livego.app.ui.screens.icons.CloseIcon
+import com.livego.app.ui.screens.icons.ToolIcons
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
 import com.livego.app.ui.theme.*
@@ -243,6 +251,15 @@ fun StreamRoomScreen(
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var chatInput by remember { mutableStateOf("") }
     var chatOpen by remember { mutableStateOf(false) }
+    // Teclado real colado na barra branca (referência chat-keyboard-sandbox).
+    val imePx by rememberKeyboardInset()
+    val imeHeight = with(LocalDensity.current) { imePx.toDp() }
+    val keyboardOffset by animateDpAsState(
+        targetValue = if (chatOpen) imeHeight else 0.dp,
+        animationSpec = tween(250),
+        label = "chatKeyboardOffset",
+    )
+    val focusManager = LocalFocusManager.current
     // Web: swipe horizontal esconde/mostra a UI; teclado aberto força visível
     var isUiVisible by remember { mutableStateOf(true) }
     val showUi = isUiVisible || chatOpen
@@ -296,6 +313,15 @@ fun StreamRoomScreen(
             pkNowMs = System.currentTimeMillis()
         }
     }
+    // Banner de PK também é transitório: encerra sozinho quando o tempo
+    // acaba, mesmo que o evento pk_battle_end não chegue do servidor.
+    LaunchedEffect(pkBanner) {
+        val pk = pkBanner ?: return@LaunchedEffect
+        val endsAt = (pk["endsAt"] as? Number)?.toLong() ?: return@LaunchedEffect
+        val waitMs = (endsAt - System.currentTimeMillis()).coerceAtLeast(0L) + 5_000L
+        delay(waitMs)
+        if (pkBanner === pk) pkBanner = null
+    }
 
     // ── Presentes / eventos ────────────────────────────────────────
     var showGiftModal by remember { mutableStateOf(false) }
@@ -318,8 +344,22 @@ fun StreamRoomScreen(
     var pkInvite by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var userActionUser by remember { mutableStateOf<User?>(null) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
+    // Avisos/convites da sala são transitórios: aparecem e somem sozinhos.
+    // Sem isto o ToastHost ficava para sempre na tela e os popups de convite
+    // (live/PK) bloqueavam a sala esperando um clique que nunca vinha.
+    LaunchedEffect(toast) {
+        if (toast != null) { delay(3_000); toast = null }
+    }
+    LaunchedEffect(liveInvite) {
+        if (liveInvite != null) { delay(8_000); liveInvite = null }
+    }
+    LaunchedEffect(pkInvite) {
+        if (pkInvite != null) { delay(10_000); pkInvite = null }
+    }
     var unreadChat by remember { mutableIntStateOf(0) }
     var privateUnread by remember { mutableIntStateOf(0) }
+    // Dedup de legendas finais (web: knownMessageIdsRef)
+    val seenCaptionKeys = remember { mutableSetOf<String>() }
     var hostNotice by remember { mutableStateOf<String?>(null) }
     // 🛡️ Moderadores + silenciados (web: moderatorIds/mutedIds persistidos)
     var moderatorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -333,6 +373,11 @@ fun StreamRoomScreen(
     var hostNoticeText by remember { mutableStateOf("") }
     var hostNoticeActive by remember { mutableStateOf(false) }
     var showTranslationSettings by remember { mutableStateOf(false) }
+    // 🌐 Prefs de tradução/legendas (web: useTranslationPrefs) — persistidas
+    // em SharedPreferences e sincronizadas com /api/translation-settings.
+    var translationPrefs by remember {
+        mutableStateOf(com.livego.app.services.TranslationPrefs())
+    }
     var rouletteNotify by remember {
         mutableStateOf(
             context.getSharedPreferences("livego_prefs", android.content.Context.MODE_PRIVATE)
@@ -353,6 +398,32 @@ fun StreamRoomScreen(
     val isSelfStreamer = isBroadcaster || hostUser?.id == user?.id
     // 🛡️ PODE MODERAR: host da sala ou moderador ativo (web: canModerateUsers)
     val canModerateUsers = isBroadcaster || user?.id in moderatorIds
+
+    // 🌐 Carrega prefs de tradução locais + servidor (web: initTranslationSync)
+    LaunchedEffect(user?.id) {
+        com.livego.app.services.TranslationPrefsStore.init(context)
+        com.livego.app.services.TranslationPrefsStore.initTranslationSync(user?.id)
+        translationPrefs = com.livego.app.services.TranslationPrefsStore.getTranslationPrefs()
+    }
+
+    // 🎙️ Host: STT contínuo → send_live_caption (web: startCaptionRecognition).
+    // Só roda para o broadcaster com "Traduzir legendas" ligado; viewers
+    // recebem live_caption pelo socket (handle abaixo).
+    LaunchedEffect(isBroadcaster, streamEnded, translationPrefs.subtitles, translationPrefs.sourceLang, streamId, user?.id) {
+        if (!isBroadcaster || streamEnded || !translationPrefs.subtitles) return@LaunchedEffect
+        val uid = user?.id ?: return@LaunchedEffect
+        val stop = com.livego.app.services.CaptionService.start(
+            context = context,
+            lang = translationPrefs.sourceLang,
+            streamId = streamId,
+            userId = uid,
+            handlers = object : com.livego.app.services.CaptionService.Handlers {
+                override fun onFinal(text: String) {}
+                override fun onError(error: String) {}
+            },
+        )
+        try { awaitCancellation() } finally { stop() }
+    }
 
     // ── Player WebRTC ──────────────────────────────────────────────
     val renderer = remember { SurfaceViewRenderer(context) }
@@ -489,6 +560,9 @@ fun StreamRoomScreen(
             streamId, me.id, me.name, text, me.avatarUrl ?: me.avatar ?: ""
         )
         chatInput = ""
+        // Referência chat-keyboard-sandbox: enviar fecha o teclado.
+        chatOpen = false
+        focusManager.clearFocus()
     }
 
     fun handleLike() {
@@ -1129,26 +1203,39 @@ fun StreamRoomScreen(
             }
         })
 
-        // 🎙️ Legendas ao vivo — interim atualiza a MESMA bolha (id estável por cid)
+        // 🎙️ Legendas ao vivo — réplica de hooks/useStreamChat.ts.
+        //    Só aparece com "Traduzir legendas" ligado; parciais mostram na
+        //    hora no idioma falado e o final substitui a MESMA bolha (cid)
+        //    traduzido para o idioma do espectador.
         on("live_caption", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                val text = json.optString("text")
+                val text = json.optString("text").trim()
                 if (text.isBlank()) return@launch
-                val cid = json.optString("cid")
+                val prefs = com.livego.app.services.TranslationPrefsStore.getTranslationPrefs()
+                if (!prefs.subtitles) return@launch
+                val srcCode = json.optString("lang", "pt").ifEmpty { "pt" }
                 val interim = json.optBoolean("interim", false)
-                val capId = if (cid.isNotBlank()) {
-                    "cap_${json.optString("userId")}_$cid"
-                } else "cap_${System.currentTimeMillis()}"
+                val cid = json.optString("cid")
+                val capUserId = json.optString("userId")
+                val capKey = "cap_${capUserId}_${json.optString("timestamp")}_${text.take(40)}"
+                if (!interim && !seenCaptionKeys.add(capKey)) return@launch
+                val viewerCode = LT_LANG[prefs.lang] ?: "pt"
+                val msgId = if (cid.isNotBlank()) "cap_${capUserId}_$cid" else capKey
+                val display = when {
+                    interim -> "$text…"
+                    viewerCode == srcCode || viewerCode == "auto" -> text
+                    else -> translateText(text, prefs.lang, srcCode) ?: text
+                }
                 upsertChat(
                     ChatMessage(
-                        id = capId,
+                        id = msgId,
                         type = "chat",
-                        user = json.optString("userName", "Legenda"),
-                        userId = json.optString("userId"),
-                        message = if (interim) "$text…" else text,
+                        user = json.optString("userName").ifEmpty { "Legenda" },
+                        userId = capUserId,
+                        message = display,
                         isCaption = true,
-                        captionLang = json.optString("lang", "pt"),
+                        captionLang = srcCode,
                         isInterim = interim.takeIf { it },
                         timestamp = System.currentTimeMillis(),
                     )
@@ -1504,7 +1591,7 @@ fun StreamRoomScreen(
     Box(
         Modifier.fillMaxSize()
             .clickable {
-                if (chatOpen) { chatOpen = false; chatInput = "" }
+                if (chatOpen) { chatOpen = false; chatInput = ""; focusManager.clearFocus() }
                 if (showBeauty) showBeauty = false
             }
             .pointerInput(Unit) {
@@ -2261,6 +2348,7 @@ fun StreamRoomScreen(
     if (showUi) Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .padding(horizontal = 8.dp)
+            .padding(bottom = keyboardOffset)
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
@@ -2277,7 +2365,7 @@ fun StreamRoomScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth()
-                    .height(if (chatOpen) 128.dp else 192.dp),
+                    .height(if (chatOpen) 125.dp else 220.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 reverseLayout = true,
                 contentPadding = PaddingValues(bottom = 4.dp),
@@ -2497,9 +2585,9 @@ fun StreamRoomScreen(
             // bg-neutral-100 h-11 text-xl, emoji toggle, send rose-500,
             // chevron p/ recolher. Foco automático abre o teclado.
             Row(
-                Modifier.fillMaxWidth().height(56.dp)
+                Modifier.fillMaxWidth().height(44.dp)
                     .background(Color.White)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 chatFocusRequester.let { fr ->
@@ -2507,12 +2595,14 @@ fun StreamRoomScreen(
                         if (chatOpen) {
                             kotlinx.coroutines.delay(80)
                             runCatching { fr.requestFocus() }
+                            // Mantém a última mensagem visível acima da barra/teclado.
+                            runCatching { listState.animateScrollToItem(0) }
                         }
                     }
                 }
                 // Pill de input cinza — web: h-11 rounded-full bg-neutral-100
                 Box(
-                    Modifier.weight(1f).height(44.dp)
+                    Modifier.weight(1f).height(32.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color(0xFFF5F5F5))
                         .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(999.dp)),
@@ -2523,7 +2613,7 @@ fun StreamRoomScreen(
                         onValueChange = { chatInput = it.take(300) },
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color(0xFF171717), fontSize = 20.sp,
+                            color = Color(0xFF171717), fontSize = 14.sp,
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(
@@ -2536,7 +2626,7 @@ fun StreamRoomScreen(
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (chatInput.isEmpty()) {
                                     Text("Diga oi...", color = Color(0xFF737373),
-                                        fontSize = 20.sp)
+                                        fontSize = 14.sp)
                                 }
                                 inner()
                             }
@@ -2546,7 +2636,7 @@ fun StreamRoomScreen(
                 Spacer(Modifier.width(8.dp))
                 // Emoji/teclado — web: w-9 h-9 Smile / KeyboardIcon rose-500
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape)
+                    Modifier.size(32.dp).clip(CircleShape)
                         .clickable { runCatching { chatFocusRequester.requestFocus() } },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2556,7 +2646,7 @@ fun StreamRoomScreen(
                 Spacer(Modifier.width(6.dp))
                 // Enviar — web: w-9 h-9 rose-500 / neutral-200, Send w-4
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape)
+                    Modifier.size(32.dp).clip(CircleShape)
                         .background(
                             if (chatInput.isNotBlank()) Color(0xFFF43F5E)
                             else Color(0xFFE5E5E5)
@@ -2573,7 +2663,7 @@ fun StreamRoomScreen(
                 // Recolher — web: w-8 h-8 ChevronDown neutral-400
                 Box(
                     Modifier.size(32.dp).clip(CircleShape)
-                        .clickable { chatOpen = false; chatInput = "" },
+                        .clickable { chatOpen = false; chatInput = ""; focusManager.clearFocus() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Default.KeyboardArrowDown, "Fechar",
@@ -2672,8 +2762,15 @@ fun StreamRoomScreen(
     @Composable
     fun BoxScope.EffectsLayer() {
     // 12. Efeito de entrada VIP (web: JoinEffectOverlay — 1x ao conectar)
+    // 📍 POSIÇÃO = a mesma do web (components/live/JoinEffectOverlay.tsx:
+    //    "fixed inset-0 flex items-end justify-center pb-64px"): a faixa fica
+    //    colada ACIMA da barra de digitação — não no meio nem no topo da tela.
     joinEffect?.let { (name, avatar) ->
-        Box(Modifier.align(Alignment.Center).width(320.dp)) {
+        Box(
+            Modifier.align(Alignment.BottomCenter)
+                .width(320.dp)
+                .padding(bottom = 72.dp)
+        ) {
             JoinEffectOverlay(userName = name, onFinished = { joinEffect = null })
         }
     }
@@ -2823,11 +2920,23 @@ fun StreamRoomScreen(
             showToast("Central de ajuda: livego.store/ajuda", ToastType.INFO)
         },
     )
-    TranslationSettingsModal(
-        visible = showTranslationSettings,
-        userId = user?.id ?: "",
+    com.livego.app.ui.screens.TranslationSettingsModal(
+        isOpen = showTranslationSettings,
+        prefs = com.livego.app.ui.screens.TranslationPrefs(
+            subtitles = translationPrefs.subtitles,
+            chat = translationPrefs.chat,
+            lang = translationPrefs.lang,
+            sourceLang = translationPrefs.sourceLang,
+        ),
         onClose = { showTranslationSettings = false },
-        onSave = { _, _ -> },
+        onPrefsChange = { p ->
+            translationPrefs = com.livego.app.services.TranslationPrefsStore.patch(
+                subtitles = p.subtitles,
+                chat = p.chat,
+                lang = p.lang,
+                sourceLang = p.sourceLang,
+            )
+        },
     )
 
     BeautyEffectsPanel(
@@ -2963,6 +3072,10 @@ fun StreamRoomScreen(
     }
 
     // ── UI ─────────────────────────────────────────────────────────
+    // Fecha a função local ModalsLayer() ANTES da UI raiz. Sem este `}` a
+    // composição inteira (vídeo, header, chat, modais) fica presa dentro de
+    // ModalsLayer(), que nunca é chamada no nível superior → tela preta.
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
 
         VideoLayer()
@@ -2975,7 +3088,6 @@ fun StreamRoomScreen(
         HeartsLayer()
         EffectsLayer()
         ModalsLayer()
-        }
     }
 }
 
@@ -3040,9 +3152,10 @@ internal fun StreamChatItem(
             ) {
                 Box(
                     Modifier.width(260.dp).heightIn(min = 52.dp)
+                        // Web: top-1 — o balão de entrada fica um pouco mais baixo.
+                        .offset(y = 4.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                        // Sem fundo/sombra: a entrada aparece limpa sobre o vídeo.
                         .clickable { onUserClick(msg.userId ?: "") }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
@@ -3753,7 +3866,7 @@ internal fun ModalGridButton(
 internal const val MAX_PINNED_GIFTS = 5
 
 internal data class ToolItem(
-    val icon: String,
+    val icon: ImageVector? = null,
     val label: String,
     val hasDot: Boolean = false,
     val isActive: Boolean = false,
@@ -3845,8 +3958,7 @@ internal fun StreamToolsModal(
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("✕", color = Color(0xFFD1D5DB), fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold)
+                                        CloseIcon(Modifier.size(18.dp), tint = Color(0xFFD1D5DB))
                 }
             }
 
@@ -3955,15 +4067,15 @@ internal fun StreamToolsModal(
                 // ── 2. Ferramentas de Interação ─────────────────────
                 ToolsSectionCard("Ferramentas de Interação") {
                     ToolGrid(listOf(
-                        ToolItem("🤝", "Co-host") { onCoHost() },
-                        ToolItem("📩", "Convidar") { onInvite() },
-                        ToolItem("📞", "Chamada", hasDot = true) { onCall() },
-                        ToolItem("⚔️", if (isPKBattleActive) "Encerrar PK" else "Batalha") {
+                        ToolItem(ToolIcons.CoHost, "Co-host") { onCoHost() },
+                        ToolItem(ToolIcons.Invite, "Convidar") { onInvite() },
+                        ToolItem(ToolIcons.Call, "Chamada", hasDot = true) { onCall() },
+                        ToolItem(ToolIcons.Battle, if (isPKBattleActive) "Encerrar PK" else "Batalha") {
                             // Web ToolsModal: PK ativa → onEndPKBattle (requestBattleEnd)
                             if (isPKBattleActive && onEndPKBattle != null) onEndPKBattle()
                             else onBattle()
                         },
-                        ToolItem("💬", "Roleta no Chat", isActive = rouletteNotify) {
+                        ToolItem(ToolIcons.ChatBubble, "Roleta no Chat", isActive = rouletteNotify) {
                             onToggleRouletteNotify()
                         },
                     ))
@@ -3972,32 +4084,32 @@ internal fun StreamToolsModal(
                 // ── 3. Ferramentas de Âncora ────────────────────────
                 ToolsSectionCard("Ferramentas de Âncora") {
                     ToolGrid(listOf(
-                        ToolItem("🪧", "Plaquinha") {
+                        ToolItem(ToolIcons.Sign, "Plaquinha") {
                             onHostNoticeToggle(!hostNoticeActive)
                         },
-                        ToolItem("💄", "Embelezar", hasDot = true) { onBeauty() },
-                        ToolItem(if (micMuted) "🎙️" else "🎤", "Microfone",
+                        ToolItem(ToolIcons.Beautify, "Embelezar", hasDot = true) { onBeauty() },
+                        ToolItem(if (micMuted) ToolIcons.MicOff else ToolIcons.Mic, "Microfone",
                             isActive = !micMuted) { onToggleMic() },
-                        ToolItem(if (soundMuted) "🔇" else "🔊", "Som",
+                        ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
                             isActive = !soundMuted) { onToggleSound() },
-                        ToolItem("🔄", "Trocar Câm") {
+                        ToolItem(ToolIcons.SwitchCamera, "Trocar Câm") {
                             // Web: streamPublishService.switchCamera — no Android
                             // o GoLive troca; na sala de espectador não se aplica.
                             onClose()
                         },
-                        ToolItem("🛡️", "Moderar", isActive = isModerationActive) {
+                        ToolItem(ToolIcons.Moderate, "Moderar", isActive = isModerationActive) {
                             onToggleModeration()
                         },
-                        ToolItem("📺", "Clareza") { onClarity() },
-                        ToolItem("💬", "Chat", hasDot = true) { onPrivateChat() },
-                        ToolItem("➕", "Seguir Auto", isActive = autoFollowEnabled) {
+                        ToolItem(ToolIcons.Clarity, "Clareza") { onClarity() },
+                        ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
+                        ToolItem(ToolIcons.Invite, "Seguir Auto", isActive = autoFollowEnabled) {
                             onToggleAutoFollow()
                         },
-                        ToolItem("✉️", "Convite Auto", isActive = autoInviteEnabled) {
+                        ToolItem(ToolIcons.Invite, "Convite Auto", isActive = autoInviteEnabled) {
                             onToggleAutoInvite()
                         },
-                        ToolItem("🌐", "Tradução") { onTranslation() },
-                        ToolItem("↗️", "Compartilhar") { onShare() },
+                        ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
+                        ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
                     ))
                 }
 
@@ -4150,13 +4262,13 @@ internal fun StreamToolsModal(
                 // ── Espectador: Ações do Espectador ─────────────────
                 ToolsSectionCard("Ações do Espectador") {
                     ToolGrid(listOf(
-                        ToolItem("↗️", "Compartilhar") { onShare() },
-                        ToolItem(if (soundMuted) "🔇" else "🔊", "Som",
+                        ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
+                        ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
                             isActive = !soundMuted) { onToggleSound() },
-                        ToolItem("💬", "Chat", hasDot = true) { onPrivateChat() },
-                        ToolItem("🌐", "Tradução") { onTranslation() },
-                        ToolItem("🚩", "Denunciar") { onReport() },
-                        ToolItem("❓", "Ajuda") { onHelp() },
+                        ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
+                        ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
+                        ToolItem(ToolIcons.Report, "Denunciar") { onReport() },
+                        ToolItem(ToolIcons.Help, "Ajuda") { onHelp() },
                     ))
                 }
             }
@@ -4212,7 +4324,7 @@ internal fun ToolGrid(tools: List<ToolItem>) {
                                 .clickable(enabled = tool.enabled) { tool.onClick() },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(tool.icon, fontSize = 22.sp)
+                            tool.icon?.let { Icon(it, null, tint = if (tool.isActive) Color.White else Color(0xFF9EA3B5), modifier = Modifier.size(28.dp)) }
                         }
                         if (tool.hasDot) {
                             Box(

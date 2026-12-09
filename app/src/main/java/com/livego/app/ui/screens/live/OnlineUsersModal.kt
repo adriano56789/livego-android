@@ -45,16 +45,25 @@ fun OnlineUsersModal(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    Box(
+        modifier.fillMaxSize().clickable(onClick = onClose),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         Column(
             Modifier.fillMaxWidth().fillMaxHeight(0.92f)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(Color(0xFF14161D))
+                .background(Color(0xF214161D))
+                .border(
+                    1.dp,
+                    Color.White.copy(alpha = 0.06f),
+                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                )
+                .clickable { }
         ) {
             // header
             Box(Modifier.fillMaxWidth().padding(16.dp)) {
                 CloseIcon(Modifier.align(Alignment.CenterStart).size(20.dp).clickable { onClose() }, tint = Color.White)
-                Text("Usuários online (${users.size})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                Text("Usuários Online (${users.size})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                 LinkIcon(Modifier.align(Alignment.CenterEnd).size(20.dp), tint = Color.White)
             }
             // lista

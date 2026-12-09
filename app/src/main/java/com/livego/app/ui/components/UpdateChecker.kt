@@ -103,6 +103,17 @@ fun UpdateChecker() {
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
 
+    // O aviso de atualização também é transitório: se o usuário não agir,
+    // ele fecha sozinho ("Depois") para não ficar preso bloqueando o app.
+    LaunchedEffect(remote, downloading, dismissed) {
+        val r = remote ?: return@LaunchedEffect
+        if (dismissed || downloading || r.versionCode <= BuildConfig.VERSION_CODE) {
+            return@LaunchedEffect
+        }
+        delay(15_000)
+        if (!downloading) dismissed = true
+    }
+
     val info = remote ?: return
     if (dismissed || info.versionCode <= BuildConfig.VERSION_CODE) return
 

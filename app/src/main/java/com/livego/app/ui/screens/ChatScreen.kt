@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -24,12 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import coil.compose.AsyncImage
 import com.livego.app.ui.screens.icons.*
 import java.text.SimpleDateFormat
@@ -112,7 +118,7 @@ fun ChatScreen(
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
-    val keyboardInset by com.livego.app.hooks.rememberKeyboardInset()
+    val inputFocusRequester = remember { FocusRequester() }
 
     Column(modifier = modifier.fillMaxSize().background(Color(0xFF131317))) {
         // header glass 72dp
@@ -269,7 +275,6 @@ fun ChatScreen(
                 .fillMaxWidth()
                 .background(Color(0xFF1B191E).copy(alpha = 0.95f))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-                .imePadding()
         ) {
             // preview de resposta
             if (replyTo != null) {
@@ -349,10 +354,12 @@ fun ChatScreen(
                     BasicTextField(
                         value = inputText,
                         onValueChange = onInputChange,
-                        singleLine = false,
+                        singleLine = true,
                         textStyle = TextStyle(color = Color.White, fontSize = 19.sp),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFFD75C4C)),
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { if (inputText.isNotBlank() || !selectedImageUri.isNullOrBlank()) onSend() }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester)
                     )
                 }
                 val canSend = inputText.isNotBlank() || !selectedImageUri.isNullOrBlank()
@@ -436,29 +443,27 @@ private fun ChatBubbleItem(
                     }
                 }
 
-                // header do remetente (outro usuário) - como web: nome + badge nível
-                if (!isMe) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
+                // header do remetente — web mostra nome + nível em ambas as bolhas.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
+                ) {
+                    Text(
+                        msg.senderName.ifBlank { if (isMe) "Você" else "Usuário" },
+                        color = if (isMe) Color(0xFFFDE68A) else Color(0xFF67E8F9),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFF64748B), RoundedCornerShape(4.dp))
+                            .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        Text(
-                            msg.senderName.ifBlank { "Usuário" },
-                            color = Color(0xFF67E8F9), // cyan-300 (web)
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Box(
-                            modifier = Modifier
-                                .background(Color(0xFF64748B), RoundedCornerShape(4.dp))
-                                .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 1.dp)
-                        ) {
-                            Text("Lvl. ${msg.senderLevel ?: 1}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                        }
+                        Text("Lvl. ${msg.senderLevel.coerceAtLeast(1)}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
 
@@ -489,10 +494,11 @@ private fun ChatBubbleItem(
                             Text(
                                 msg.text,
                                 color = Color(0xFFF3F4F6), // gray-100 (web)
-                                fontSize = 14.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,
-                                lineHeight = 20.sp,
-                                modifier = Modifier.padding(end = 18.dp, bottom = 2.dp)
+                                lineHeight = 26.sp,
+                                softWrap = true,
+                                modifier = Modifier.padding(end = 18.dp, bottom = 18.dp)
                             )
                         } else if (imageOnly) {
                             // espa?o para o hor?rio n?o cobrir totalmente

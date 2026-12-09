@@ -60,8 +60,7 @@ fun EntryChatMessage(
             .widthIn(max = 280.dp)
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.45f))
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            // Sem fundo/sombra: a entrada aparece limpa sobre o vídeo.
             .clickable { if (onModerationClick != null) onModerationClick() else onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

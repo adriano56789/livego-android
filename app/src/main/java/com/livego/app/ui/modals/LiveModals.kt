@@ -2603,7 +2603,7 @@ fun EntryChatMessage(userName: String, avatarUrl: String?, modifier: Modifier = 
         Spacer(Modifier.width(6.dp))
         Text(
             "$userName entrou na live", color = OnlineGreen, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha=0.4f)).padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }

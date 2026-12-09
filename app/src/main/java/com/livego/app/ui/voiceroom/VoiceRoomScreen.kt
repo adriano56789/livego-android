@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -32,7 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +54,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import com.livego.app.data.*
+import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.player.VoiceSfuService
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
@@ -109,6 +117,16 @@ fun VoiceRoomScreen(
     var chatOpen by remember { mutableStateOf(false) }
     var isUiVisible by remember { mutableStateOf(true) }
     val showUi = isUiVisible || chatOpen
+    // Teclado real colado na barra branca (referência chat-keyboard-sandbox).
+    val imePx by rememberKeyboardInset()
+    val imeHeight = with(LocalDensity.current) { imePx.toDp() }
+    val keyboardOffset by animateDpAsState(
+        targetValue = if (chatOpen) imeHeight else 0.dp,
+        animationSpec = tween(250),
+        label = "voiceChatKeyboardOffset",
+    )
+    val chatFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     var unreadChat by remember { mutableIntStateOf(0) }
 
     // ── Social ────────────────────────────────────────────────────
@@ -148,6 +166,14 @@ fun VoiceRoomScreen(
     var moderatorIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var mutedIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
+    // Avisos/convites da sala de voz são transitórios: somem sozinhos para
+    // nunca ficarem presos bloqueando o uso (toast e convite de palco).
+    LaunchedEffect(toast) {
+        if (toast != null) { delay(3_000); toast = null }
+    }
+    LaunchedEffect(stageInvite) {
+        if (stageInvite != null) { delay(8_000); stageInvite = null }
+    }
     var joinEffect by remember { mutableStateOf<Pair<String, String?>?>(null) }
 
     // ── Sala privada / bloqueio ───────────────────────────────────
@@ -528,6 +554,9 @@ fun VoiceRoomScreen(
         if (text.isEmpty() || uid.isEmpty()) return
         SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.avatarUrl ?: "")
         chatInput = ""
+        // Referência chat-keyboard-sandbox: enviar fecha o teclado.
+        chatOpen = false
+        focusManager.clearFocus()
     }
 
     fun handleLike() {
@@ -721,7 +750,7 @@ fun VoiceRoomScreen(
                     }
                 }
                 .clickable {
-                    if (chatOpen) { chatOpen = false; chatInput = "" }
+                    if (chatOpen) { chatOpen = false; chatInput = ""; focusManager.clearFocus() }
                 },
         ) {
             if (loading) {
@@ -1106,12 +1135,20 @@ fun VoiceRoomScreen(
         // ═══ CHAT ═══
         if (showUi) Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 8.dp)
+                .padding(bottom = keyboardOffset),
         ) {
+            LaunchedEffect(chatOpen) {
+                if (chatOpen) {
+                    delay(80)
+                    runCatching { chatFocusRequester.requestFocus() }
+                    runCatching { listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0)) }
+                }
+            }
             Box(Modifier.fillMaxWidth()) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = if (chatOpen) 128.dp else 176.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = if (chatOpen) 125.dp else 220.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     items(messages, key = { it.id }) { msg ->
@@ -1212,7 +1249,7 @@ fun VoiceRoomScreen(
                     }
                 }
             } else {
-                Row(Modifier.fillMaxWidth().height(56.dp)
+                Row(Modifier.fillMaxWidth().height(44.dp)
                     .clip(RoundedCornerShape(999.dp)).background(Color.White)
                     .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -1221,13 +1258,14 @@ fun VoiceRoomScreen(
                         onValueChange = { chatInput = it.take(300) },
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color(0xFF171717), fontSize = 20.sp),
+                            color = Color(0xFF171717), fontSize = 14.sp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        modifier = Modifier.weight(1f),
+                        keyboardActions = KeyboardActions(onSend = { sendMessage() }),
+                        modifier = Modifier.weight(1f).focusRequester(chatFocusRequester),
                         decorationBox = { inner ->
                             Box {
                                 if (chatInput.isEmpty()) {
-                                    Text("Diga oi...", color = Color(0xFF737373), fontSize = 20.sp)
+                                    Text("Diga oi...", color = Color(0xFF737373), fontSize = 14.sp)
                                 }
                                 inner()
                             }
@@ -1243,7 +1281,7 @@ fun VoiceRoomScreen(
                     }
                     Spacer(Modifier.width(6.dp))
                     Box(Modifier.size(32.dp).clip(CircleShape)
-                        .clickable { chatOpen = false; chatInput = "" },
+                        .clickable { chatOpen = false; chatInput = ""; focusManager.clearFocus() },
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF737373),
                             modifier = Modifier.size(18.dp))

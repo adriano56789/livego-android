@@ -220,13 +220,18 @@ class StreamChat(
         SocketManager.sendChat(sid, userId, userName.ifEmpty { userId }, text, avatarUrl)
     }
 
-    /** sendGift — emite live_gift na sala. */
+    /** sendGift — mesmo evento do web (send_gift), não 'live_gift'. */
     fun sendGift(giftId: String, quantity: Int = 1, extras: JSONObject = JSONObject()) {
         if (deadRoom) return
-        SocketManager.emit("live_gift", JSONObject().apply {
+        SocketManager.emit("send_gift", JSONObject().apply {
             put("streamId", sid)
             put("fromUserId", userId)
             put("giftId", giftId)
+            put("giftName", extras.optString("giftName").ifEmpty {
+                extras.optString("name").ifEmpty { giftId }
+            })
+            put("giftPrice", extras.optDouble("giftPrice", extras.optDouble("price",
+                extras.optDouble("amount", 0.0))))
             put("quantity", quantity)
             extras.keys().forEach { k ->
                 val key = k.toString()
