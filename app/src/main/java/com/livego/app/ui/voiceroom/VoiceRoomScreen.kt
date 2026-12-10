@@ -55,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.live.HostNoticePlaque as HostNoticeCard
+import com.livego.app.ui.screens.live.HostNoticeState as PlaqueState
 import com.livego.app.ui.screens.icons.CheckIcon
 import com.livego.app.ui.screens.icons.EyeIcon
 import com.livego.app.ui.screens.icons.LockIcon
@@ -63,6 +65,7 @@ import com.livego.app.ui.screens.live.OnlineUserItem
 import com.livego.app.ui.screens.live.OnlineUsersModal
 import com.livego.app.data.*
 import com.livego.app.hooks.rememberKeyboardInset
+import com.livego.app.hooks.UseHostNotice
 import com.livego.app.player.VoiceSfuService
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
@@ -145,14 +148,14 @@ fun VoiceRoomScreen(
     var coins by remember { mutableStateOf(0) }
     var isLiked by remember { mutableStateOf(false) }
     var isFollowed by remember { mutableStateOf(false) }
+    // Web: followingUsers (prop do app) — usuários do chat que eu já sigo.
+    var followedChatUsers by remember { mutableStateOf<Set<String>>(emptySet()) }
     var onlineCount by remember { mutableIntStateOf(1) }
     var onlineUsers by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var floatingHearts by remember { mutableStateOf<List<Int>>(emptyList()) }
     var heartSeq by remember { mutableIntStateOf(0) }
     var giftEvents by remember { mutableStateOf<List<GiftEvent>>(emptyList()) }
     var pinnedGifts by remember { mutableStateOf<List<Pair<Map<String, Any?>, String>>>(emptyList()) }
-    var hostNotice by remember { mutableStateOf<String?>(null) }
-
     // ── Slots / voz ───────────────────────────────────────────────
     var slots by remember { mutableStateOf<List<VoiceSlotData>>(emptyList()) }
     var isMuted by remember { mutableStateOf(false) }
@@ -167,6 +170,10 @@ fun VoiceRoomScreen(
     var showTools by remember { mutableStateOf(false) }
     var showRoulette by remember { mutableStateOf(false) }
     var showBeauty by remember { mutableStateOf(false) }
+    var showTranslationSettings by remember { mutableStateOf(false) }
+    var translationPrefs by remember {
+        mutableStateOf(com.livego.app.services.TranslationPrefs())
+    }
     var showOnlineUsers by remember { mutableStateOf(false) }
     var showRanking by remember { mutableStateOf(false) }
     // Ranking "Live" da sala de voz (web: liveRanking via voiceRoom.ranking).
@@ -222,6 +229,30 @@ fun VoiceRoomScreen(
     val roomViewers = ((room?.get("viewers") as? Number)?.toInt()
         ?: (room?.get("viewerCount") as? Number)?.toInt() ?: onlineCount).coerceAtLeast(1)
 
+    // 🪧 Plaquinha do host — REST (GET/POST) + Socket.IO + reprise a cada 15s.
+    // Mesma lógica de hooks/useHostNotice.ts usada pelo VoiceRoom.tsx. O estado
+    // só existe depois que a sala carrega (isHost depende do hostId real).
+    val hostNoticeCtl = remember(roomId, uid, isHost) {
+        UseHostNotice(
+            scope = scope,
+            roomId = roomId,
+            userId = uid,
+            isHost = isHost,
+            hostName = user?.name ?: hostName,
+            hostAvatar = user?.avatarUrl ?: user?.avatar ?: hostAvatar ?: "",
+        )
+    }
+    DisposableEffect(hostNoticeCtl) {
+        hostNoticeCtl.start()
+        onDispose { hostNoticeCtl.stop() }
+    }
+    val hostNoticeState by hostNoticeCtl.notice.collectAsState()
+    val hostNoticePulse by hostNoticeCtl.pulse.collectAsState()
+    // Web ToolsModal: ao abrir, o texto é sincronizado com o estado real.
+    LaunchedEffect(hostNoticeState?.text) {
+        hostNoticeState?.text?.let { if (it.isNotEmpty()) hostNoticeText = it }
+    }
+
     val micLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> micPerm = granted }
@@ -230,6 +261,12 @@ fun VoiceRoomScreen(
             == PackageManager.PERMISSION_GRANTED)
         if (!micPerm) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
+    // Prefs de tradução/legendas (web: useTranslationPrefs) — persistidas.
+    LaunchedEffect(Unit) {
+        com.livego.app.services.TranslationPrefsStore.init(context)
+        translationPrefs = com.livego.app.services.TranslationPrefsStore.getTranslationPrefs()
+    }
+
     // Ao abrir o ranking, busca o ranking ao vivo da sala de voz.
     LaunchedEffect(showRanking) {
         if (!showRanking) return@LaunchedEffect
@@ -249,6 +286,58 @@ fun VoiceRoomScreen(
 
     fun showToast(msg: String, type: ToastType = ToastType.INFO) {
         toast = ToastData(msg, type)
+    }
+
+    // ─── Auto-follow / auto-invite (paridade VoiceRoom.tsx/StreamRoom) ───
+    // Host-only, otimista e persistido no backend nos mesmos endpoints.
+    fun handleToggleAutoFollow() {
+        if (!isHost) return
+        val next = !autoFollowEnabled
+        autoFollowEnabled = next
+        showToast(if (next) "Seguir automático ativado" else "Seguir automático desativado",
+            ToastType.SUCCESS)
+        scope.launch {
+            try {
+                ApiClient.api.toggleAutoFollow(
+                    roomId,
+                    mapOf("isEnabled" to next, "userId" to uid)
+                )
+            } catch (_: Exception) {
+                autoFollowEnabled = !next
+                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleToggleAutoInvite() {
+        if (!isHost) return
+        val next = !autoInviteEnabled
+        autoInviteEnabled = next
+        showToast(if (next) "Convite automático ativado" else "Convite automático desativado",
+            ToastType.SUCCESS)
+        scope.launch {
+            try {
+                ApiClient.api.toggleAutoInvite(
+                    roomId,
+                    mapOf("isEnabled" to next, "userId" to uid)
+                )
+            } catch (_: Exception) {
+                autoInviteEnabled = !next
+                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+            }
+        }
+    }
+
+    fun handleShareRoom() {
+        try {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT, "livego.store/voice/$roomId")
+            }
+            context.startActivity(
+                android.content.Intent.createChooser(send, "Compartilhar sala")
+            )
+        } catch (_: Exception) {}
     }
 
     fun appendVrChat(msg: ChatMessage) {
@@ -314,8 +403,22 @@ fun VoiceRoomScreen(
         try { gifts = ApiClient.api.getGifts() } catch (_: Exception) {}
 
         // 3. Histórico de mensagens
+        // Web (components/VoiceRoom.tsx): o chat da sala começa VAZIO — só as
+        // entradas do socket viram balão. O endpoint /messages pode devolver
+        // registros antigos de entrada (com a idade real, ex. 33), que
+        // duplicavam o balão "entrou na sala" com o da join (18). Filtra
+        // entradas e mensagens vazias para sobrar apenas conversa.
         try {
-            messages = ApiClient.api.getStreamMessages(roomId).takeLast(50)
+            messages = ApiClient.api.getStreamMessages(roomId)
+                // Só conversa real: descarta entradas (type "entry", com a
+                // idade real, ex. 33) e mensagens vazias. Força "chat" para
+                // qualquer sobra, exatamente como o histórico da live.
+                .filter {
+                    it.type.equals("chat", ignoreCase = true) &&
+                        !(it.message ?: it.text).isNullOrBlank()
+                }
+                .map { it.copy(type = "chat") }
+                .takeLast(50)
         } catch (_: Exception) {}
 
         // 4. Verificação de acesso (sala privada)
@@ -350,9 +453,17 @@ fun VoiceRoomScreen(
         val listeners = mutableListOf<Pair<String, Emitter.Listener>>()
         fun on(ev: String, l: Emitter.Listener) { listeners += ev to l; SocketManager.on(ev, l) }
 
+        // Dedupe das entradas: o backend emite user_joined_stream + user:join +
+        // user_joined_chat para o MESMO join (web: knownEntryIdsRef).
+        val seenEntryIds = mutableSetOf<String>()
+
         on("live_message", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
+                // Entradas têm canal próprio (user_joined_*). Se a live_message
+                // também trouxer um "entry", ignoramos para não duplicar o
+                // balão (web: live_message só renderiza chat).
+                if (json.optString("type") == "entry") return@launch
                 val text = json.optString("message").ifBlank { json.optString("text") }
                 if (text.isNotBlank()) {
                     val uo = json.optJSONObject("user")
@@ -375,42 +486,129 @@ fun VoiceRoomScreen(
                         age = json.optInt("age", uo?.optInt("age", 0) ?: 0).takeIf { it > 0 },
                         isModerator = json.optBoolean("isModerator", uo?.optBoolean("isModerator", false) ?: false).takeIf { it },
                         username = json.optString("username").ifBlank { uo?.optString("username") },
+                        // 🎨 Bolha/quadro equipados vêm no broadcast (web: activeBubbleId).
+                        activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
+                        activeFrameId = json.optString("activeFrameId").ifBlank { null },
+                        isRoulette = json.optBoolean("isRoulette", false).takeIf { it },
+                        giftName = json.optString("giftName").ifBlank { null },
+                        giftIcon = json.optString("giftIcon").ifBlank { null },
+                        quantity = json.optInt("quantity", 0).takeIf { it > 0 },
                     )
                     appendVrChat(msg)
                 }
             }
         })
-        on("user_joined_stream", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+        // 🚪 Entrada — web escuta user_joined_stream + user:join +
+        // user_joined_chat e deduplica por userId (um único balão por join).
+        fun handleJoin(json: JSONObject) {
             scope.launch {
-                val juid = json.optString("userId").ifBlank { json.optString("id") }
-                if (juid.isNotBlank() && juid != uid) {
-                    onlineCount += 1
-                    joinEffect = Pair(
-                        json.optString("userName").ifBlank { json.optString("name", "Alguém") },
-                        json.optString("avatarUrl").ifBlank { json.optString("avatar") },
+                // Web: filtra por sala (evRoom) antes de tudo.
+                val evRoom = json.optString("streamId").ifBlank { json.optString("roomId") }
+                if (evRoom.isNotBlank() && evRoom != roomId) return@launch
+                val userObj = json.optJSONObject("user")
+                val juid = json.optString("userId")
+                    .ifBlank { json.optString("id") }
+                    .ifBlank { userObj?.optString("id") ?: "" }
+                    .ifBlank { userObj?.optString("user_id") ?: "" }
+                if (juid.isBlank()) return@launch
+                if (!seenEntryIds.add("${roomId}_$juid")) return@launch
+                val name = json.optString("userName")
+                    .ifBlank { json.optString("name") }
+                    .ifBlank { userObj?.optString("name") ?: "" }
+                    .ifBlank { userObj?.optString("user_name") ?: "" }
+                    .ifBlank { "Alguém" }
+                val avatar = json.optString("avatarUrl")
+                    .ifBlank { json.optString("avatar") }
+                    .ifBlank { json.optString("userAvatar") }
+                    .ifBlank { userObj?.optString("avatarUrl") ?: "" }
+                    .ifBlank { userObj?.optString("user_avatar") ?: "" }
+                val level = json.optInt(
+                    "userLevel",
+                    json.optInt("level", userObj?.optInt("user_level", 1) ?: 1),
+                )
+                if (juid != uid) onlineCount += 1
+                // Lista de online: mesma regra do web (adiciona o entrante).
+                if (onlineUsers.none {
+                        (it["userId"] ?: it["id"] ?: "").toString() == juid
+                    }) {
+                    onlineUsers = onlineUsers + mapOf(
+                        "userId" to juid,
+                        "id" to juid,
+                        "name" to name,
+                        "userName" to name,
+                        "avatarUrl" to avatar,
+                        "avatar" to avatar,
+                        "level" to level,
+                        "value" to 0,
                     )
                 }
-                // Entrada: host vê todas; espectador só a própria
+                // Efeito de entrada só para VIP com efeito pago e apenas para o
+                // host (web: if (isHost && data.entranceEffect)).
+                val entrance = json.optString("entranceEffect").ifBlank {
+                    json.optString("entrance_effect")
+                }
+                if (juid != uid && isHost && entrance.isNotBlank()) {
+                    joinEffect = Pair(name, avatar)
+                }
+                // Entrada: host vê todas; espectador só a própria.
                 if (isHost || juid == uid) {
                     appendVrChat(ChatMessage(
                         id = "entry_${juid}_${System.currentTimeMillis()}",
                         type = "entry",
-                        user = json.optString("userName").ifBlank { json.optString("name", "Alguém") },
+                        user = name,
                         userId = juid,
-                        avatar = json.optString("avatarUrl").ifBlank { json.optString("avatar") },
-                        level = json.optInt("level", 1),
+                        avatar = avatar,
+                        level = level,
+                        // Web: fullUser.age = 18 e gender 'not_specified'.
+                        age = 18,
+                        gender = "not_specified",
+                        activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
+                        activeFrameId = json.optString("activeFrameId").ifBlank { null },
                         timestamp = System.currentTimeMillis(),
                     ))
                 }
             }
-        })
-        on("viewer_left", Emitter.Listener { args ->
+        }
+        listOf("user_joined_stream", "user:join", "user_joined_chat").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                handleJoin(json)
+            })
+        }
+        fun handleLeft(args: Array<out Any?>?) {
+            val json = args?.firstOrNull() as? JSONObject
+            val lid = json?.optString("userId")?.ifBlank { json.optString("id") } ?: ""
+            if (lid.isNotBlank()) {
+                seenEntryIds.remove("${roomId}_$lid")
+                // Web: user:left/user:leave/viewer_left removem da lista online.
+                onlineUsers = onlineUsers.filterNot {
+                    (it["userId"] ?: it["id"] ?: "").toString() == lid
+                }
+            }
             scope.launch { onlineCount = (onlineCount - 1).coerceAtLeast(1) }
+        }
+        // Entrada de espectadores (infra da live) alimenta a lista online.
+        on("viewer_joined", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+            val u = json.optJSONObject("user") ?: json
+            val vid = u.optString("id").ifBlank { u.optString("userId") }
+            if (vid.isBlank()) return@Listener
+            if (onlineUsers.none { (it["userId"] ?: it["id"] ?: "").toString() == vid }) {
+                onlineUsers = onlineUsers + mapOf(
+                    "userId" to vid,
+                    "id" to vid,
+                    "name" to u.optString("name").ifBlank { u.optString("userName").ifBlank { vid } },
+                    "userName" to u.optString("userName").ifBlank { u.optString("name") },
+                    "avatarUrl" to u.optString("avatarUrl").ifBlank { u.optString("avatar") },
+                    "avatar" to u.optString("avatar").ifBlank { u.optString("avatarUrl") },
+                    "level" to u.optInt("level", 1),
+                    "value" to 0,
+                )
+            }
         })
-        on("user_left_stream", Emitter.Listener { args ->
-            scope.launch { onlineCount = (onlineCount - 1).coerceAtLeast(1) }
-        })
+        listOf("viewer_left", "user_left_stream", "user:left", "user:leave").forEach { ev ->
+            on(ev, Emitter.Listener { args -> handleLeft(args) })
+        }
         on("voice_slot_update", Emitter.Listener { args ->
             scope.launch {
                 val json = args?.firstOrNull() as? JSONObject
@@ -452,18 +650,37 @@ fun VoiceRoomScreen(
                 val sid = json.optString("userId").ifBlank { json.optString("id") }
                 val m = json.optBoolean("isMuted", json.optBoolean("muted", false))
                 slots = slots.map { if (it.userId == sid) it.copy(isMuted = m) else it }
-                if (sid == uid) isMuted = m
+                // Badge de mudo no modal (web: setMutedIds).
+                if (sid.isNotBlank()) {
+                    mutedIds = if (m) (mutedIds + sid).distinct() else mutedIds - sid
+                }
+                // Host silenciou VOCÊ → desliga o microfone local de verdade.
+                if (sid == uid) {
+                    isMuted = m
+                    sfu.setMuted(m)
+                }
             }
         })
         on("voice_viewer_count", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject
+            val evRoom = json?.optString("roomId").orEmpty()
+            if (evRoom.isNotBlank() && evRoom != roomId) return@Listener
             scope.launch {
-                json?.optInt("count", -1)?.takeIf { it >= 0 }?.let { onlineCount = it }
-                    ?: json?.optInt("viewers", -1)?.takeIf { it >= 0 }?.let { onlineCount = it }
+                json?.optInt("viewers", -1)?.takeIf { it >= 0 }?.let { onlineCount = it.coerceAtLeast(1) }
+                    ?: json?.optInt("count", -1)?.takeIf { it >= 0 }?.let { onlineCount = it.coerceAtLeast(1) }
             }
         })
-        on("voice_room_ended", Emitter.Listener {
-            scope.launch { streamEnded = true }
+        on("voice_room_ended", Emitter.Listener { args ->
+            val json = args?.firstOrNull() as? JSONObject
+            val evRoom = json?.optString("roomId").orEmpty()
+            if (evRoom.isNotBlank() && evRoom != roomId) return@Listener
+            // Web: toast "Sala encerrada" e fecha a sala.
+            scope.launch {
+                showToast("A sala de voz foi encerrada", ToastType.INFO)
+                sfu.stop()
+                SocketManager.leaveStream(roomId, uid)
+                onBack()
+            }
         })
         on("voice_stage_invite", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
@@ -471,41 +688,104 @@ fun VoiceRoomScreen(
                 stageInvite = itToVrMap(json)
             }
         })
-        on("live_gift_received", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
-            scope.launch {
-                giftEvents = giftEvents + GiftEvent(
-                    senderName = json.optString("senderName", json.optString("userName", "Alguém")),
-                    giftName = json.optString("giftName", json.optString("name", "Presente")),
-                    giftIcon = json.optString("giftIcon", json.optString("icon", "🎁")),
-                    quantity = json.optInt("quantity", 1),
-                    senderAvatar = json.optString("senderAvatar", json.optString("avatarUrl", json.optString("avatar", ""))),
-                )
-                if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
-                coins += giftEvents.last().let { 0 }
+        // 🎁 Presente — mesmo tratamento do web (VoiceRoom.tsx
+        // handleLiveGiftReceived): filtro de sala, dedupe de 4s entre
+        // live_gift_received/gift_received, ignora o próprio remetente,
+        // soma moedas + valor no ranking online e auto-segue (host).
+        val recentGiftKeys = mutableSetOf<String>()
+        fun handleGiftReceived(json: JSONObject) {
+            val evRoom = json.optString("streamId").ifBlank { json.optString("roomId") }
+            if (evRoom.isNotBlank() && evRoom != roomId) return
+            val giftObj = json.optJSONObject("gift")
+            val giftName = giftObj?.optString("name").orEmpty().ifBlank {
+                json.optString("giftName").ifBlank { json.optString("name") }
+            }.ifBlank { "Presente" }
+            val giftIcon = giftObj?.optString("icon").orEmpty().ifBlank {
+                json.optString("giftIcon").ifBlank { "🎁" }
             }
-        })
-        on("gift_received", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
-            scope.launch {
-                giftEvents = giftEvents + GiftEvent(
-                    senderName = json.optString("senderName", json.optString("fromName", "Alguém")),
-                    giftName = json.optString("giftName", json.optString("name", "Presente")),
-                    giftIcon = json.optString("giftIcon", json.optString("icon", "🎁")),
-                    quantity = json.optInt("quantity", json.optInt("amount", 1)),
-                    senderAvatar = json.optString("senderAvatar", json.optString("avatarUrl", json.optString("avatar", ""))),
-                )
-                if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
+            val price = (giftObj?.opt("price") as? Number)?.toInt()
+                ?: (json.opt("giftPrice") as? Number)?.toInt()
+                ?: (json.opt("price") as? Number)?.toInt() ?: 0
+            val from = json.optJSONObject("from") ?: json.optJSONObject("fromUser")
+            val senderId = from?.optString("id").orEmpty().ifBlank {
+                json.optString("userId").ifBlank {
+                    json.optString("senderId").ifBlank { json.optString("fromUserId") }
+                }
             }
-        })
+            val senderName = from?.optString("name").orEmpty().ifBlank {
+                json.optString("senderName").ifBlank { json.optString("userName", "Usuário") }
+            }
+            val senderAvatar = from?.optString("avatarUrl").orEmpty().ifBlank {
+                json.optString("senderAvatar").ifBlank {
+                    json.optString("avatarUrl").ifBlank { json.optString("avatar") }
+                }
+            }
+            val senderLevel = (from?.opt("level") as? Number)?.toInt()
+                ?: (json.opt("level") as? Number)?.toInt() ?: 1
+            val quantity = (json.opt("quantity") as? Number)?.toInt() ?: 1
+            val bucket = System.currentTimeMillis() / 4000
+            val key = "$senderId|$giftName|$quantity|$bucket"
+            if (!recentGiftKeys.add(key)) return
+            if (recentGiftKeys.size > 200) recentGiftKeys.clear()
+            // Presente do próprio usuário já foi enfileirado localmente.
+            if (senderId.isNotBlank() && senderId == uid) return
+            giftEvents = (giftEvents + GiftEvent(
+                senderName = senderName,
+                giftName = giftName,
+                giftIcon = giftIcon,
+                quantity = quantity,
+                senderAvatar = senderAvatar,
+            )).takeLast(6)
+            // 🪙 Moedas do host sobem com o valor do presente (web: price * qty).
+            val added = price * quantity
+            coins += added
+            val senderHasRow = onlineUsers.any {
+                (it["userId"] ?: it["id"] ?: "").toString() == senderId
+            }
+            if (senderHasRow) {
+                onlineUsers = onlineUsers.map { u ->
+                    if ((u["userId"] ?: u["id"] ?: "").toString() == senderId) {
+                        val old = (u["value"] as? Number)?.toInt() ?: 0
+                        u + mapOf("value" to old + added)
+                    } else u
+                }.sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+            } else if (senderId.isNotBlank()) {
+                onlineUsers = (onlineUsers + mapOf(
+                    "userId" to senderId,
+                    "id" to senderId,
+                    "name" to senderName,
+                    "userName" to senderName,
+                    "avatarUrl" to senderAvatar,
+                    "avatar" to senderAvatar,
+                    "level" to senderLevel,
+                    "value" to added,
+                )).sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+            }
+            // ⭐ Auto-seguir quem enviou (só host com "Seguir Auto" ativo).
+            if (isHost && autoFollowEnabled && senderId.isNotBlank()) {
+                scope.launch { try { ApiClient.api.toggleFollow(senderId) } catch (_: Exception) {} }
+            }
+        }
+        listOf("live_gift_received", "gift_received").forEach { ev ->
+            on(ev, Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch { handleGiftReceived(json) }
+            })
+        }
         on("live_coins_updated", Emitter.Listener { args ->
-            val json = args?.firstOrNull() as? JSONObject
+            val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
-                json?.optInt("coins", -1)?.takeIf { it >= 0 }?.let { coins = it }
+                val total = (json.opt("totalCoins") as? Number)?.toInt()
+                    ?: (json.opt("coins") as? Number)?.toInt()
+                if (total != null) coins = total
             }
         })
         on("online_users_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject
+            val evRoom = json?.optString("streamId").orEmpty().ifBlank {
+                json?.optString("roomId").orEmpty()
+            }
+            if (evRoom.isNotBlank() && evRoom != roomId) return@Listener
             scope.launch {
                 val arr = json?.optJSONArray("users")
                 if (arr != null) {
@@ -513,6 +793,10 @@ fun VoiceRoomScreen(
                         arr.optJSONObject(it)?.let(::itToVrMap)
                     }
                 }
+                // Contagem online em tempo real (web: data.count).
+                val count = json?.optInt("count", -1) ?: -1
+                if (count >= 0) onlineCount = count.coerceAtLeast(1)
+                else if (arr != null) onlineCount = arr.length().coerceAtLeast(1)
             }
         })
         on("user_kicked", Emitter.Listener { args ->
@@ -527,10 +811,34 @@ fun VoiceRoomScreen(
         on("moderator_updated", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject
             scope.launch {
-                val ids = json?.optJSONArray("moderatorIds")
-                    ?: json?.optJSONArray("moderators")
-                if (ids != null) {
-                    moderatorIds = (0 until ids.length()).map { ids.optString(it) }
+                val j = json ?: return@launch
+                val evRoom = j.optString("roomId").ifBlank { j.optString("streamId") }
+                if (evRoom.isNotBlank() && evRoom != roomId) return@launch
+                val mid = j.optString("userId")
+                if (mid.isNotBlank()) {
+                    val isMod = j.optBoolean("isModerator", false)
+                    moderatorIds = if (isMod) (moderatorIds + mid).distinct()
+                    else moderatorIds - mid
+                    val uname = j.optString("userName").ifBlank {
+                        j.optString("actorId", mid)
+                    }
+                    if (mid == uid) {
+                        showToast(
+                            if (isMod) "Você agora é administrador" else "Você não é mais administrador",
+                            if (isMod) ToastType.SUCCESS else ToastType.INFO,
+                        )
+                    } else {
+                        showToast(
+                            if (isMod) "$uname agora é administrador" else "$uname não é mais administrador",
+                            if (isMod) ToastType.SUCCESS else ToastType.INFO,
+                        )
+                    }
+                } else {
+                    val ids = j.optJSONArray("moderatorIds")
+                        ?: j.optJSONArray("moderators")
+                    if (ids != null) {
+                        moderatorIds = (0 until ids.length()).map { ids.optString(it) }
+                    }
                 }
             }
         })
@@ -598,16 +906,15 @@ fun VoiceRoomScreen(
     }
 
     fun handleLike() {
-        val nowLiked = !isLiked
-        isLiked = nowLiked
-        likes = (likes + if (nowLiked) 1 else -1).coerceAtLeast(0)
+        // Web (VoiceRoom.tsx handleLike): curtida é única por sessão; o
+        // coração entra no chat via send_live_message (sem unlike/REST).
+        if (isLiked) return
+        isLiked = true
+        likes += 1
         heartSeq += 1
         floatingHearts = floatingHearts + heartSeq
-        scope.launch {
-            try {
-                if (nowLiked) ApiClient.api.likeStream(roomId, emptyMap<String, Any>())
-                else ApiClient.api.unlikeStream(roomId)
-            } catch (_: Exception) {}
+        if (uid.isNotEmpty()) {
+            SocketManager.sendChat(roomId, uid, user?.name ?: "", "❤️", user?.avatarUrl ?: "")
         }
     }
 
@@ -617,6 +924,18 @@ fun VoiceRoomScreen(
             try {
                 ApiClient.api.toggleFollow(hostId)
                 isFollowed = !isFollowed
+            } catch (_: Exception) {}
+        }
+    }
+
+    // Web: handleFollowChatUser — botão "+" no chat (espectador).
+    fun handleFollowChatUser(targetId: String) {
+        if (targetId.isBlank() || targetId == uid || targetId == hostId) return
+        scope.launch {
+            try {
+                ApiClient.api.toggleFollow(targetId)
+                followedChatUsers = followedChatUsers + targetId
+                showToast("Seguindo usuário", ToastType.SUCCESS)
             } catch (_: Exception) {}
         }
     }
@@ -723,6 +1042,8 @@ fun VoiceRoomScreen(
     }
 
     fun handleTakeSlot(index: Int) {
+        // Web: if (isLocked) return — sala trancada não sobe ao palco.
+        if (isLocked) return
         scope.launch {
             try {
                 val res = ApiClient.api.voiceRoomSlot(roomId,
@@ -737,6 +1058,10 @@ fun VoiceRoomScreen(
                         slots = parseSlots(rm["slots"])
                     } catch (_: Exception) {}
                 }
+                // Web: setIsMuted(false) + toast "no palco".
+                isMuted = false
+                sfu.setMuted(false)
+                showToast("Você está no palco!", ToastType.SUCCESS)
             } catch (e: Exception) {
                 showToast("Não foi possível subir no palco", ToastType.ERROR)
             }
@@ -744,12 +1069,19 @@ fun VoiceRoomScreen(
     }
 
     fun handleReleaseSlot() {
+        // Web: só sai se estiver num slot real (index 0 é o host).
+        val mine = slots.firstOrNull { it.userId == uid } ?: return
+        if (mine.index == 0) return
         scope.launch {
             try {
                 ApiClient.api.voiceRoomSlotDelete(roomId, mapOf("userId" to uid))
                 slots = slots.map { if (it.userId == uid) it.copy(userId = null, userName = "", avatar = null, isSpeaking = false, isMuted = false) else it }
+                isMuted = false
+                sfu.setMuted(false)
                 sfu.stop()
                 if (micPerm) scope.launch { try { sfu.start(roomId, uid, false) } catch (_: Exception) {} }
+                // Web: toast "offStage".
+                showToast("Você saiu do palco", ToastType.INFO)
             } catch (_: Exception) {}
         }
     }
@@ -759,12 +1091,16 @@ fun VoiceRoomScreen(
             try {
                 val gname = (gift["name"] ?: gift["giftName"])?.toString() ?: return@launch
                 val price = (gift["price"] as? Number)?.toInt() ?: 0
-                ApiClient.api.sendStreamGift(roomId, mapOf(
+                val res = ApiClient.api.sendStreamGift(roomId, mapOf(
                     "fromUserId" to uid,
                     "toUserId" to hostId,
                     "giftName" to gname,
                     "amount" to qty,
                 ))
+                // Web: updateUser(updatedSender) — saldo real vindo do backend.
+                (res["updatedSender"] as? Map<*, *>)?.get("diamonds")
+                    ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
+                    ?: (res["userDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                 giftEvents = giftEvents + GiftEvent(
                     senderName = user?.name ?: "Você",
                     giftName = gname,
@@ -772,6 +1108,39 @@ fun VoiceRoomScreen(
                     quantity = qty,
                 )
                 coins += price * qty
+                // Ranking online: soma o valor doado pelo PRÓPRIO usuário.
+                val added = price * qty
+                val myRow = onlineUsers.any {
+                    (it["userId"] ?: it["id"] ?: "").toString() == uid
+                }
+                if (myRow) {
+                    onlineUsers = onlineUsers.map { u ->
+                        if ((u["userId"] ?: u["id"] ?: "").toString() == uid) {
+                            val old = (u["value"] as? Number)?.toInt() ?: 0
+                            u + mapOf("value" to old + added)
+                        } else u
+                    }.sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+                } else if (uid.isNotBlank()) {
+                    onlineUsers = (onlineUsers + mapOf(
+                        "userId" to uid,
+                        "id" to uid,
+                        "name" to (user?.name ?: ""),
+                        "userName" to (user?.name ?: ""),
+                        "avatarUrl" to (user?.avatarUrl ?: ""),
+                        "avatar" to (user?.avatarUrl ?: ""),
+                        "level" to (user?.level ?: 1),
+                        "value" to added,
+                    )).sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+                }
+                // Web: gift.triggersAutoFollow → segue o host se ainda não segue.
+                val triggers = (gift["triggersAutoFollow"] as? Boolean) == true ||
+                    (gift["autoFollow"] as? Boolean) == true
+                if (triggers && !isFollowed && hostId.isNotEmpty()) {
+                    try {
+                        ApiClient.api.toggleFollow(hostId)
+                        isFollowed = true
+                    } catch (_: Exception) {}
+                }
                 showToast("Presente enviado!", ToastType.SUCCESS)
                 // Ranking "Live" atualizado após o presente.
                 try {
@@ -812,9 +1181,20 @@ fun VoiceRoomScreen(
                     "avatar" to (user?.avatarUrl ?: ""),
                     "level" to (user?.level ?: 1),
                 ))
-                showToast("Você subiu no palco!", ToastType.SUCCESS)
-                val ns = parseSlots(res["slots"])
-                if (ns.isNotEmpty()) slots = ns
+                // Web: só confirma com res.success; erro mostra mensagem.
+                if (res["success"] as? Boolean == true) {
+                    val ns = parseSlots(res["slots"])
+                    if (ns.isNotEmpty()) slots = ns
+                    isMuted = false
+                    sfu.setMuted(false)
+                    showToast("Você subiu no palco!", ToastType.SUCCESS)
+                } else {
+                    showToast(
+                        (res["error"] ?: res["message"])?.toString()
+                            ?: "Falha ao aceitar convite",
+                        ToastType.ERROR,
+                    )
+                }
             } catch (_: Exception) {
                 showToast("Falha ao aceitar convite", ToastType.ERROR)
             } finally {
@@ -1165,7 +1545,19 @@ fun VoiceRoomScreen(
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFFBBF24)),
                             contentAlignment = Alignment.Center) {
-                            Text("G", color = Color.Black, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                "G",
+                                color = Color.Black,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.offset(y = (-0.5).dp),
+                                style = androidx.compose.ui.text.TextStyle(
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(
+                                        includeFontPadding = false,
+                                    ),
+                                ),
+                            )
                         }
                         Spacer(Modifier.width(4.dp))
                         Text("$coins", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1274,28 +1666,63 @@ fun VoiceRoomScreen(
                 }
             }
             Box(Modifier.fillMaxWidth()) {
+                // Web: itens ocultos (entradas de outros para quem não é host,
+                // mensagens vazias) NÃO entram na lista — senão o espaçamento
+                // cria um vão e o balão "entrou na sala" sobe para fora da
+                // barra "Diga oi...". Mesma regra da sala de transmissão.
+                val visibleMessages = messages.filter { m ->
+                    when {
+                        m.type == "entry" -> isHost || m.userId == uid
+                        else -> !(m.message ?: m.text).isNullOrBlank()
+                    }
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxWidth().heightIn(max = if (chatOpen) 125.dp else 220.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(messages, key = { it.id }) { msg ->
+                    items(visibleMessages, key = { it.id }) { msg ->
+                        val target = userFromChatMessage(msg)
+                        val canMod = (isHost || uid in moderatorIds) &&
+                            isModerationMode &&
+                            target.id != uid &&
+                            msg.user != hostName
+                        val showFollow = !isHost &&
+                            target.id != uid &&
+                            target.id != hostId
                         VrChatItem(
                             msg = msg,
                             isHost = isHost,
                             currentUser = user,
                             hostName = hostName,
-                            onUserClick = { m ->
-                                val target = userFromChatMessage(m)
-                                if (target.id == uid) {
-                                    onOpenProfile(target.id)
-                                } else if (isHost || uid in moderatorIds) {
-                                    userActionUser = target
-                                } else {
-                                    onOpenProfile(target.id)
-                                }
+                            canModerate = canMod,
+                            showFollow = showFollow,
+                            isFollowed = target.id in followedChatUsers,
+                            onAvatarClick = { m ->
+                                val t = userFromChatMessage(m)
+                                if (t.id.isNotBlank()) onOpenProfile(t.id)
+                            },
+                            onModerate = { m -> userActionUser = userFromChatMessage(m) },
+                            onFollow = { m ->
+                                handleFollowChatUser(userFromChatMessage(m).id)
                             },
                         )
+                    }
+                    // 🪧 Plaquinha do host como item do chat (web: nasce no fim
+                    // da lista e cada pulse re-insere — nunca fixa no topo).
+                    val hn = hostNoticeState
+                    if (hn != null && hn.active && hn.text.isNotBlank()) {
+                        item(key = "host_notice_$hostNoticePulse") {
+                            HostNoticeCard(
+                                notice = PlaqueState(
+                                    active = true,
+                                    text = hn.text,
+                                    hostName = hn.hostName.ifEmpty { hostName },
+                                    hostAvatar = hn.hostAvatar.ifEmpty { hostAvatar ?: "" },
+                                ),
+                                pulse = hostNoticePulse,
+                            )
+                        }
                     }
                 }
                 if (unreadChat > 0) {
@@ -1529,18 +1956,20 @@ fun VoiceRoomScreen(
             }
         }
 
-        // Efeito de entrada
+        // Efeito de entrada — colado ACIMA da barra "Diga oi..." (web:
+        // JoinEffectOverlay `fixed inset-0 flex items-end pb-64px`), nunca no
+        // topo/meio da tela.
         joinEffect?.let { (name, _) ->
-            JoinEffectOverlay(
-                userName = name,
-                onFinished = { joinEffect = null },
-            )
-        }
-
-        // Aviso do host
-        hostNotice?.let { notice ->
-            HostNoticePlaque(text = notice, onDismiss = { hostNotice = null },
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 150.dp))
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 72.dp)
+            ) {
+                JoinEffectOverlay(
+                    userName = name,
+                    onFinished = { joinEffect = null },
+                )
+            }
         }
 
         ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 190.dp))
@@ -1578,12 +2007,12 @@ fun VoiceRoomScreen(
             autoInviteEnabled = autoInviteEnabled,
             rouletteNotify = rouletteNotify,
             hostNoticeText = hostNoticeText,
-            hostNoticeActive = hostNotice != null,
+            hostNoticeActive = hostNoticeState?.active == true,
             onToggleMic = { handleToggleMute() },
-            onToggleSound = { showToast("Som indisponível na sala de voz", ToastType.INFO) },
+            onToggleSound = { soundMuted = !soundMuted },
             onToggleModeration = { isModerationMode = !isModerationMode },
-            onToggleAutoFollow = { autoFollowEnabled = !autoFollowEnabled },
-            onToggleAutoInvite = { autoInviteEnabled = !autoInviteEnabled },
+            onToggleAutoFollow = { handleToggleAutoFollow() },
+            onToggleAutoInvite = { handleToggleAutoInvite() },
             onToggleRouletteNotify = {
                 rouletteNotify = !rouletteNotify
                 if (rouletteNotify) {
@@ -1598,12 +2027,20 @@ fun VoiceRoomScreen(
             onBeauty = { showTools = false; showToast("Embelezamento indisponível na sala de voz", ToastType.INFO) },
             onClarity = { showTools = false; showToast("Clareza indisponível na sala de voz", ToastType.INFO) },
             onPrivateChat = { showTools = false; com.livego.app.ui.screens.AppShellBridge.state.isPrivateChatModalOpen = true },
-            onTranslation = { showTools = false; showToast("Tradução indisponível na sala de voz", ToastType.INFO) },
-            onShare = { showTools = false; showToast("Compartilhar indisponível na sala de voz", ToastType.INFO) },
+            onTranslation = { showTools = false; showTranslationSettings = true },
+            onShare = { showTools = false; handleShareRoom() },
             onHostNoticeToggle = { active ->
-                hostNotice = if (active && hostNoticeText.isNotBlank()) hostNoticeText.trim() else null
+                scope.launch {
+                    hostNoticeCtl.update(
+                        partialActive = active,
+                        partialText = hostNoticeText.trim(),
+                    )
+                }
             },
-            onHostNoticeSave = { text -> hostNotice = text },
+            onHostNoticeSave = { text ->
+                hostNoticeText = text
+                scope.launch { hostNoticeCtl.update(partialText = text) }
+            },
             onHostNoticeTextChange = { hostNoticeText = it.take(140) },
             onSavePinnedGifts = { entries -> pinnedGifts = entries },
             onSwitchCamera = { showToast("Câmera indisponível na sala de voz", ToastType.INFO) },
@@ -1666,6 +2103,26 @@ fun VoiceRoomScreen(
             currentUserDiamonds = userDiamonds,
             onDiamondsChanged = { userDiamonds = it },
             onToast = { m, t -> toast = ToastData(m, t) },
+        )
+
+        // Tradução/legendas — mesmo modal do web (ToolsModal > Traduzir).
+        com.livego.app.ui.screens.TranslationSettingsModal(
+            isOpen = showTranslationSettings,
+            prefs = com.livego.app.ui.screens.TranslationPrefs(
+                subtitles = translationPrefs.subtitles,
+                chat = translationPrefs.chat,
+                lang = translationPrefs.lang,
+                sourceLang = translationPrefs.sourceLang,
+            ),
+            onClose = { showTranslationSettings = false },
+            onPrefsChange = { p ->
+                translationPrefs = com.livego.app.services.TranslationPrefsStore.patch(
+                    subtitles = p.subtitles,
+                    chat = p.chat,
+                    lang = p.lang,
+                    sourceLang = p.sourceLang,
+                )
+            },
         )
 
         inviteMode?.let { mode ->
@@ -1832,7 +2289,12 @@ private fun VrChatItem(
     isHost: Boolean,
     currentUser: User?,
     hostName: String,
-    onUserClick: (ChatMessage) -> Unit,
+    canModerate: Boolean = false,
+    showFollow: Boolean = false,
+    isFollowed: Boolean = false,
+    onAvatarClick: (ChatMessage) -> Unit = {},
+    onModerate: (ChatMessage) -> Unit = {},
+    onFollow: (ChatMessage) -> Unit = {},
 ) {
     when {
         msg.type == "entry" -> {
@@ -1844,11 +2306,12 @@ private fun VrChatItem(
                 gender = msg.gender ?: "",
                 age = msg.age ?: 0,
                 activeFrameId = msg.activeFrameId ?: "",
+                activeBubbleId = msg.activeBubbleId ?: "",
                 isSelf = msg.userId == currentUser?.id,
                 isBroadcaster = isHost,
                 isModerator = msg.isModerator == true,
                 entryText = "entrou na sala",
-                onClick = { onUserClick(msg) },
+                onClick = { onAvatarClick(msg) },
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
@@ -1888,14 +2351,18 @@ private fun VrChatItem(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
+                // Web: clique no avatar abre o perfil (presentes não navegam).
+                UserAvatarUrl(
+                    msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp,
+                    modifier = if (msg.isGift == true) Modifier
+                    else Modifier.clickable { onAvatarClick(msg) },
+                )
                 Spacer(Modifier.width(6.dp))
                 Box(
                     Modifier.weight(1f, fill = false)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.Black.copy(alpha = 0.45f))
                         .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .clickable { onUserClick(msg) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     androidx.compose.foundation.layout.FlowRow(
@@ -1904,13 +2371,36 @@ private fun VrChatItem(
                     ) {
                         Text("${msg.user ?: "?"}:", color = Color(0xFFF59E0B),
                             fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { onUserClick(msg) })
+                            modifier = if (canModerate) Modifier.clickable { onModerate(msg) }
+                            else Modifier)
                         if (msg.isModerator == true) {
                             Box(Modifier.clip(RoundedCornerShape(4.dp))
                                 .background(Brush.horizontalGradient(
                                     listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)) {
                                 Text("Adm", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                        // Web: engrenagem de moderação (host/adm em modo moderação).
+                        if (canModerate) {
+                            Box(
+                                Modifier.size(12.dp).clip(CircleShape)
+                                    .clickable { onModerate(msg) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("⚙", color = Color.White.copy(alpha = 0.5f), fontSize = 8.sp)
+                            }
+                        } else if (showFollow && !isFollowed) {
+                            // Web: botão "+" para seguir quem falou no chat.
+                            Box(
+                                Modifier.size(12.dp).clip(CircleShape)
+                                    .background(Brush.linearGradient(
+                                        listOf(Color(0xFFBD00FF), Color(0xFFECB2FF))))
+                                    .clickable { onFollow(msg) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Filled.Add, "Seguir", tint = Color.White,
+                                    modifier = Modifier.size(8.dp))
                             }
                         }
                         VrLevelPill(msg.level ?: 1)

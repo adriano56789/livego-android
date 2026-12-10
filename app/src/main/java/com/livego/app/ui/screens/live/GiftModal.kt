@@ -304,10 +304,13 @@ fun GiftModal(
                         modifier = Modifier.align(Alignment.Center),
                     )
                     // Contador de diamantes + recarregar (direita)
+                    // Web: min-w-[100px] h-10 justify-between — a linha da
+                    // moeda fica em cima e o botão pequeno embaixo.
                     Column(
                         Modifier
                             .align(Alignment.CenterEnd)
                             .widthIn(min = 100.dp)
+                            .height(40.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.Black.copy(alpha = 0.4f))
                             .border(
@@ -316,8 +319,14 @@ fun GiftModal(
                                 RoundedCornerShape(12.dp),
                             )
                     ) {
+                        // Tocar na moedinha/contador também abre a recarga
+                        // (web: mesmo destino do botão Recarregar).
                         Row(
-                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clickable { onRecharge() }
+                                .padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             GoldCoinWithGIcon(Modifier.size(14.dp))
@@ -332,9 +341,9 @@ fun GiftModal(
                         Box(
                             Modifier
                                 .fillMaxWidth()
+                                .height(16.dp)
                                 .background(GOLD)
-                                .clickable { onRecharge() }
-                                .padding(vertical = 2.dp),
+                                .clickable { onRecharge() },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -342,6 +351,7 @@ fun GiftModal(
                                 color = Color.Black,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
+                                letterSpacing = 0.2.sp,
                             )
                         }
                     }

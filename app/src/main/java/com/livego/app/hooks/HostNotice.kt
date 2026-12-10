@@ -50,6 +50,8 @@ class UseHostNotice(
 
     private var jobs = mutableListOf<Job>()
     private var lastTriggerAt = System.currentTimeMillis()
+    private var updateListener: Emitter.Listener? = null
+    private var triggerListener: Emitter.Listener? = null
 
     fun start() {
         if (disabled || rid.isEmpty() || userId.isEmpty()) return
@@ -69,7 +71,7 @@ class UseHostNotice(
 
         // Socket listeners (Emitter.Listener recebe args)
         SocketManager.connect(null, userId)
-        SocketManager.on("host_notice_update", Emitter.Listener { args ->
+        val onUpdate = Emitter.Listener { args ->
             val data = args.getOrNull(0) as? JSONObject
             if (data != null) {
                 val sid = data.optString("streamId").ifEmpty { data.optString("roomId") }
@@ -80,8 +82,8 @@ class UseHostNotice(
                     }
                 }
             }
-        })
-        SocketManager.on("host_notice_trigger", Emitter.Listener { args ->
+        }
+        val onTrigger = Emitter.Listener { args ->
             val data = args.getOrNull(0) as? JSONObject
             if (data != null) {
                 val sid = data.optString("streamId").ifEmpty { data.optString("roomId") }
@@ -91,7 +93,11 @@ class UseHostNotice(
                     if (!isHost) _pulse.value++
                 }
             }
-        })
+        }
+        updateListener = onUpdate
+        triggerListener = onTrigger
+        SocketManager.on("host_notice_update", onUpdate)
+        SocketManager.on("host_notice_trigger", onTrigger)
 
         // Reprise a cada 15s enquanto ativa
         jobs += scope.launch(Dispatchers.Default) {
@@ -122,6 +128,10 @@ class UseHostNotice(
     fun stop() {
         jobs.forEach { it.cancel() }
         jobs.clear()
+        updateListener?.let { SocketManager.off("host_notice_update", it) }
+        triggerListener?.let { SocketManager.off("host_notice_trigger", it) }
+        updateListener = null
+        triggerListener = null
     }
 
     private fun noticeFromJson(n: JSONObject): HostNoticeState = HostNoticeState(

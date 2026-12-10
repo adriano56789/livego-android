@@ -384,6 +384,8 @@ fun StreamRoomScreen(
     // Dedup de legendas finais (web: knownMessageIdsRef)
     val seenCaptionKeys = remember { mutableSetOf<String>() }
     var hostNotice by remember { mutableStateOf<String?>(null) }
+    // Web: each pulse remonta a plaquinha (HostNoticePlaque key={pulse}).
+    var hostNoticePulse by remember { mutableIntStateOf(0) }
     // 🛡️ Moderadores + silenciados (web: moderatorIds/mutedIds persistidos)
     var moderatorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var mutedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -788,6 +790,7 @@ fun StreamRoomScreen(
             trig.put("timestamp", System.currentTimeMillis())
             SocketManager.emit("host_notice_trigger", trig)
             hostNotice = text.trim()
+            hostNoticePulse += 1
         }
     }
 
@@ -833,6 +836,7 @@ fun StreamRoomScreen(
             }
             SocketManager.emit("host_notice_trigger", payload)
             hostNotice = hostNoticeText.trim()
+            hostNoticePulse += 1
             kotlinx.coroutines.delay(15000)
         }
     }
@@ -1100,7 +1104,7 @@ fun StreamRoomScreen(
             val notice = hn["notice"] as? Map<*, *>
             val active = notice?.get("active") as? Boolean == true
             val txt = (notice?.get("text") ?: hn["text"])?.toString()
-            if (active && !txt.isNullOrBlank()) hostNotice = txt
+            if (active && !txt.isNullOrBlank()) { hostNotice = txt; hostNoticePulse += 1 }
             // ToolsModal: texto + toggle da plaquinha (web: hostNoticeText/Active)
             hostNoticeText = (notice?.get("text") ?: hn["text"])?.toString() ?: ""
             hostNoticeActive = active
@@ -1171,6 +1175,9 @@ fun StreamRoomScreen(
                 // Web: self-skip (o remetente já vê a própria msg local)
                 if (uid.isNotBlank() && uid == user?.id &&
                     !json.optBoolean("isRoulette")) return@launch
+                // Entradas têm canal próprio (handleJoin) — ignorar eventuais
+                // "entry" no live_message evita balão duplicado (web: só chat).
+                if (json.optString("type") == "entry") return@launch
                 val mid = json.optString("id").ifBlank { json.optString("_id") }
                 val key = mid.ifBlank {
                     "${uid}_${json.optString("text")}_${json.optString("timestamp")}"
@@ -1202,6 +1209,9 @@ fun StreamRoomScreen(
                         json.optString("avatarUrl")
                     },
                     level = json.optInt("userLevel", json.optInt("level", 1)),
+                    // Web: fullUser.age = 18 e gender 'not_specified'.
+                    age = 18,
+                    gender = "not_specified",
                     timestamp = System.currentTimeMillis(),
                     activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
                     activeFrameId = json.optString("activeFrameId").ifBlank { null },
@@ -1374,6 +1384,7 @@ fun StreamRoomScreen(
                     val t = notice?.optString("text")?.ifBlank { null }
                         ?: json.optString("text").ifBlank { null }
                     hostNotice = if (active && !t.isNullOrBlank()) t else null
+                    if (active && !t.isNullOrBlank()) hostNoticePulse += 1
                 }
             })
         }
@@ -2340,8 +2351,19 @@ fun StreamRoomScreen(
                             .background(Color(0xFFEAB308)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("G", color = Color.Black, fontSize = 8.sp,
-                            fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            "G",
+                            color = Color.Black,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.offset(y = (-0.5).dp),
+                            style = androidx.compose.ui.text.TextStyle(
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(
+                                    includeFontPadding = false,
+                                ),
+                            ),
+                        )
                     }
                     Spacer(Modifier.width(4.dp))
                     Text(
@@ -2404,14 +2426,20 @@ fun StreamRoomScreen(
                 contentPadding = PaddingValues(bottom = 0.dp),
             ) {
                 // 🪧 Aviso do host — web: SEMPRE o último item do chat
-                // (HostNoticePlaque renderiza no fim da lista de mensagens)
+                // (HostNoticePlaque renderiza no fim da lista de mensagens).
+                // Cada pulse (update + reprise de 15s) remonta/anima a plaquinha.
                 hostNotice?.let { notice ->
-                    item(key = "host_notice") {
-                        HostNoticeCard(
-                            text = notice,
-                            hostName = hostUser?.name ?: streamInfo?.name ?: "Host",
-                            avatar = hostUser?.avatarUrl ?: hostUser?.avatar
-                                ?: streamInfo?.avatar ?: streamInfo?.avatarUrl,
+                    item(key = "host_notice_$hostNoticePulse") {
+                        com.livego.app.ui.screens.live.HostNoticePlaque(
+                            notice = com.livego.app.ui.screens.live.HostNoticeState(
+                                active = true,
+                                text = notice,
+                                hostName = hostUser?.name ?: streamInfo?.name ?: "Host",
+                                hostAvatar = hostUser?.avatarUrl ?: hostUser?.avatar
+                                    ?: streamInfo?.avatar ?: streamInfo?.avatarUrl ?: "",
+                            ),
+                            pulse = hostNoticePulse,
+                            modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     }
                 }

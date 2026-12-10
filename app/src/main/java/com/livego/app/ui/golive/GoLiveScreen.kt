@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.Streamer
+import com.livego.app.ui.screens.live.BeautyEffectsPanel
 import com.livego.app.ui.theme.*
 import com.google.gson.Gson
 import kotlinx.coroutines.delay
@@ -122,6 +123,7 @@ fun GoLiveScreen(
     var showCategorySheet by remember { mutableStateOf(false) }
     var showRegionSheet by remember { mutableStateOf(false) }
     var showManual by remember { mutableStateOf(false) }
+    var showBeautyPanel by remember { mutableStateOf(false) }
     var resOpen by remember { mutableStateOf(false) }
     var currentRes by remember { mutableStateOf("720p") }
     var savingFee by remember { mutableStateOf(false) }
@@ -509,9 +511,10 @@ fun GoLiveScreen(
                     ToolRow(icon = "📖", label = "Manual de Transmissão ao Vivo") {
                         showManual = true
                     }
-                    // Efeitos de Beleza → painel próprio do LiveGo (em breve)
+                    // Efeitos de Beleza → mesmo painel de retouch do web
+                    // (components/GoLiveScreen.tsx: onOpenBeautyPanel).
                     ToolRow(icon = "✨", label = "Efeitos de Beleza") {
-                        showToast("Painel de beleza próprio em breve")
+                        showBeautyPanel = true
                     }
                     // Resolução da Câmera (expansível)
                     ToolRow(
@@ -820,6 +823,19 @@ fun GoLiveScreen(
         }
         if (showManual) {
             ManualDialog(onClose = { showManual = false })
+        }
+        if (showBeautyPanel) {
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .clickable { showBeautyPanel = false }
+                )
+                BeautyEffectsPanel(
+                    onClose = { showBeautyPanel = false },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }

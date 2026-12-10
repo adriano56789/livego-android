@@ -1,5 +1,8 @@
 package com.livego.app.ui.screens.live
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -7,11 +10,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,8 +45,24 @@ fun HostNoticePlaque(
     if (notice == null || !notice.active || notice.text.isEmpty()) return
     val hostName = notice.hostName.ifEmpty { "Host" }
 
+    // Web: `key={host-notice-${pulse}}` + classe CSS host-notice-in →
+    // remonta a plaquinha a cada reprise e anima a entrada (fade + slide).
+    var appeared by remember(pulse) { mutableStateOf(false) }
+    LaunchedEffect(pulse) { appeared = true }
+    val alpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(260),
+        label = "hostNoticeAlpha",
+    )
+    val slide by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 12.dp,
+        animationSpec = tween(260),
+        label = "hostNoticeSlide",
+    )
+
     Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)
+            .graphicsLayer { this.alpha = alpha; translationY = slide.toPx() },
     ) {
         Column(
             Modifier.fillMaxWidth()

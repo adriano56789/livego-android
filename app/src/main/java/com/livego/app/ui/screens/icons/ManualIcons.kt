@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -193,7 +194,22 @@ fun GoldCoinWithGIcon(modifier: Modifier = Modifier.size(24.dp)) {
                     drawCircle(color = Color(0xFFFDE047), radius = size.minDimension * 0.4f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.0625f))
                 }
         )
-        Text("G", color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            "G",
+            color = Color.White,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            // O "G" do SVG web fica centralizado na moeda; no Compose o
+            // line-box do texto empurra o glifo para baixo, então zera o
+            // font padding e sobe 0,5dp para alinhar no centro exato.
+            modifier = Modifier.offset(y = (-0.5).dp),
+            style = androidx.compose.ui.text.TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(
+                    includeFontPadding = false,
+                ),
+            ),
+        )
     }
 }
 
