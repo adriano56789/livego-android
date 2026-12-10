@@ -183,17 +183,17 @@ fun USAFlagIcon(modifier: Modifier = Modifier) {
 
 // Moeda de ouro com "G" — círculo #FBBF24 + anel #FDE047 + texto G branco.
 @Composable
-fun GoldCoinWithGIcon(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(24.dp), contentAlignment = Alignment.Center) {
+fun GoldCoinWithGIcon(modifier: Modifier = Modifier.size(24.dp)) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
                     drawCircle(color = Color(0xFFFBBF24))
-                    drawCircle(color = Color(0xFFFDE047), radius = size.minDimension * 0.4f / 2f * 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.0625f))
+                    drawCircle(color = Color(0xFFFDE047), radius = size.minDimension * 0.4f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.0625f))
                 }
         )
-        Text("G", color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("G", color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

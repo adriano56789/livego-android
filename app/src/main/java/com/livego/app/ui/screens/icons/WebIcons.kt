@@ -6103,14 +6103,13 @@ object ToolIcons {
         )
     }
 
-    /** PlaquinhaIcon — plaquinha retangular presa em um poste. */
+    /** PlaquinhaIcon — bandeira (lucide Flag). */
     val Sign: ImageVector by lazy {
         toolVector(
             "ToolSign",
             listOf(
-                "M4 9.5V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v4",
-                "M3 9.5h18",
-                "M11.5 9.5V21",
+                "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
+                "M4 22v-7",
             ),
         )
     }

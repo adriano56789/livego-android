@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,6 +34,41 @@ private val FRAME_COLORS = mapOf(
     "FrameCelestialCrown" to Color(0xFFFBBF24), "Frame20275" to Color(0xFFA855F7),
 )
 
+/** Bolhas compradas (web: src/data/bubblesData.ts → CHAT_BUBBLE_THEMES). */
+private data class BubbleTheme(
+    val bg: List<Color>,
+    val border: Color,
+    val accent: Color,
+    val text: Color,
+)
+
+private val BUBBLE_THEMES = mapOf(
+    "fenix-de-fogo" to BubbleTheme(
+        listOf(Color(0xF51C0A0E), Color(0xF0370C12), Color(0xF523080C)),
+        Color(0xD9F59E0B), Color(0xFFF97316), Color(0xFFFFEDD5),
+    ),
+    "festa-morada" to BubbleTheme(
+        listOf(Color(0xF5140A2A), Color(0xF02A0E4C), Color(0xF5120826)),
+        Color(0xD9C084FC), Color(0xFFA855F7), Color(0xFFF5F3FF),
+    ),
+    "dragao" to BubbleTheme(
+        listOf(Color(0xF5082018), Color(0xF00E3426), Color(0xF0061A12)),
+        Color(0xD9EAB308), Color(0xFF10B981), Color(0xFFECFDF5),
+    ),
+    "feliz-2026" to BubbleTheme(
+        listOf(Color(0xF50A193C), Color(0xF012306E), Color(0xF5081432)),
+        Color(0xE660A5FA), Color(0xFF3B82F6), Color(0xFFEFF6FF),
+    ),
+    "carnaval-aquarela" to BubbleTheme(
+        listOf(Color(0xF5201018), Color(0xF03A1828), Color(0xF51C0C14)),
+        Color(0xD9F472B6), Color(0xFFEC4899), Color(0xFFFFF1F2),
+    ),
+    "coroa-de-joias" to BubbleTheme(
+        listOf(Color(0xF5160A26), Color(0xF02D0F44), Color(0xF5120620)),
+        Color(0xD9FACC15), Color(0xFFEAB308), Color(0xFFFEFCE8),
+    ),
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EntryChatMessage(
@@ -47,6 +83,7 @@ fun EntryChatMessage(
     isModerator: Boolean = false,
     isFollowed: Boolean = false,
     entryText: String = "entrou na sala",
+    activeBubbleId: String = "",
     onClick: () -> Unit = {},
     onFollow: () -> Unit = {},
     onModerationClick: (() -> Unit)? = null,
@@ -62,6 +99,8 @@ fun EntryChatMessage(
     val ageText = "${if (age > 0) age else 18}"
     // Sombra de texto do web: textShadow 0 1px 1.5px rgba(0,0,0,0.85)
     val textShadow = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1f), 1.5f)
+    // Bolha equipada (web: fundo gradiente + borda 2px + brilho + cauda)
+    val bubble = BUBBLE_THEMES[activeBubbleId]
 
     // Web: o balão é um item "self-start" da coluna do chat (alinhado à
     // esquerda), com largura fixa de 260px, 52px de altura e `top-1`
@@ -74,10 +113,25 @@ fun EntryChatMessage(
             modifier = Modifier
                 .width(260.dp)
                 .heightIn(min = 52.dp)
-                .offset(y = 4.dp)
+                .offset(y = 8.dp)
+                .then(
+                    if (bubble != null) Modifier.shadow(
+                        8.dp, RoundedCornerShape(16.dp),
+                        ambientColor = bubble.border, spotColor = bubble.border,
+                    ) else Modifier
+                )
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.Black.copy(alpha = 0.45f))
-                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                .background(
+                    if (bubble != null) Brush.linearGradient(bubble.bg)
+                    else Brush.linearGradient(
+                        listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.45f))
+                    )
+                )
+                .border(
+                    if (bubble != null) 2.dp else 1.dp,
+                    bubble?.border ?: Color.White.copy(alpha = 0.05f),
+                    RoundedCornerShape(16.dp),
+                )
                 .clickable { if (onModerationClick != null) onModerationClick() else onClick() }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.CenterStart,
@@ -134,7 +188,7 @@ fun EntryChatMessage(
                 }
                 // Nome dourado (quebra linha, nunca corta com reticências)
                 Text(
-                    name, color = Color(0xFFF59E0B), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                    name, color = bubble?.accent ?: Color(0xFFF59E0B), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(shadow = textShadow),
                     modifier = Modifier.align(Alignment.CenterVertically),
@@ -192,7 +246,7 @@ fun EntryChatMessage(
                 // Texto "entrou na sala"
                 Text(
                     displayedText,
-                    color = Color(0xFFE4E4E7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    color = bubble?.text ?: Color(0xFFE4E4E7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     letterSpacing = 0.3.sp,
                     fontStyle = if (showTranslated) androidx.compose.ui.text.font.FontStyle.Italic

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Livenza — Nativo x Web</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0b0f; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
+  header { padding: 16px 20px; border-bottom: 1px solid #1f2937; position: sticky; top: 0; background: #0b0b0f; z-index: 5; }
+  h1 { margin: 0 0 4px; font-size: 17px; }
+  header p { margin: 0; font-size: 12px; color: #9ca3af; line-height: 1.5; }
+  section { padding: 16px 20px 24px; border-bottom: 1px solid #16181d; }
+  h2 { font-size: 14px; margin: 0 0 6px; color: #f9fafb; }
+  ul { margin: 0 0 12px; padding-left: 18px; font-size: 12px; color: #9ca3af; line-height: 1.6; }
+  ul b { color: #fbbf24; font-weight: 600; }
+  .row { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; }
+  figure { margin: 0; flex: 0 0 auto; }
+  figcaption { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; margin-bottom: 5px; }
+  img { display: block; width: 260px; height: auto; border-radius: 12px; border: 1px solid #262a33; background: #000; }
+  @media (min-width: 1200px) { img { width: 300px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Livenza — Nativo x Web</h1>
+  <p>Capturas reais lado a lado: app nativo (emulador) e app web (navegador), na mesma largura de tela (411 dp).</p>
+</header>
+
+<section>
+  <h2>1. Início</h2>
+  <ul>
+    <li>Aba do nativo mostrava "Voz" → <b>corrigido para "Chat de Voz"</b>, igual ao web.</li>
+    <li>Espaço entre as abas reduzido de 24 para 20 dp para a última aba caber inteira.</li>
+    <li>No emulador o card não carregou a miniatura; no web ela aparece.</li>
+  </ul>
+  <div class="row">
+    <figure><figcaption>Nativo</figcaption><img src="native_new_home.png" alt="Início nativo"></figure>
+    <figure><figcaption>Web</figcaption><img src="web_home.png" alt="Início web"></figure>
+  </div>
+</section>
+
+<section>
+  <h2>2. Sala da live</h2>
+  <ul>
+    <li>Cabeçalho, selos AO VIVO/Pública, moedas e barra "Diga oi..." já estão iguais.</li>
+    <li>Balão "entrou na sala": no nativo subia muito e tinha um bloco preto → <b>lista do chat passou a descartar mensagens vazias/ocultas</b> (elas criavam o vão) e o balão <b>desceu 8 dp</b>.</li>
+    <li>O visual agora usa a <b>bolha equipada da web</b> (fundo gradiente, borda âmbar de 2 dp e brilho) em vez do fundo preto chapado.</li>
+  </ul>
+  <div class="row">
+    <figure><figcaption>Nativo</figcaption><img src="native_live2.png" alt="Live nativa"></figure>
+    <figure><figcaption>Web</figcaption><img src="web_live.png" alt="Live web"></figure>
+  </div>
+</section>
+
+<section>
+  <h2>3. Ferramentas da Âncora</h2>
+  <ul>
+    <li>Mesma ordem do web: Plaquinha, Embelezar, Microfone, Som, Trocar Câm, Moderar, Clareza, Chat, Seguir Auto, Convite Auto, Tradução, Compartilhar.</li>
+    <li>Rótulo "Co-anfitrião" → <b>"Co-host"</b>, como no web.</li>
+  </ul>
+  <div class="row">
+    <figure><figcaption>Web (painel completo)</figcaption><img src="web_tools_full.png" alt="Ferramentas web"></figure>
+    <figure><figcaption>Nativo (captura anterior)</figcaption><img src="native_tools2.png" alt="Ferramentas nativo"></figure>
+  </div>
+</section>
+
+<section>
+  <h2>4. Painel de Presentes</h2>
+  <ul>
+    <li>Web: PRESENTES, Reordenar, abas Popular/Luxo/VIP/Efeito/Entrada/Galeria, grade de 4 colunas, "SELECIONE UM PRESENTE" e ENVIAR.</li>
+    <li>A captura do nativo com nomes ".svg" era da instalação antiga; a build nova usa o componente novo.</li>
+  </ul>
+  <div class="row">
+    <figure><figcaption>Web</figcaption><img src="web_gifts.png" alt="Presentes web"></figure>
+  </div>
+</section>
+
+</body>
+</html>

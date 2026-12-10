@@ -48,6 +48,8 @@ import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.modals.*
 import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.GiftModal
+import com.livego.app.ui.screens.live.OnlineUserItem
+import com.livego.app.ui.screens.live.OnlineUsersModal
 import com.livego.app.ui.stream.*
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
@@ -1345,22 +1347,23 @@ fun PKBattleScreen(
         }
 
         // ═══ MODAIS ═══
-        OnlineUsersModal(
-            visible = showOnline,
-            onClose = { showOnline = false },
-            streamId = chatStreamId,
-            isHost = isBroadcaster,
-            onKick = { uid ->
-                onlineUsers.find { (it["userId"] ?: it["id"])?.toString() == uid }
-                    ?.let { m ->
-                        actionUser = User(
-                            id = uid,
-                            name = (m["name"] ?: m["username"] ?: "Usuário").toString(),
-                            avatarUrl = (m["avatarUrl"] ?: m["avatar"])?.toString(),
-                        )
-                    }
+        if (showOnline) OnlineUsersModal(
+            users = onlineUsers.map { m ->
+                OnlineUserItem(
+                    id = (m["userId"] ?: m["id"] ?: "").toString(),
+                    name = (m["name"] ?: m["username"] ?: "").toString(),
+                    avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
+                    level = (m["level"] as? Number)?.toInt() ?: 1,
+                    value = (m["value"] as? Number)?.toInt() ?: 0,
+                    quality = (m["quality"] as? Number)?.toInt(),
+                )
             },
-            onOpenProfile = { uid -> showOnline = false; onOpenProfile(uid) },
+            moderatorIds = moderatorIds.toList(),
+            onClose = { showOnline = false },
+            onSelectUser = { u ->
+                showOnline = false
+                if (u.id.isNotBlank()) onOpenProfile(u.id)
+            },
         )
         ContributionRankingModal(
             visible = showRanking,

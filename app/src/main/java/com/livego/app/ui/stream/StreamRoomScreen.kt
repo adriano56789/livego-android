@@ -86,6 +86,8 @@ import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.EndStreamConfirmationModal
 import com.livego.app.ui.screens.live.EntryChatMessage
 import com.livego.app.ui.screens.live.GiftModal
+import com.livego.app.ui.screens.live.OnlineUserItem
+import com.livego.app.ui.screens.live.OnlineUsersModal
 import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.ToolIcons
 import com.livego.app.ui.components.*
@@ -1347,6 +1349,8 @@ fun StreamRoomScreen(
                         giftIcon = giftObj?.optString("icon")?.ifBlank { null }
                             ?: json.optString("giftIcon", "🎁"),
                         quantity = qty,
+                        senderAvatar = fromObj?.optString("avatarUrl")?.ifBlank { null }
+                            ?: json.optString("senderAvatar").ifBlank { "" },
                     )
                     if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
                 }
@@ -2384,14 +2388,7 @@ fun StreamRoomScreen(
     if (showUi) Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .padding(bottom = keyboardOffset)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.45f to Color.Black.copy(alpha = 0.45f),
-                    1f to Color.Black.copy(alpha = 0.95f),
-                )
-            ),
+            .padding(bottom = keyboardOffset),
     ) {
         // Área rolável estilo TikTok — web: h-48 (192px) fechado /
         // h-32 (128px) teclado aberto, mt-auto (ancora embaixo),
@@ -2404,7 +2401,7 @@ fun StreamRoomScreen(
                     .height(if (chatOpen) 125.dp else 220.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 reverseLayout = true,
-                contentPadding = PaddingValues(bottom = 4.dp),
+                contentPadding = PaddingValues(bottom = 0.dp),
             ) {
                 // 🪧 Aviso do host — web: SEMPRE o último item do chat
                 // (HostNoticePlaque renderiza no fim da lista de mensagens)
@@ -2418,7 +2415,19 @@ fun StreamRoomScreen(
                         )
                     }
                 }
-                items(messages.asReversed(), key = { it.id }) { msg ->
+                // Web: itens ocultos (entrada de outros usuários para quem não é
+                // host, violações para quem não é host) NÃO entram na lista — se
+                // entrassem, o `spacedBy(4.dp)` criaria um vão vazio e o balão
+                // subiria para fora da barra de chat.
+                val visibleMessages = messages.filter { m ->
+                    when {
+                        m.violationUserId != null -> isBroadcaster
+                        m.type == "entry" -> isBroadcaster || m.userId == user?.id
+                        m.type == "host_notice" -> true
+                        else -> !(m.message ?: m.text).isNullOrBlank()
+                    }
+                }
+                items(visibleMessages.asReversed(), key = { it.id }) { msg ->
                     StreamChatItem(
                         msg = msg,
                         isBroadcaster = isBroadcaster,
@@ -2471,16 +2480,6 @@ fun StreamRoomScreen(
                     )
                 }
             }
-            // Fade no topo das mensagens (web: .chat-mask — mask-image)
-            Box(
-                Modifier.fillMaxWidth().height(48.dp).align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.85f),
-                            1f to Color.Transparent,
-                        )
-                    )
-            )
             // Botão "Novas mensagens ↓" — web: absolute -top-8 left-2,
             // bg-neutral-900/90 border-white/20, animate-bounce, seta âmbar
             if (chatScrolledUp || unreadChat > 0) {
@@ -2509,8 +2508,6 @@ fun StreamRoomScreen(
                 }
             }
         }
-
-        Spacer(Modifier.height(4.dp))
 
         // 9. Barra de chat — web LiveChatKeyboardBar: h-64px, px-3,
         // pill "Diga oi..." h-10 + ações (curtir/presente/privado/roleta/tools)
@@ -2899,11 +2896,29 @@ fun StreamRoomScreen(
     ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 180.dp))
 
     // ═══ Modais ════════════════════════════════════════════════
-    OnlineUsersModal(
-        visible = showOnlineUsers,
+    // Web: OnlineUsersModal busca getStreamOnlineUsers(streamId) ao abrir
+    LaunchedEffect(showOnlineUsers) {
+        if (showOnlineUsers) {
+            try { onlineUsers = ApiClient.api.getStreamOnlineUsers(streamId) } catch (_: Exception) {}
+        }
+    }
+    if (showOnlineUsers) OnlineUsersModal(
+        users = onlineUsers.map { m ->
+            OnlineUserItem(
+                id = (m["userId"] ?: m["id"] ?: "").toString(),
+                name = (m["name"] ?: m["username"] ?: "").toString(),
+                avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
+                level = (m["level"] as? Number)?.toInt() ?: 1,
+                value = (m["value"] as? Number)?.toInt() ?: 0,
+                quality = (m["quality"] as? Number)?.toInt(),
+            )
+        },
+        moderatorIds = moderatorIds.toList(),
         onClose = { showOnlineUsers = false },
-        streamId = streamId,
-        isHost = isBroadcaster,
+        onSelectUser = { u ->
+            showOnlineUsers = false
+            if (u.id.isNotBlank()) onOpenProfile(u.id)
+        },
     )
 
     // Réplica fiel do ToolsModal.tsx (bottom sheet #131124, seções do host/
@@ -3209,6 +3224,7 @@ internal fun StreamChatItem(
                 isBroadcaster = isBroadcaster,
                 isModerator = msg.isModerator == true,
                 entryText = "entrou na sala",
+                activeBubbleId = msg.activeBubbleId ?: "",
                 onClick = { onUserClick(msg.userId ?: "") },
                 onFollow = { onFollowUser(msg.userId ?: "") },
                 onModerationClick = if (isBroadcaster) ({ onModerationClick(msg) }) else null,
@@ -4185,7 +4201,7 @@ internal fun StreamToolsModal(
                     // ── 2. Ferramentas de Interação ─────────────────
                     ToolsSectionCard("Ferramentas de Interação") {
                         ToolGrid(listOf(
-                            ToolItem(ToolIcons.CoHost, "Co-anfitrião") { onCoHost() },
+                            ToolItem(ToolIcons.CoHost, "Co-host") { onCoHost() },
                             ToolItem(ToolIcons.Invite, "Convidar") { onInvite() },
                             ToolItem(ToolIcons.Call, "Chamada", hasDot = true) { onCall() },
                             ToolItem(ToolIcons.Battle, if (isPKBattleActive) "Encerrar PK" else "Batalha") {

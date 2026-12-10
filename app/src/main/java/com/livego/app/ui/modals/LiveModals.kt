@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,7 +42,9 @@ import com.livego.app.data.AuthStore
 import com.livego.app.data.SocketManager
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
+import com.livego.app.ui.screens.live.GiftSvgHelper
 import com.livego.app.ui.theme.*
+import coil.compose.AsyncImage
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -994,71 +997,6 @@ fun CategoryModal(
 }
 
 // ════════════════════════════════════════════════════════════════════
-// OnlineUsersModal — espectadores online (web OnlineUsersModal.tsx)
-// ════════════════════════════════════════════════════════════════════
-@Composable
-fun OnlineUsersModal(
-    visible: Boolean,
-    onClose: () -> Unit,
-    streamId: String,
-    onOpenProfile: (String) -> Unit = {},
-    onKick: (String) -> Unit = {},
-    isHost: Boolean = false,
-) {
-    if (!visible) return
-    val scope = rememberCoroutineScope()
-    var users by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-
-    LaunchedEffect(streamId) {
-        try {
-            val r = ApiClient.api.liveOnlineUsers(streamId)
-            users = (r["users"] ?: emptyList<Any>()) as? List<Map<String, Any?>> ?: emptyList()
-        } catch (_: Exception) { users = emptyList() }
-        loading = false
-    }
-
-    AppBottomSheet(onDismiss = onClose) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("👥 Espectadores (${users.size})", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Fechar", tint = TextSecondary) }
-            }
-            if (loading) LoadingBox(Modifier.fillMaxWidth().height(120.dp))
-            else if (users.isEmpty()) Text("Nenhum espectador", color = TextSecondary, modifier = Modifier.padding(16.dp))
-            else LazyColumn {
-                items(users.take(100)) { u ->
-                    val uid = (u["userId"] ?: u["id"] ?: "").toString()
-                    val name = (u["name"] ?: u["username"] ?: "Usuário").toString()
-                    val avatar = (u["avatarUrl"] ?: u["avatar"] ?: "").toString()
-                    val role = (u["role"] ?: "").toString()
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onOpenProfile(uid) }
-                            .padding(horizontal = 16.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        UserAvatarUrl(avatar.ifEmpty { null }, name, size = 40.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(name, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            if (role.isNotEmpty()) Text(role, color = Gold, fontSize = 10.sp)
-                        }
-                        if (isHost && role != "host") {
-                            IconButton(onClick = { onKick(uid) }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Filled.RemoveCircle, "Remover", tint = DangerRed, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ════════════════════════════════════════════════════════════════════
 // HostNoticePlaque — aviso do host sobre a live (web HostNoticePlaque.tsx)
 // ════════════════════════════════════════════════════════════════════
 @Composable
@@ -1460,42 +1398,97 @@ fun JoinEffectOverlay(userName: String, onFinished: () -> Unit) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// GiftAnimationOverlay / GiftAnimationPanel — animação de presente recebido
+// GiftAnimationPanel — últimos presentes recebidos
 // ════════════════════════════════════════════════════════════════════
-data class GiftEvent(val senderName: String, val giftName: String, val giftIcon: String, val quantity: Int)
+data class GiftEvent(
+    val senderName: String,
+    val giftName: String,
+    val giftIcon: String,
+    val quantity: Int,
+    val senderAvatar: String = "",
+)
 
+/** Réplica de components/live/GiftAnimationOverlay.tsx — presente grande no centro. */
 @Composable
 fun GiftAnimationOverlay(gift: GiftEvent?, onFinished: () -> Unit) {
     if (gift == null) return
-    var visible by remember { mutableStateOf(true) }
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, animationSpec = tween(500), label = "giftAlpha")
+    var visible by remember(gift) { mutableStateOf(true) }
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(300), label = "giftAlpha")
+    val scale by animateFloatAsState(
+        if (visible) 1f else 0.85f,
+        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        label = "giftScale",
+    )
     LaunchedEffect(gift) {
-        delay(3000)
+        delay(2600)
         visible = false
-        delay(600)
+        delay(350)
         onFinished()
     }
-    Box(
-        Modifier.fillMaxWidth().padding(vertical = 20.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier.graphicsLayer(alpha = alpha)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.horizontalGradient(listOf(AccentPurple.copy(alpha=0.9f), AccentPink.copy(alpha=0.9f))))
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale }
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(gift.giftIcon, fontSize = 40.sp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("${gift.senderName} enviou", color = Color.White.copy(alpha=0.9f), fontSize = 12.sp)
-                Text("${gift.giftName} x${gift.quantity}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
+                when {
+                    GiftSvgHelper.hasSvg(gift.giftName) ->
+                        GiftSvgHelper.GiftIconFor(gift.giftName, Modifier.size(120.dp))
+                    gift.giftIcon.startsWith("http") ->
+                        AsyncImage(
+                            model = gift.giftIcon,
+                            contentDescription = gift.giftName,
+                            modifier = Modifier.size(120.dp),
+                        )
+                    gift.giftIcon.isNotBlank() -> Text(gift.giftIcon, fontSize = 92.sp)
+                    else -> GiftSvgHelper.GiftIconFor(gift.giftName, Modifier.size(120.dp))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(50))
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UserAvatarUrl(gift.senderAvatar.ifBlank { null }, gift.senderName, size = 28.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(gift.senderName, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(6.dp))
+                Text("enviou", color = Color(0xFFD4D4D8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(6.dp))
+                Text(gift.giftName, color = Color(0xFFFDE047), fontSize = 14.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "X ${gift.quantity}",
+                    color = Color(0xFFFFD700), fontSize = 30.sp,
+                    fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "PRESENTE DE LUXO",
+                    color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
             }
         }
     }
 }
 
+// ════════════════════════════════════════════════════════════════════
+// GiftAnimationPanel — últimos presentes recebidos
+// ════════════════════════════════════════════════════════════════════
 @Composable
 fun GiftAnimationPanel(gifts: List<GiftEvent>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {

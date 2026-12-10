@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,12 +46,16 @@ fun OnlineUsersModal(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // Web: max-h-[92vh] h-auto → cresce com o conteúdo, limitado a 92% da tela.
+    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.92f
+    val maxListHeight = (maxSheetHeight - 60.dp).coerceAtLeast(80.dp)
+
     Box(
         modifier.fillMaxSize().clickable(onClick = onClose),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+            Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(Color(0xF214161D))
                 .border(
@@ -68,10 +73,10 @@ fun OnlineUsersModal(
             }
             // lista
             when {
-                isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                isLoading -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(32.dp).clip(CircleShape).border(3.dp, Color(0xFF9333EA), CircleShape))
                 }
-                error != null -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                error != null -> Column(Modifier.fillMaxWidth().height(220.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     UserIcon(Modifier.size(64.dp), tint = Color(0xFF6B7280))
                     Spacer(Modifier.height(16.dp))
                     Text("Erro ao carregar", color = Color(0xFFF87171), fontWeight = FontWeight.SemiBold)
@@ -81,13 +86,13 @@ fun OnlineUsersModal(
                         Text("Tentar novamente", color = Color.White, fontSize = 14.sp)
                     }
                 }
-                users.isEmpty() -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                users.isEmpty() -> Column(Modifier.fillMaxWidth().height(220.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     UserIcon(Modifier.size(64.dp), tint = Color(0xFF6B7280))
                     Spacer(Modifier.height(16.dp))
                     Text("Nenhum usuário online", color = Color(0xFF6B7280), fontWeight = FontWeight.SemiBold)
                     Text("Os espectadores aparecerão aqui.", color = Color(0xFF52525B), fontSize = 12.sp)
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxListHeight), contentPadding = PaddingValues(bottom = 16.dp)) {
                     itemsIndexed(users) { index, user ->
                         OnlineUserRow(
                             user = user, rank = index + 1,

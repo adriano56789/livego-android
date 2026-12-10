@@ -59,6 +59,8 @@ import com.livego.app.ui.screens.icons.CheckIcon
 import com.livego.app.ui.screens.icons.EyeIcon
 import com.livego.app.ui.screens.icons.LockIcon
 import com.livego.app.ui.screens.live.GiftModal
+import com.livego.app.ui.screens.live.OnlineUserItem
+import com.livego.app.ui.screens.live.OnlineUsersModal
 import com.livego.app.data.*
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.player.VoiceSfuService
@@ -477,6 +479,7 @@ fun VoiceRoomScreen(
                     giftName = json.optString("giftName", json.optString("name", "Presente")),
                     giftIcon = json.optString("giftIcon", json.optString("icon", "🎁")),
                     quantity = json.optInt("quantity", 1),
+                    senderAvatar = json.optString("senderAvatar", json.optString("avatarUrl", json.optString("avatar", ""))),
                 )
                 if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
                 coins += giftEvents.last().let { 0 }
@@ -490,6 +493,7 @@ fun VoiceRoomScreen(
                     giftName = json.optString("giftName", json.optString("name", "Presente")),
                     giftIcon = json.optString("giftIcon", json.optString("icon", "🎁")),
                     quantity = json.optInt("quantity", json.optInt("amount", 1)),
+                    senderAvatar = json.optString("senderAvatar", json.optString("avatarUrl", json.optString("avatar", ""))),
                 )
                 if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
             }
@@ -1542,12 +1546,23 @@ fun VoiceRoomScreen(
         ToastHost(toast, modifier = Modifier.align(Alignment.TopCenter).padding(top = 190.dp))
 
         // ═══ MODAIS ═══
-        OnlineUsersModal(
-            visible = showOnlineUsers,
+        if (showOnlineUsers) OnlineUsersModal(
+            users = onlineUsers.map { m ->
+                OnlineUserItem(
+                    id = (m["userId"] ?: m["id"] ?: "").toString(),
+                    name = (m["name"] ?: m["username"] ?: "").toString(),
+                    avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
+                    level = (m["level"] as? Number)?.toInt() ?: 1,
+                    value = (m["value"] as? Number)?.toInt() ?: 0,
+                    quality = (m["quality"] as? Number)?.toInt(),
+                )
+            },
+            moderatorIds = moderatorIds,
             onClose = { showOnlineUsers = false },
-            streamId = roomId,
-            isHost = isHost,
-            onOpenProfile = { onOpenProfile(it) },
+            onSelectUser = { u ->
+                showOnlineUsers = false
+                if (u.id.isNotBlank()) onOpenProfile(u.id)
+            },
         )
 
         StreamToolsModal(

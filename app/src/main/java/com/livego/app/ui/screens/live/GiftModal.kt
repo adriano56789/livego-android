@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -140,6 +141,11 @@ fun GiftModal(
 
     val isAppOwner = currentUserId in APP_OWNER_IDS ||
         currentUserName.equals("adriano", ignoreCase = true)
+    // Web: glass-strong w-full max-h-[88vh] h-auto → cresce com o conteúdo,
+    // limitado a 88% da altura da tela.
+    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.88f
+    // Sobra para o grid: desconta cabeçalho (~120dp) e rodapé (~90dp)
+    val maxGridHeight = (maxSheetHeight - 210.dp).coerceAtLeast(120.dp)
 
     var isEditMode by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(GIFT_TABS[0]) }
@@ -261,7 +267,7 @@ fun GiftModal(
         Column(
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.88f)
+                .heightIn(max = maxSheetHeight)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(SHEET_BG)
                 .clickable(interactionSource = sheetSource, indication = null) {}
@@ -378,11 +384,11 @@ fun GiftModal(
             }
 
             // ── CONTEÚDO ───────────────────────────────────────────
-            Box(Modifier.weight(1f).fillMaxWidth().background(SHEET_BG)) {
+            Box(Modifier.fillMaxWidth().background(SHEET_BG)) {
                 if (activeTab == "Galeria") {
                     if (receivedGiftsData.isEmpty()) {
                         Column(
-                            Modifier.fillMaxSize(),
+                            Modifier.fillMaxWidth().height(170.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -398,7 +404,7 @@ fun GiftModal(
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(4),
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = maxGridHeight),
                             contentPadding = PaddingValues(
                                 start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp,
                             ),
@@ -448,7 +454,8 @@ fun GiftModal(
                         columns = GridCells.Fixed(columns),
                         state = gridState,
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
+                            .heightIn(max = maxGridHeight)
                             .then(
                                 if (isEditMode) {
                                     Modifier.pointerInput(isEditMode, activeTab) {

@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 // Abas idênticas ao MainScreen web (i18n pt-BR)
 private val TABS = listOf(
     "popular" to "Popular", "followed" to "Seguindo", "nearby" to "Perto",
-    "pk" to "PK", "new" to "Novo", "voiceChat" to "Voz",
+    "pk" to "PK", "new" to "Novo", "voiceChat" to "Chat de Voz",
     "music" to "Música", "dance" to "Dança", "private" to "Privada",
 )
 
@@ -196,7 +196,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth()
                 .border(width = 1.dp, color = Color.White.copy(alpha = 0.02f))
                 .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             contentPadding = PaddingValues(vertical = 14.dp),
         ) {
             items(TABS) { (code, label) ->

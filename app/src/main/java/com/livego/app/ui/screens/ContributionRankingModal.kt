@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,6 +138,10 @@ fun ContributionRankingModal(
         }
     }
 
+    // Web: max-h-[88vh] h-auto → cresce com o conteúdo, limitado a 88% da tela.
+    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.88f
+    val maxContentHeight = (maxSheetHeight - 180.dp).coerceAtLeast(120.dp)
+
     val topUser = data.firstOrNull()
     val otherUsers = if (data.size > 1) data.drop(1) else emptyList()
 
@@ -149,7 +154,7 @@ fun ContributionRankingModal(
         Column(
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.88f)
+                .heightIn(max = maxSheetHeight)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .border(
                     1.dp,
@@ -159,7 +164,7 @@ fun ContributionRankingModal(
                 .background(Color(0xF20A0A0C))
                 .clickable { /* consome clique, não fecha */ },
         ) {
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth()) {
                 // Fundo decorativo (web: gradiente #1a103c → #0f0a20 → preto)
                 Box(
                     Modifier
@@ -175,17 +180,17 @@ fun ContributionRankingModal(
                         )
                 )
 
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxWidth()) {
                     RankingHeader(
                         activeTab = activeTab,
                         onSelectTab = { activeTab = it },
                         onClose = onClose,
                     )
 
-                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                    Box(Modifier.fillMaxWidth().heightIn(max = maxContentHeight)) {
                         when {
                             isLoading -> Box(
-                                Modifier.fillMaxSize(),
+                                Modifier.fillMaxWidth().height(180.dp),
                                 contentAlignment = Alignment.Center,
                             ) { CircularProgressIndicator(color = Color(0xFFA855F7)) }
 
@@ -196,7 +201,7 @@ fun ContributionRankingModal(
                             topUser == null -> RankingEmptyState()
 
                             else -> LazyColumn(
-                                Modifier.fillMaxSize(),
+                                Modifier.fillMaxWidth().heightIn(max = maxContentHeight),
                                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                             ) {
                                 item(key = "top1") {
@@ -551,7 +556,7 @@ private fun RankAvatar(url: String, name: String, size: Dp, modifier: Modifier =
 @Composable
 private fun RankingErrorState(message: String, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxWidth().height(240.dp).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -586,7 +591,7 @@ private fun RankingErrorState(message: String, onRetry: () -> Unit) {
 @Composable
 private fun RankingEmptyState() {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxWidth().height(240.dp).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
