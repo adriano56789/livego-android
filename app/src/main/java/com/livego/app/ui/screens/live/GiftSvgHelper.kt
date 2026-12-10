@@ -20,6 +20,19 @@ object GiftSvgHelper {
         "asas_de_anjo" to "/gifts/asas_de_anjo.png",
     )
 
+    /** Nomes que possuem SVG dedicado (mesmo mapa de GiftIconFor). */
+    private val SVG_NAMES = setOf(
+        "Rosa", "Flor", "Rosca", "Balão", "Chocolate", "Batom", "Café",
+        "Hambúrguer", "Perfume", "Pizza", "Pirulito", "Jato Privado",
+        "Foguete", "Anel", "Fênix", "Leão", "Supercarro", "Dragão",
+        "Castelo", "Iate", "Galáxia", "Coroa Real", "Coroa",
+        "Diamante Azul", "Carro Esportivo", "Carro", "Universos",
+        "Universo", "Helicóptero", "Planeta", "Ilha Privada",
+    )
+
+    /** True quando há SVG local para o nome (espelha o NAME_TO_SVG_MAP web). */
+    fun hasSvg(name: String): Boolean = name in SVG_NAMES
+
     /** Resolve o ícone pelo nome do presente (fallback: GiftIcon). */
     @Composable
     fun GiftIconFor(name: String, modifier: Modifier = Modifier.size(40.dp)) {

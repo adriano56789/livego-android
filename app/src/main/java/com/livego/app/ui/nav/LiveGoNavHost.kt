@@ -337,6 +337,8 @@ fun LiveGoNavHost() {
                     emitLiveStartedAfterConnection(id, base, user)
                 },
                 onBack = { nav.popBackStack() },
+                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
         }
         composable(Routes.GOLIVE) {
@@ -359,7 +361,12 @@ fun LiveGoNavHost() {
             arguments = listOf(navArgument("roomId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val roomId = backStackEntry.arguments?.getString("roomId") ?: ""
-            VoiceRoomScreen(roomId = roomId, onBack = { nav.popBackStack() })
+            VoiceRoomScreen(
+                roomId = roomId,
+                onBack = { nav.popBackStack() },
+                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
+            )
         }
         composable(
             Routes.PK_BATTLE,
@@ -372,6 +379,8 @@ fun LiveGoNavHost() {
                 onOpenProfile = { uid -> nav.navigate(Routes.broadcaster(uid)) },
                 onOpenPrivateChat = { uid -> nav.navigate(Routes.chat(uid)) },
                 onOpenFriendRequests = { nav.navigate(Routes.FRIEND_REQUESTS) },
+                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
         }
         composable(Routes.LIVE_HISTORY) {

@@ -82,6 +82,10 @@ import com.livego.app.services.HostStreamPublisher
 import com.livego.app.services.LT_LANG
 import com.livego.app.services.StreamPublishService
 import com.livego.app.services.translateText
+import com.livego.app.ui.screens.ContributionRankingModal
+import com.livego.app.ui.screens.live.EndStreamConfirmationModal
+import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.ToolIcons
 import com.livego.app.ui.components.*
@@ -116,9 +120,13 @@ internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
     val text = json.optString("message").ifBlank { json.optString("text") }
     if (text.isBlank() && json.optString("type") != "gift") return null
     val uo = json.optJSONObject("user")
+    // Backend VPS serializa _id como "[Circular]" — preferir o campo `id`
+    // (mesmo usado pelo web). Sem isso, várias mensagens do socket recebem
+    // a mesma key e o LazyColumn do chat derruba o app.
+    val rawMsgId = json.optString("id").ifBlank { json.optString("_id") }
     return ChatMessage(
-        id = json.optString("_id").ifBlank { json.optString("id") }
-            .ifBlank { "msg_${System.currentTimeMillis()}_${(0..9999).random()}" },
+        id = rawMsgId.takeIf { it.isNotBlank() && it != "[Circular]" }
+            .orEmpty().ifBlank { "msg_${System.currentTimeMillis()}_${(0..9999).random()}" },
         type = json.optString("type", "chat"),
         user = json.optString("userName").ifBlank {
             json.optString("username").ifBlank { uo?.optString("name") ?: "Usuário" }
@@ -226,6 +234,8 @@ fun StreamRoomScreen(
     onBack: () -> Unit,
     onOpenProfile: (String) -> Unit = {},
     onOpenChat: (String) -> Unit = {},
+    onOpenWallet: () -> Unit = {},
+    onOpenVIPCenter: () -> Unit = {},
     initialStreamer: Streamer? = null,
     onHostPublishReady: suspend (String) -> Unit = {},
 ) {
@@ -338,6 +348,8 @@ fun StreamRoomScreen(
     var showBeauty by remember { mutableStateOf(false) }
     var showOnlineUsers by remember { mutableStateOf(false) }
     var showRanking by remember { mutableStateOf(false) }
+    // Ranking "Live" — web: rankingData.live (api.getRankingForPeriod('live')).
+    var liveRanking by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var showEndConfirm by remember { mutableStateOf(false) }
     var showResolution by remember { mutableStateOf(false) }
     var inviteMode by remember { mutableStateOf<InviteMode?>(null) }
@@ -355,6 +367,15 @@ fun StreamRoomScreen(
     }
     LaunchedEffect(pkInvite) {
         if (pkInvite != null) { delay(10_000); pkInvite = null }
+    }
+    // Ao abrir o ranking, busca o ranking ao vivo da API (fonte do modal).
+    LaunchedEffect(showRanking) {
+        if (!showRanking) return@LaunchedEffect
+        try {
+            liveRanking = ApiClient.api.getRankingForPeriod("live", user?.id)
+        } catch (_: Exception) {
+            liveRanking = emptyList()
+        }
     }
     var unreadChat by remember { mutableIntStateOf(0) }
     var privateUnread by remember { mutableIntStateOf(0) }
@@ -857,6 +878,10 @@ fun StreamRoomScreen(
                     ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
                     ?: (res["userDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                 showToast("Presente enviado!", ToastType.SUCCESS)
+                // Web: refreshStreamRoomData() atualiza rankingData.live após o presente.
+                try {
+                    liveRanking = ApiClient.api.getRankingForPeriod("live", user?.id)
+                } catch (_: Exception) {}
             } catch (e: Exception) {
                 showToast("Falha ao enviar presente", ToastType.ERROR)
             }
@@ -961,10 +986,18 @@ fun StreamRoomScreen(
             val hist = ApiClient.api.getLiveMessages(streamId, 50)
             val arr = hist["messages"] as? List<*>
             if (arr != null) {
-                messages = arr.mapNotNull { m ->
-                    val mm = m as? Map<*, *> ?: return@mapNotNull null
+                messages = arr.mapIndexedNotNull { i, m ->
+                    val mm = m as? Map<*, *> ?: return@mapIndexedNotNull null
+                    // Web (StreamRoom.tsx): o sanitizer do backend troca refs
+                    // circulares por "[Circular]" — usar isso como key duplicava
+                    // a chave no LazyColumn e fechava o app. Id quebrado vira
+                    // chave determinística por posição.
+                    val rawId = (mm["id"] ?: mm["_id"])?.toString().orEmpty()
+                    val safeId = if (rawId.isBlank() || rawId == "[Circular]") {
+                        "hist_${i}_${mm["timestamp"] ?: ""}"
+                    } else rawId
                     ChatMessage(
-                        id = (mm["_id"] ?: mm["id"])?.toString() ?: "",
+                        id = safeId,
                         type = "chat",
                         user = (mm["userName"] ?: mm["userId"])?.toString(),
                         userId = mm["userId"]?.toString(),
@@ -979,9 +1012,10 @@ fun StreamRoomScreen(
             }
         } catch (_: Exception) {}
 
-        // Entrada do PRÓPRIO usuário — web: setMessages([currentUserEntryMessage])
+        // Entrada do PRÓPRIO usuário — web: [...history, ...prev] → a entrada
+        // do próprio usuário fica por último (mais nova, embaixo no chat).
         user?.let { me ->
-            messages = listOf(
+            messages = messages + listOf(
                 ChatMessage(
                     id = "entry_self_${System.currentTimeMillis()}",
                     type = "entry",
@@ -991,7 +1025,7 @@ fun StreamRoomScreen(
                     level = me.level,
                     timestamp = System.currentTimeMillis(),
                 )
-            ) + messages
+            )
         }
 
         // 🔒 SALA PRIVADA — MESMA lógica do web (checkPrivateStreamAccess):
@@ -1563,6 +1597,7 @@ fun StreamRoomScreen(
                 captureStream = { facingMode -> cameraCapture.capture(renderer, facingMode) },
                 releaseStream = { media -> media?.close?.invoke() },
             )
+            StreamPublisherRef.current = publisher
             try {
                 android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
                 publisher.startPublish(streamKey, renderer, user?.id)
@@ -1575,6 +1610,7 @@ fun StreamRoomScreen(
                 publisher.stopPublish()
                 throw e
             } catch (e: Exception) {
+                if (StreamPublisherRef.current === publisher) StreamPublisherRef.current = null
                 lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
                 android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
                 publisher.stopPublish()
@@ -2901,7 +2937,7 @@ fun StreamRoomScreen(
         // Web: onOpenPrivateChat abre o privado COM O HOST da live
         onPrivateChat = {
             showTools = false
-            onOpenChat(hostUser?.id ?: streamInfo?.hostId ?: streamInfo?.id ?: "")
+            com.livego.app.ui.screens.AppShellBridge.state.isPrivateChatModalOpen = true
         },
         onTranslation = { showTools = false; showTranslationSettings = true },
         onShare = { handleShareLive() },
@@ -2913,6 +2949,21 @@ fun StreamRoomScreen(
         },
         onHostNoticeTextChange = { hostNoticeText = it.take(140) },
         onSavePinnedGifts = { entries -> pinnedGifts = entries },
+        onSwitchCamera = {
+            val pub = StreamPublisherRef.current
+            if (pub == null) {
+                toast = ToastData("Não foi possível alternar a câmera.", ToastType.ERROR)
+            } else {
+                scope.launch {
+                    val ok = try { pub.switchCamera() } catch (_: Exception) { false }
+                    toast = ToastData(
+                        if (ok) "Câmera alterada com sucesso! 🔄" else "Não foi possível alternar a câmera.",
+                        if (ok) ToastType.SUCCESS else ToastType.ERROR,
+                    )
+                }
+            }
+        },
+        onToast = { msg, type -> toast = ToastData(msg, type) },
         onReport = {
             showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS)
         },
@@ -2984,12 +3035,19 @@ fun StreamRoomScreen(
         gifts = gifts,
         userDiamonds = userDiamonds,
         onSendGift = { g, qty -> handleSendGift(g, qty) },
+        isBroadcaster = isBroadcaster,
+        isVIP = user?.isVIP == true,
+        currentUserId = user?.id ?: "",
+        currentUserName = user?.name ?: "",
+        onRecharge = { showGiftModal = false; onOpenWallet() },
+        onOpenVIPCenter = onOpenVIPCenter,
     )
 
     ContributionRankingModal(
         visible = showRanking,
         onClose = { showRanking = false },
-        streamId = streamId,
+        liveRanking = liveRanking,
+        currentUser = user,
     )
 
     ResolutionPanel(
@@ -3004,10 +3062,7 @@ fun StreamRoomScreen(
 
     EndStreamConfirmationModal(
         visible = showEndConfirm,
-        stats = mapOf(
-            "viewers" to viewers,
-            "gifts" to giftEvents.size,
-        ),
+        isPK = false,
         onConfirm = {
             scope.launch {
                 try { ApiClient.api.endStream(streamId) } catch (_: Exception) {}
@@ -3140,58 +3195,25 @@ internal fun StreamChatItem(
             }
         }
 
-        // Entrada na sala — web: EntryChatMessage (mesmo balão 260x52,
-        // nome dourado 12.5px, "entrou na sala", follow "+" roxo p/ viewer)
+        // Entrada na sala — web: EntryChatMessage (components/live/EntryChatMessage.tsx)
         msg.type == "entry" -> {
-            // Espectador só vê a própria entrada; host vê todas
             if (!isBroadcaster && msg.userId != currentUser?.id) return
-            val isSelfEntry = msg.userId == currentUser?.id
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.width(260.dp).heightIn(min = 52.dp)
-                        // Web: top-1 — o balão de entrada fica um pouco mais baixo.
-                        .offset(y = 4.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        // Sem fundo/sombra: a entrada aparece limpa sobre o vídeo.
-                        .clickable { onUserClick(msg.userId ?: "") }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
-                        Text(
-                            msg.user ?: "Alguém",
-                            color = Color(0xFFF59E0B), fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable {
-                                if (isBroadcaster) onModerationClick(msg)
-                                else onUserClick(msg.userId ?: "")
-                            },
-                        )
-                        LevelPill(msg.level ?: 1)
-                        msg.age?.let { AgePill(msg.gender, it) }
-                        Text("entrou na sala", color = Color(0xFFE4E4E7),
-                            fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        // Follow "+" — web: showFollowButton = !isSelf && !isBroadcaster
-                        if (!isSelfEntry && !isBroadcaster) {
-                            Box(
-                                Modifier.size(16.dp).clip(CircleShape)
-                                    .background(Color(0xFFA855F7))
-                                    .clickable { onFollowUser(msg.userId ?: "") },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("+", color = Color.White, fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black)
-                            }
-                        }
-                    }
-                }
-            }
+            EntryChatMessage(
+                name = msg.user ?: "Alguém",
+                avatarUrl = msg.avatarUrl ?: msg.avatar ?: "",
+                level = msg.level ?: 1,
+                gender = msg.gender ?: "",
+                age = msg.age ?: 0,
+                activeFrameId = msg.activeFrameId ?: "",
+                isSelf = msg.userId == currentUser?.id,
+                isBroadcaster = isBroadcaster,
+                isModerator = msg.isModerator == true,
+                entryText = "entrou na sala",
+                onClick = { onUserClick(msg.userId ?: "") },
+                onFollow = { onFollowUser(msg.userId ?: "") },
+                onModerationClick = if (isBroadcaster) ({ onModerationClick(msg) }) else null,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
         }
 
         // Sistema — web: 3 variantes (roleta dourada / roxo presentes / âmbar)
@@ -3614,6 +3636,8 @@ internal fun BoxScope.StreamUserActionModal(
     isBroadcaster: Boolean,
     moderatorIds: Set<String>,
     mutedIds: Set<String>,
+    // Web: canManageModerators é separado de canModerate — só o host promove ADM.
+    canManageModerators: Boolean = isBroadcaster,
     onClose: () -> Unit,
     onViewProfile: (String) -> Unit,
     onMention: (String) -> Unit,
@@ -3626,7 +3650,7 @@ internal fun BoxScope.StreamUserActionModal(
     val isAppOwner = user.id in ownerIds
     val isStreamer = user.id == streamerId || isAppOwner
     val canModEffective = isBroadcaster || currentUser?.id in moderatorIds
-    val canManageMods = isBroadcaster && !isStreamer && !isAppOwner
+    val canManageMods = canManageModerators && !isStreamer && !isAppOwner
     val canModThisUser = canModEffective && !isAppOwner && !isStreamer
     val canKick = canModThisUser
     val canMute = canKick
@@ -3859,11 +3883,16 @@ internal fun ModalGridButton(
 
 // ════════════════════════════════════════════════════════════════════
 // StreamToolsModal — réplica fiel de components/ToolsModal.tsx
-// Bottom sheet #131124 rounded-t-3xl sobre overlay transparente.
-// Host: plaquinha + interação + âncora + presentes fixados.
-// Espectador: ações do espectador.
+// Bottom sheet bg-[#131124] rounded-t-3xl sobre overlay transparente.
+// Host: Plaquinha → Interação → Conversa por Vídeo → Âncora → Presentes.
+// Espectador: Ações do Espectador. Ícones = mesmos SVGs do web (ToolIcons).
 // ════════════════════════════════════════════════════════════════════
 internal const val MAX_PINNED_GIFTS = 5
+
+/** Publisher ativo da sala (host) — usado pelo botão "Trocar Câm". */
+internal object StreamPublisherRef {
+    var current: StreamPublishService? = null
+}
 
 internal data class ToolItem(
     val icon: ImageVector? = null,
@@ -3874,6 +3903,14 @@ internal data class ToolItem(
     val onClick: () -> Unit,
 )
 
+/** Pedido de participação por vídeo (web: ParticipationRequest). */
+internal data class ToolParticipationRequest(
+    val invitationId: String,
+    val guestName: String,
+    val guestAvatar: String? = null,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StreamToolsModal(
     visible: Boolean,
@@ -3912,12 +3949,30 @@ internal fun StreamToolsModal(
     onHelp: () -> Unit,
     isPKBattleActive: Boolean = false,
     onEndPKBattle: (() -> Unit)? = null,
+    // Trocar câmera (web: streamPublishService.switchCamera) — null = não publica
+    onSwitchCamera: (() -> Unit)? = null,
+    // Toasts do web (noticeOn, pinnedSaved, cameraOk…)
+    onToast: ((String, ToastType) -> Unit)? = null,
+    // Conversa por vídeo (web: participationRequests / activeParticipantName)
+    participationRequests: List<ToolParticipationRequest> = emptyList(),
+    activeParticipantName: String? = null,
+    onAcceptParticipation: ((String) -> Unit)? = null,
+    onRejectParticipation: ((String) -> Unit)? = null,
+    onRemoveParticipant: (() -> Unit)? = null,
+    onRequestParticipation: (() -> Unit)? = null,
+    isParticipationActive: Boolean = false,
+    participationLabel: String = "",
 ) {
     if (!visible) return
 
-    // Seleção local de presentes p/ fixar (web: selectedPinnedGifts)
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
+    // Seleção local de presentes para fixar (web: selectedPinnedGifts)
     var selGifts by remember { mutableStateOf<List<Pair<Map<String, Any?>, String>>>(emptyList()) }
-    LaunchedEffect(visible) { if (visible) selGifts = pinnedGifts }
+    LaunchedEffect(visible, pinnedGifts) {
+        if (visible) selGifts = pinnedGifts.toList()
+    }
 
     fun giftKey(g: Map<String, Any?>) =
         (g["id"] ?: g["_id"] ?: g["name"] ?: "").toString()
@@ -3928,356 +3983,542 @@ internal fun StreamToolsModal(
     }
     fun isSel(g: Map<String, Any?>) = selGifts.any { giftKey(it.first) == giftKey(g) }
     fun isPin(g: Map<String, Any?>) = pinnedGifts.any { giftKey(it.first) == giftKey(g) }
+    fun toast(type: ToastType, msg: String) { onToast?.invoke(msg, type) }
 
-    Box(
-        Modifier.fillMaxSize()
-            .clickable(onClick = onClose),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Column(
+    // Web: handleToggleHostNotice — só ativa com texto
+    fun toggleHostNotice() {
+        val next = !hostNoticeActive
+        if (next && hostNoticeText.isBlank()) {
+            toast(ToastType.ERROR, "Digite o texto da plaquinha antes de ativar.")
+            return
+        }
+        onHostNoticeToggle(next)
+        toast(if (next) ToastType.SUCCESS else ToastType.INFO,
+            if (next) "Plaquinha ativada no chat!" else "Plaquinha desativada.")
+    }
+
+    // Web: handleSaveHostNoticeText
+    fun saveHostNotice() {
+        val trimmed = hostNoticeText.trim()
+        if (trimmed.isEmpty()) {
+            toast(ToastType.ERROR, "Digite o texto da plaquinha primeiro.")
+            return
+        }
+        onHostNoticeSave(trimmed)
+        toast(ToastType.SUCCESS, "Texto da plaquinha salvo!")
+    }
+
+    // Web: handleToggleGift
+    fun toggleGift(g: Map<String, Any?>) {
+        selGifts = when {
+            isSel(g) -> selGifts.filter { giftKey(it.first) != giftKey(g) }
+            selGifts.size < MAX_PINNED_GIFTS -> selGifts + (g to giftName(g))
+            else -> {
+                toast(ToastType.ERROR, "Limite de $MAX_PINNED_GIFTS presentes fixados atingido.")
+                selGifts
+            }
+        }
+    }
+
+    // Web: handleSavePinnedGifts
+    fun savePinnedGifts() {
+        if (selGifts.isEmpty()) {
+            toast(ToastType.ERROR, "Selecione ao menos um presente para fixar na tela.")
+            return
+        }
+        val normalized = selGifts.map { (g, label) ->
+            g to label.trim().ifBlank { giftName(g) }
+        }
+        onSavePinnedGifts(normalized)
+        toast(ToastType.SUCCESS, "${normalized.size} presente(s) fixado(s) na tela!")
+        onClose()
+    }
+
+    // Web: handleRemovePinnedGifts
+    fun removePinnedGifts() {
+        onSavePinnedGifts(emptyList())
+        selGifts = emptyList()
+        toast(ToastType.INFO, "Presentes fixados removidos da tela.")
+        onClose()
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sheetMaxHeight = maxHeight * 0.88f
+        // web: fixed inset-0 + painel max-h-[88vh]
+        Box(
+            Modifier.fillMaxSize().clickable(onClick = onClose),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+        Box(
             Modifier.fillMaxWidth()
-                .heightIn(max = 620.dp)
+                .heightIn(max = sheetMaxHeight)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(Color(0xFF131124))
                 .border(1.dp, Color.White.copy(alpha = 0.1f),
                     RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
                 .clickable(enabled = false) {},
-            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            // Header — web: "Ferramentas" + X
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Ferramentas", color = Color.White, fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Box(
-                    Modifier.size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .clickable(onClick = onClose),
-                    contentAlignment = Alignment.Center,
-                ) {
-                                        CloseIcon(Modifier.size(18.dp), tint = Color(0xFFD1D5DB))
+            Column(
+                Modifier.fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                // ── Header: "Ferramentas" + X ───────────────────────
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ferramentas", color = Color.White, fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .clickable(onClick = onClose),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CloseIcon(Modifier.size(20.dp), tint = Color(0xFFD1D5DB))
+                    }
                 }
-            }
 
-            if (isHost) {
-                // ── 1. Plaquinha de Notificação ─────────────────────
-                Column(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White.copy(alpha = 0.02f))
-                        .border(1.dp, Color(0x26F59E0B), RoundedCornerShape(22.dp))
-                        .padding(14.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isHost) {
+                    // ── 1. Placa de Notificação ─────────────────────
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.White.copy(alpha = 0.02f))
+                            .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.15f),
+                                RoundedCornerShape(22.dp))
+                            .padding(14.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(ToolIcons.Sign, null, tint = Color.White,
+                                    modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Placa de Notificação", color = Color.White,
+                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (hostNoticeActive) "● Ativa no Chat" else "Desativada",
+                                    color = if (hostNoticeActive) Color(0xFF34D399)
+                                        else Color(0xFF6B7280),
+                                    fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                                )
+                            }
+                            ToolSwitch(hostNoticeActive) { toggleHostNotice() }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        // textarea rows=3 + contador 140
                         Box(
-                            Modifier.size(36.dp).clip(CircleShape)
+                            Modifier.fillMaxWidth().height(84.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            if (hostNoticeText.isEmpty()) {
+                                Text("Digite o aviso que será enviado no chat...",
+                                    color = Color(0xFF6B7280), fontSize = 14.sp)
+                            }
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = hostNoticeText,
+                                onValueChange = { onHostNoticeTextChange(it.take(140)) },
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    color = Color.White, fontSize = 14.sp,
+                                ),
+                                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                            )
+                            Text("${hostNoticeText.length}/140",
+                                color = Color(0xFF6B7280), fontSize = 10.sp,
+                                modifier = Modifier.align(Alignment.BottomEnd))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        // Chips de sugestão (web: WELCOME_SUGGESTIONS, flex-wrap)
+                        val suggestions = listOf(
+                            "👋 Bem-vindos à transmissão!",
+                            "Você é especial por aqui! ❤️",
+                            "Siga para não perder as próximas lives 🔔",
+                            "Deixe seu like e dê as boas-vindas 💜",
+                        )
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            suggestions.forEach { s ->
+                                Box(
+                                    Modifier.height(28.dp).clip(RoundedCornerShape(999.dp))
+                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .clickable { onHostNoticeTextChange(s) }
+                                        .padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(s, color = Color(0xFFD1D5DB), fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            Modifier.fillMaxWidth().height(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     Brush.linearGradient(
                                         listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
                                     )
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("🪧", fontSize = 16.sp) }
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Plaquinha de Notificação", color = Color.White,
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (hostNoticeActive) "● Ativa no Chat" else "Desativada",
-                                color = if (hostNoticeActive) Color(0xFF34D399)
-                                    else Color(0xFF71717A),
-                                fontSize = 10.sp, fontWeight = FontWeight.Medium,
-                            )
-                        }
-                        ToolSwitch(hostNoticeActive) {
-                            if (!hostNoticeActive && hostNoticeText.isBlank()) {
-                                // web: noticeRequire — exige texto antes de ativar
-                                onHostNoticeToggle(false)
-                            } else {
-                                onHostNoticeToggle(!hostNoticeActive)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    // Textarea 140 chars + contador
-                    Box(
-                        Modifier.fillMaxWidth().heightIn(min = 80.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                            .padding(12.dp),
-                    ) {
-                        if (hostNoticeText.isEmpty()) {
-                            Text("Digite o aviso que será enviado no chat...",
-                                color = Color(0xFF71717A), fontSize = 14.sp)
-                        }
-                        androidx.compose.foundation.text.BasicTextField(
-                            value = hostNoticeText,
-                            onValueChange = { onHostNoticeTextChange(it.take(140)) },
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = Color.White, fontSize = 14.sp,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text("${hostNoticeText.length}/140",
-                            color = Color(0xFF71717A), fontSize = 10.sp,
-                            modifier = Modifier.align(Alignment.BottomEnd))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    // Chips de sugestão (web: WELCOME_SUGGESTIONS)
-                    val suggestions = listOf(
-                        "👋 Bem-vindos à transmissão!",
-                        "Você é especial por aqui! ❤️",
-                        "Siga para não perder as próximas lives 🔔",
-                        "Deixe seu like e dê as boas-vindas 💜",
-                    )
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        suggestions.forEach { s ->
-                            Box(
-                                Modifier.clip(RoundedCornerShape(999.dp))
-                                    .background(Color.White.copy(alpha = 0.05f))
-                                    .clickable { onHostNoticeTextChange(s) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                            ) {
-                                Text(s, color = Color(0xFFD1D5DB), fontSize = 10.sp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
                                 )
-                            )
-                            .clickable { onHostNoticeSave(hostNoticeText) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("SALVAR TEXTO", color = Color.White, fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold)
+                                .clickable { saveHostNotice() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("SALVAR TEXTO", color = Color.White, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                        }
                     }
-                }
 
-                // ── 2. Ferramentas de Interação ─────────────────────
-                ToolsSectionCard("Ferramentas de Interação") {
-                    ToolGrid(listOf(
-                        ToolItem(ToolIcons.CoHost, "Co-host") { onCoHost() },
-                        ToolItem(ToolIcons.Invite, "Convidar") { onInvite() },
-                        ToolItem(ToolIcons.Call, "Chamada", hasDot = true) { onCall() },
-                        ToolItem(ToolIcons.Battle, if (isPKBattleActive) "Encerrar PK" else "Batalha") {
-                            // Web ToolsModal: PK ativa → onEndPKBattle (requestBattleEnd)
-                            if (isPKBattleActive && onEndPKBattle != null) onEndPKBattle()
-                            else onBattle()
-                        },
-                        ToolItem(ToolIcons.ChatBubble, "Roleta no Chat", isActive = rouletteNotify) {
-                            onToggleRouletteNotify()
-                        },
-                    ))
-                }
+                    // ── 2. Ferramentas de Interação ─────────────────
+                    ToolsSectionCard("Ferramentas de Interação") {
+                        ToolGrid(listOf(
+                            ToolItem(ToolIcons.CoHost, "Co-anfitrião") { onCoHost() },
+                            ToolItem(ToolIcons.Invite, "Convidar") { onInvite() },
+                            ToolItem(ToolIcons.Call, "Chamada", hasDot = true) { onCall() },
+                            ToolItem(ToolIcons.Battle, if (isPKBattleActive) "Encerrar PK" else "Batalha") {
+                                if (isPKBattleActive && onEndPKBattle != null) onEndPKBattle()
+                                else onBattle()
+                            },
+                            ToolItem(ToolIcons.ChatBubble, "Roleta no Chat",
+                                isActive = rouletteNotify) { onToggleRouletteNotify() },
+                        ))
+                    }
 
-                // ── 3. Ferramentas de Âncora ────────────────────────
-                ToolsSectionCard("Ferramentas de Âncora") {
-                    ToolGrid(listOf(
-                        ToolItem(ToolIcons.Sign, "Plaquinha") {
-                            onHostNoticeToggle(!hostNoticeActive)
-                        },
-                        ToolItem(ToolIcons.Beautify, "Embelezar", hasDot = true) { onBeauty() },
-                        ToolItem(if (micMuted) ToolIcons.MicOff else ToolIcons.Mic, "Microfone",
-                            isActive = !micMuted) { onToggleMic() },
-                        ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
-                            isActive = !soundMuted) { onToggleSound() },
-                        ToolItem(ToolIcons.SwitchCamera, "Trocar Câm") {
-                            // Web: streamPublishService.switchCamera — no Android
-                            // o GoLive troca; na sala de espectador não se aplica.
-                            onClose()
-                        },
-                        ToolItem(ToolIcons.Moderate, "Moderar", isActive = isModerationActive) {
-                            onToggleModeration()
-                        },
-                        ToolItem(ToolIcons.Clarity, "Clareza") { onClarity() },
-                        ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
-                        ToolItem(ToolIcons.Invite, "Seguir Auto", isActive = autoFollowEnabled) {
-                            onToggleAutoFollow()
-                        },
-                        ToolItem(ToolIcons.Invite, "Convite Auto", isActive = autoInviteEnabled) {
-                            onToggleAutoInvite()
-                        },
-                        ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
-                        ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
-                    ))
-                }
-
-                // ── 4. Presentes Fixados ────────────────────────────
-                Column(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White.copy(alpha = 0.02f))
-                        .border(1.dp, Color.White.copy(alpha = 0.02f), RoundedCornerShape(22.dp))
-                        .padding(14.dp),
-                ) {
-                    Text("Presentes Fixados na Tela", color = Color(0xFF9CA3AF),
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Selecione até $MAX_PINNED_GIFTS presentes para fixá-los no canto da transmissão, como no Guzzcast.",
-                        color = Color(0xFF71717A), fontSize = 11.sp)
-                    Spacer(Modifier.height(12.dp))
-                    if (gifts.isEmpty()) {
-                        Text("Nenhum presente disponível.", color = Color(0xFF71717A),
-                            fontSize = 11.sp)
-                    } else {
-                        // Grid 5 colunas de presentes
-                        gifts.chunked(5).forEach { row ->
-                            Row(Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { g ->
-                                    val sel = isSel(g)
-                                    val pin = isPin(g)
-                                    Column(
-                                        Modifier.weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(if (sel) Color(0xFF00E5FF).copy(alpha = 0.05f)
-                                                else Color.Transparent)
-                                            .border(
-                                                if (sel) 1.dp else 1.dp,
-                                                if (sel) Color(0xFF00E5FF)
-                                                    else Color.Transparent,
-                                                RoundedCornerShape(12.dp))
-                                            .clickable {
-                                                selGifts = if (sel) {
-                                                    selGifts.filter { giftKey(it.first) != giftKey(g) }
-                                                } else if (selGifts.size < MAX_PINNED_GIFTS) {
-                                                    selGifts + (g to giftName(g))
-                                                } else selGifts
-                                            }
-                                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
+                    // ── 3. Conversa por Vídeo ───────────────────────
+                    if (participationRequests.isNotEmpty() || activeParticipantName != null ||
+                        isParticipationActive
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.White.copy(alpha = 0.02f))
+                                .border(1.dp, Color(0xFFFC10B8).copy(alpha = 0.2f),
+                                    RoundedCornerShape(22.dp))
+                                .padding(14.dp),
+                        ) {
+                            Text("Conversa por Vídeo", color = Color(0xFF9CA3AF), fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 6.dp, bottom = 16.dp))
+                            participationRequests.forEach { req ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White.copy(alpha = 0.04f))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    UserAvatarUrl(req.guestAvatar, req.guestName, size = 36.dp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(req.guestName.ifBlank { "Convidado" },
+                                            color = Color.White, fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis)
+                                        Text("quer entrar no vídeo", color = Color(0xFF9CA3AF),
+                                            fontSize = 11.sp)
+                                    }
+                                    Spacer(Modifier.width(6.dp))
+                                    Box(
+                                        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
+                                                )
+                                            )
+                                            .clickable { onAcceptParticipation?.invoke(req.invitationId) }
+                                            .padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        Box {
-                                            Text(giftIcon(g), fontSize = 22.sp)
-                                            if (sel || pin) {
-                                                Text("📌", fontSize = 9.sp,
-                                                    modifier = Modifier.align(Alignment.TopEnd))
-                                            }
-                                            if (sel) {
-                                                Box(
-                                                    Modifier.align(Alignment.TopEnd)
-                                                        .size(14.dp).clip(CircleShape)
-                                                        .background(Color(0xFF00E5FF)),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Text("✓", color = Color.Black,
-                                                        fontSize = 8.sp,
-                                                        fontWeight = FontWeight.Black)
+                                        Text("Aceitar", color = Color.White, fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.width(6.dp))
+                                    Box(
+                                        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(Color.White.copy(alpha = 0.06f))
+                                            .clickable { onRejectParticipation?.invoke(req.invitationId) }
+                                            .padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("Recusar", color = Color(0xFFD1D5DB), fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                            activeParticipantName?.let { name ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White.copy(alpha = 0.04f))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box {
+                                        UserAvatarUrl(null, name, size = 36.dp)
+                                        Box(
+                                            Modifier.align(Alignment.BottomEnd).size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFF4ADE80))
+                                                .border(2.dp, Color(0xFF131124), CircleShape),
+                                        )
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(name, color = Color.White, fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis)
+                                        Text("ao vivo na chamada", color = Color(0xFF4ADE80),
+                                            fontSize = 11.sp)
+                                    }
+                                    Box(
+                                        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFFEF4444).copy(alpha = 0.15f))
+                                            .clickable { onRemoveParticipant?.invoke() }
+                                            .padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("Remover", color = Color(0xFFFCA5A5), fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── 4. Ferramentas de Âncora (ordem do web) ─────
+                    ToolsSectionCard("Ferramentas de Âncora") {
+                        ToolGrid(listOf(
+                            // Plaquinha — atalho: rola até o card da plaquinha
+                            ToolItem(ToolIcons.Sign, "Plaquinha", isActive = hostNoticeActive) {
+                                scope.launch { scrollState.animateScrollTo(0) }
+                            },
+                            ToolItem(ToolIcons.Beautify, "Embelezar", hasDot = true) { onBeauty() },
+                            ToolItem(if (micMuted) ToolIcons.MicOff else ToolIcons.Mic, "Microfone",
+                                isActive = !micMuted) { onToggleMic() },
+                            ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
+                                isActive = !soundMuted) { onToggleSound() },
+                            ToolItem(ToolIcons.SwitchCamera, "Trocar Câm") { onSwitchCamera?.invoke() },
+                            ToolItem(ToolIcons.Moderate, "Moderar", isActive = isModerationActive) {
+                                onToggleModeration()
+                            },
+                            ToolItem(ToolIcons.Clarity, "Clareza") { onClarity() },
+                            ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
+                            ToolItem(ToolIcons.Invite, "Seguir Auto", isActive = autoFollowEnabled) {
+                                onToggleAutoFollow()
+                            },
+                            ToolItem(ToolIcons.Invite, "Convite Auto", isActive = autoInviteEnabled) {
+                                onToggleAutoInvite()
+                            },
+                            ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
+                            ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
+                        ))
+                    }
+
+                    // ── 5. Presentes Fixados ────────────────────────
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.White.copy(alpha = 0.02f))
+                            .border(1.dp, Color.White.copy(alpha = 0.02f), RoundedCornerShape(22.dp))
+                            .padding(14.dp),
+                    ) {
+                        Text("Presentes Fixados na Tela", color = Color(0xFF9CA3AF),
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 6.dp))
+                        Text("Selecione até $MAX_PINNED_GIFTS presentes para fixá-los no canto da transmissão, como no Guzzcast.",
+                            color = Color(0xFF6B7280), fontSize = 11.sp,
+                            modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 12.dp))
+                        if (gifts.isEmpty()) {
+                            Text("Nenhum presente disponível.", color = Color(0xFF6B7280),
+                                fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
+                        } else {
+                            Column(
+                                Modifier.fillMaxWidth().heightIn(max = 176.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                gifts.chunked(5).forEach { row ->
+                                    Row(Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        row.forEach { g ->
+                                            val sel = isSel(g)
+                                            val pin = isPin(g)
+                                            Column(
+                                                Modifier.weight(1f)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        if (sel) Color(0xFF00E5FF).copy(alpha = 0.05f)
+                                                        else Color.Transparent
+                                                    )
+                                                    .border(1.dp,
+                                                        if (sel) Color(0xFF00E5FF) else Color.Transparent,
+                                                        RoundedCornerShape(12.dp))
+                                                    .clickable { toggleGift(g) }
+                                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+                                                    Text(giftIcon(g), fontSize = 26.sp)
+                                                    if (sel || pin) {
+                                                        Text("📌", fontSize = 9.sp,
+                                                            modifier = Modifier.align(Alignment.TopEnd))
+                                                    }
+                                                    if (sel) {
+                                                        Box(
+                                                            Modifier.align(Alignment.TopEnd).offset(x = 4.dp)
+                                                                .size(14.dp).clip(CircleShape)
+                                                                .background(Color(0xFF00E5FF)),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            Text("✓", color = Color.Black, fontSize = 8.sp,
+                                                                fontWeight = FontWeight.Black)
+                                                        }
+                                                    }
                                                 }
+                                                Text(giftName(g), color = Color(0xFFD1D5DB),
+                                                    fontSize = 10.sp, maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                                    textAlign = TextAlign.Center)
                                             }
                                         }
-                                        Text(giftName(g), color = Color(0xFFD1D5DB),
-                                            fontSize = 10.sp, maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.Center)
+                                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
-                                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
+                            Text("Selecionados: ${selGifts.size}/$MAX_PINNED_GIFTS",
+                                color = Color(0xFF6B7280), fontSize = 11.sp,
+                                modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+                        }
+                        if (selGifts.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
-                        }
-                        Text("Selecionados: ${selGifts.size}/$MAX_PINNED_GIFTS",
-                            color = Color(0xFF71717A), fontSize = 11.sp)
-                    }
-                    // Labels dos selecionados
-                    if (selGifts.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        selGifts.forEach { (g, label) ->
-                            val key = giftKey(g)
-                            val idx = selGifts.indexOfFirst { giftKey(it.first) == key }
-                            OutlinedTextField(
-                                value = label,
-                                onValueChange = { v ->
-                                    selGifts = selGifts.mapIndexed { i, p ->
-                                        if (i == idx) p.first to v.take(40) else p
+                            selGifts.forEach { (g, label) ->
+                                val key = giftKey(g)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White.copy(alpha = 0.04f))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                                        Text(giftIcon(g), fontSize = 18.sp)
                                     }
-                                },
-                                placeholder = {
-                                    Text("Nome: ${giftName(g)}", color = Color(0xFF71717A),
-                                        fontSize = 12.sp)
-                                },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White,
-                                    focusedBorderColor = Color(0xFF00E5FF),
-                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            Modifier.weight(1f).height(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .then(
-                                    if (selGifts.isNotEmpty())
-                                        Modifier.background(
-                                            Brush.horizontalGradient(
-                                                listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
-                                            )
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        Modifier.weight(1f).height(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color.White.copy(alpha = 0.06f))
+                                            .border(1.dp, Color.White.copy(alpha = 0.1f),
+                                                RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        if (label.isEmpty()) {
+                                            Text("Nome: ${giftName(g)}", color = Color(0xFF6B7280),
+                                                fontSize = 12.sp)
+                                        }
+                                        androidx.compose.foundation.text.BasicTextField(
+                                            value = label,
+                                            onValueChange = { v ->
+                                                selGifts = selGifts.map { p ->
+                                                    if (giftKey(p.first) == key) p.first to v.take(40) else p
+                                                }
+                                            },
+                                            singleLine = true,
+                                            textStyle = androidx.compose.ui.text.TextStyle(
+                                                color = Color.White, fontSize = 12.sp,
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
-                                    else Modifier.background(Color.White.copy(alpha = 0.06f))
-                                )
-                                .clickable(enabled = selGifts.isNotEmpty()) {
-                                    onSavePinnedGifts(selGifts)
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("Fixar na Tela (${selGifts.size}/$MAX_PINNED_GIFTS)",
-                                color = Color.White, fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold)
-                        }
-                        Box(
-                            Modifier.height(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .clickable(enabled = pinnedGifts.isNotEmpty()) {
-                                    onSavePinnedGifts(emptyList())
+                                    }
                                 }
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("Remover", color = Color(0xFFD1D5DB), fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                Modifier.weight(1f).height(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .then(
+                                        if (selGifts.isNotEmpty())
+                                            Modifier.background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
+                                                )
+                                            )
+                                        else Modifier.background(Color.White.copy(alpha = 0.06f))
+                                    )
+                                    .clickable(enabled = selGifts.isNotEmpty()) { savePinnedGifts() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("FIXAR NA TELA (${selGifts.size}/$MAX_PINNED_GIFTS)",
+                                    color = Color.White.copy(alpha = if (selGifts.isEmpty()) 0.4f else 1f),
+                                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp)
+                            }
+                            Box(
+                                Modifier.height(40.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(Color.White.copy(alpha = 0.06f))
+                                    .clickable(enabled = pinnedGifts.isNotEmpty()) { removePinnedGifts() }
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("REMOVER",
+                                    color = Color(0xFFD1D5DB).copy(
+                                        alpha = if (pinnedGifts.isEmpty()) 0.4f else 1f
+                                    ),
+                                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.5.sp)
+                            }
                         }
                     }
-                }
-            } else {
-                // ── Espectador: Ações do Espectador ─────────────────
-                ToolsSectionCard("Ações do Espectador") {
-                    ToolGrid(listOf(
-                        ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
-                        ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
-                            isActive = !soundMuted) { onToggleSound() },
-                        ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
-                        ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
-                        ToolItem(ToolIcons.Report, "Denunciar") { onReport() },
-                        ToolItem(ToolIcons.Help, "Ajuda") { onHelp() },
-                    ))
+                } else {
+                    // ── Espectador: Ações do Espectador ─────────────
+                    ToolsSectionCard("Ações do Espectador") {
+                        val spectatorTools = buildList {
+                            if (onRequestParticipation != null) {
+                                add(
+                                    ToolItem(
+                                        ToolIcons.Call,
+                                        participationLabel.ifBlank { "Participe por vídeo" },
+                                        isActive = isParticipationActive,
+                                        enabled = !isParticipationActive,
+                                        onClick = { onRequestParticipation?.invoke() },
+                                    )
+                                )
+                            }
+                            add(ToolItem(ToolIcons.Share, "Compartilhar") { onShare() })
+                            add(ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn,
+                                "Som", isActive = !soundMuted) { onToggleSound() })
+                            add(ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() })
+                            add(ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() })
+                            add(ToolItem(ToolIcons.Report, "Denunciar") { onReport() })
+                            add(ToolItem(ToolIcons.Help, "Ajuda") { onHelp() })
+                        }
+                        ToolGrid(spectatorTools)
+                    }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+        }
         }
     }
 }
 
-/** Card de seção do ToolsModal — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
+/** Card de seção — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
 @Composable
 internal fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
     Column(
@@ -4288,68 +4529,67 @@ internal fun ToolsSectionCard(title: String, content: @Composable () -> Unit) {
             .padding(14.dp),
     ) {
         Text(title, color = Color(0xFF9CA3AF), fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, bottom = 16.dp))
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 6.dp, bottom = 16.dp))
         content()
     }
 }
 
-/** Grid de ToolButtons — web: grid-cols-5, círculo 56dp + label 12sp. */
+/** Grid de ToolButtons — web: grid-cols-5, círculo 56dp + label 12sp (2 linhas). */
 @Composable
 internal fun ToolGrid(tools: List<ToolItem>) {
-    tools.chunked(5).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { tool ->
-                Column(
-                    Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.size(56.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (tool.isActive)
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
-                                        )
-                                    else Brush.linearGradient(
-                                        listOf(Color.Transparent, Color.Transparent)
-                                    )
-                                )
-                                .then(
-                                    if (!tool.isActive)
-                                        Modifier.background(Color.Transparent)
-                                    else Modifier
-                                )
-                                .clickable(enabled = tool.enabled) { tool.onClick() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            tool.icon?.let { Icon(it, null, tint = if (tool.isActive) Color.White else Color(0xFF9EA3B5), modifier = Modifier.size(28.dp)) }
-                        }
-                        if (tool.hasDot) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        tools.chunked(5).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { tool ->
+                    Column(
+                        Modifier.weight(1f).widthIn(max = 78.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Box(
-                                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp)
-                                    .size(11.dp).clip(CircleShape)
-                                    .background(Color(0xFFFC10B8))
-                                    .border(2.dp, Color(0xFF131124), CircleShape),
-                            )
+                                Modifier.size(56.dp).clip(CircleShape)
+                                    .then(
+                                        if (tool.isActive)
+                                            Modifier.background(
+                                                Brush.linearGradient(
+                                                    listOf(Color(0xFF00E5FF), Color(0xFFBD00FF))
+                                                )
+                                            )
+                                        else Modifier
+                                    )
+                                    .clickable(enabled = tool.enabled) { tool.onClick() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                tool.icon?.let {
+                                    Icon(it, null,
+                                        tint = if (tool.isActive) Color.White else Color(0xFF9EA3B5),
+                                        modifier = Modifier.size(28.dp))
+                                }
+                            }
+                            if (tool.hasDot) {
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 2.dp)
+                                        .size(11.dp).clip(CircleShape)
+                                        .background(Color(0xFFFC10B8))
+                                        .border(2.dp, Color(0xFF131124), CircleShape),
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            tool.label, color = Color(0xFFD1D5DB), fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                            maxLines = 2, lineHeight = 16.sp,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
+                        )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        tool.label, color = Color(0xFFD1D5DB), fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-                        maxLines = 2, lineHeight = 14.sp,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                    )
                 }
+                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
             }
-            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
-
 /** Switch custom — web: w-11 h-6 rounded-full, gradiente quando ativo. */
 @Composable
 internal fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {

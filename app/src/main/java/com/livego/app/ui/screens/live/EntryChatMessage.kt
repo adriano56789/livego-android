@@ -11,9 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.livego.app.ui.screens.icons.PlusIcon
 
-/** Réplica de components/live/EntryChatMessage.tsx — balão "X entrou na sala". */
+/** Réplica fiel de components/live/EntryChatMessage.tsx — balão "X entrou na sala". */
 private val FRAME_COLORS = mapOf(
     "FrameBlueCrystal" to Color(0xFFFFD700), "FrameRoseGarden" to Color(0xFFEC4899),
     "FrameCopperPearls" to Color(0xFFB45309), "FrameOrnateMagenta" to Color(0xFFA855F7),
@@ -30,6 +33,7 @@ private val FRAME_COLORS = mapOf(
     "FrameCelestialCrown" to Color(0xFFFBBF24), "Frame20275" to Color(0xFFA855F7),
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EntryChatMessage(
     name: String = "",
@@ -54,93 +58,158 @@ fun EntryChatMessage(
     val displayedText = if (showTranslated && translatedText != null) translatedText!! else entryText
     val showFollowButton = !isSelf && !isBroadcaster && !isFollowed
     val frameColor = FRAME_COLORS[activeFrameId]
+    val isMale = gender == "male"
+    val ageText = "${if (age > 0) age else 18}"
+    // Sombra de texto do web: textShadow 0 1px 1.5px rgba(0,0,0,0.85)
+    val textShadow = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1f), 1.5f)
 
+    // Web: o balão é um item "self-start" da coluna do chat (alinhado à
+    // esquerda), com largura fixa de 260px, 52px de altura e `top-1`
+    // (offset de 4px para baixo). O Row abaixo garante esse alinhamento.
     Row(
-        modifier = modifier
-            .widthIn(max = 280.dp)
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            // Sem fundo/sombra: a entrada aparece limpa sobre o vídeo.
-            .clickable { if (onModerationClick != null) onModerationClick() else onClick() }
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // avatar 16dp com anel de frame
-        Box(Modifier.size(16.dp)) {
-            if (frameColor != null) {
-                Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.radialGradient(listOf(frameColor, Color.Transparent))))
-            }
-            Box(Modifier.padding(1.dp).fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f))) {
-                if (avatarUrl.isNotEmpty()) {
-                    AsyncImage(model = avatarUrl, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                }
-            }
-        }
-        Spacer(Modifier.width(4.dp))
-        // botão traduzir "A"
         Box(
-            Modifier.size(18.dp).clip(CircleShape)
-                .background(Color(0xFFA855F7).copy(alpha = if (showTranslated) 0.4f else 0.25f))
-                .border(2.dp, Color(0xFFA855F7).copy(alpha = if (showTranslated) 1f else 0.6f), CircleShape)
-                .clickable {
-                    if (showTranslated) showTranslated = false
-                    else if (translatedText != null) showTranslated = true
-                    else { translating = true; translatedText = "[traduzido]"; translating = false; showTranslated = true }
-                },
-            contentAlignment = Alignment.Center
+            modifier = Modifier
+                .width(260.dp)
+                .heightIn(min = 52.dp)
+                .offset(y = 4.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.Black.copy(alpha = 0.45f))
+                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                .clickable { if (onModerationClick != null) onModerationClick() else onClick() }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Text(if (translating) "…" else "A", color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
-        }
-        Spacer(Modifier.width(6.dp))
-        // nome dourado
-        Text(
-            name, color = Color(0xFFF59E0B), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-            maxLines = 2, overflow = TextOverflow.Visible, modifier = Modifier.weight(1f, fill = false)
-        )
-        Spacer(Modifier.width(4.dp))
-        // badge nível
-        Text(
-            "Lvl. $level",
-            color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF64748B)).padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-        Spacer(Modifier.width(4.dp))
-        // badge gênero+idade
-        val isMale = gender == "male"
-        Row(
-            Modifier.clip(RoundedCornerShape(50))
-                .background(if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(if (isMale) "♂" else "♀", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.width(2.dp))
-            Text("${if (age > 0) age else 18}", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-        }
-        if (isModerator) {
-            Spacer(Modifier.width(4.dp))
-            Text(
-                "Adm", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))))
-                    .padding(horizontal = 2.dp, vertical = 1.dp)
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            displayedText,
-            color = Color(0xFFE4E4E7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-            fontStyle = if (showTranslated) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal
-        )
-        if (showFollowButton) {
-            Spacer(Modifier.width(4.dp))
-            Box(
-                Modifier.size(14.dp).clip(CircleShape).background(Color(0xFFA855F7))
-                    .clickable { onFollow() },
-                contentAlignment = Alignment.Center
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                PlusIcon(Modifier.size(8.dp), tint = Color.White)
+                // Avatar 16dp com anel de frame (web: -inset-[1.5px] + glow)
+                Box(Modifier.size(16.dp).align(Alignment.CenterVertically)) {
+                    if (frameColor != null) {
+                        Box(
+                            Modifier.fillMaxSize().clip(CircleShape).background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        frameColor.copy(alpha = 0.7f),
+                                        Color.Transparent,
+                                        frameColor.copy(alpha = 0.7f),
+                                    )
+                                )
+                            )
+                        )
+                    }
+                    Box(
+                        Modifier.padding(1.dp).fillMaxSize().clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.3f))
+                    ) {
+                        if (avatarUrl.isNotEmpty()) {
+                            AsyncImage(
+                                model = avatarUrl, contentDescription = name,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                            )
+                        }
+                    }
+                }
+                // Botão traduzir "A"
+                Box(
+                    Modifier.size(18.dp).clip(CircleShape)
+                        .background(Color(0xFFA855F7).copy(alpha = if (showTranslated) 0.4f else 0.25f))
+                        .border(2.dp, Color(0xFFA855F7).copy(alpha = if (showTranslated) 1f else 0.6f), CircleShape)
+                        .clickable {
+                            if (showTranslated) showTranslated = false
+                            else if (translatedText != null) showTranslated = true
+                            else { translating = true; translatedText = "[traduzido]"; translating = false; showTranslated = true }
+                        }
+                        .align(Alignment.CenterVertically),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (translating) "…" else "A",
+                        color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black,
+                    )
+                }
+                // Nome dourado (quebra linha, nunca corta com reticências)
+                Text(
+                    name, color = Color(0xFFF59E0B), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(shadow = textShadow),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+                // Cápsula prata de nível
+                Text(
+                    "Lvl. ${if (level > 0) level else 1}",
+                    color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    style = TextStyle(shadow = Shadow(Color.White.copy(alpha = 0.4f), Offset(0f, 0.5f), 1f)),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFF64748B))
+                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .align(Alignment.CenterVertically),
+                )
+                // Cápsula gênero + idade (♀/♂ + OO)
+                Row(
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .align(Alignment.CenterVertically),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (isMale) "♂" else "♀", color = Color.White, fontSize = 10.sp,
+                        fontWeight = FontWeight.Black, style = TextStyle(shadow = textShadow),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        ageText, color = Color.White, fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold, style = TextStyle(shadow = textShadow),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        "OO", color = Color.White.copy(alpha = 0.8f), fontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
+                    )
+                }
+                if (isModerator) {
+                    Text(
+                        "Adm", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))
+                                )
+                            )
+                            .border(1.dp, Color(0xFF60A5FA).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 3.dp, vertical = 1.dp)
+                            .align(Alignment.CenterVertically),
+                    )
+                }
+                // Texto "entrou na sala"
+                Text(
+                    displayedText,
+                    color = Color(0xFFE4E4E7), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    letterSpacing = 0.3.sp,
+                    fontStyle = if (showTranslated) androidx.compose.ui.text.font.FontStyle.Italic
+                                else androidx.compose.ui.text.font.FontStyle.Normal,
+                    style = TextStyle(shadow = textShadow),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+                if (showFollowButton) {
+                    Box(
+                        Modifier.size(14.dp).clip(CircleShape).background(Color(0xFFA855F7))
+                            .clickable { onFollow() }
+                            .align(Alignment.CenterVertically),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlusIcon(Modifier.size(8.dp), tint = Color.White)
+                    }
+                }
             }
         }
     }

@@ -549,7 +549,14 @@ fun AppShell(
             LiveHistoryScreen(isOpen = true, onClose = { state.isLiveHistoryOpen = false })
         }
         if (state.isPrivateChatModalOpen) {
-            PrivateChatModal(isOpen = true, onClose = { state.isPrivateChatModalOpen = false })
+            PrivateChatModal(
+                isOpen = true,
+                onClose = { state.isPrivateChatModalOpen = false },
+                onStartChat = { friend ->
+                    AppShellBridge.navController?.navigate(Routes.chat(friend.id))
+                    state.isPrivateChatModalOpen = false
+                },
+            )
         }
         if (state.isPKTimerSettingsOpen) {
             PKBattleTimerSettingsScreen(isOpen = true, onBack = { state.isPKTimerSettingsOpen = false })

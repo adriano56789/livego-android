@@ -193,9 +193,9 @@ interface LiveGoApi {
     @GET("api/ranking/{period}")
     suspend fun getRankingForPeriod(
         @Path("period") period: String,
-        @Query("userId") userId: String,
-        @Query("scope") scope: String,
-        @Query("_t") cacheBuster: Long,
+        @Query("userId") userId: String? = null,
+        @Query("scope") scope: String? = null,
+        @Query("_t") cacheBuster: Long = System.currentTimeMillis(),
     ): List<Map<String, Any?>>
 
     @GET("api/level/{userId}")
@@ -631,10 +631,10 @@ interface LiveGoApi {
 
     // ── Gifts extra ───────────────────────────────────────────────
     @GET("api/gifts/category/{category}")
-    suspend fun getGiftsByCategory(@Path("category") category: String): Map<String, Any?>
+    suspend fun getGiftsByCategory(@Path("category") category: String): List<Map<String, Any?>>
 
     @GET("api/gifts/received/{userId}")
-    suspend fun getReceivedGifts(@Path("userId") userId: String): Map<String, Any?>
+    suspend fun getReceivedGifts(@Path("userId") userId: String): List<Map<String, Any?>>
 
     @GET("api/gifts/{id}")
     suspend fun getGift(@Path("id") id: String): Map<String, Any?>

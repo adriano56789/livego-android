@@ -46,6 +46,8 @@ import com.livego.app.ui.components.PKBattleStartAnimation
 import com.livego.app.ui.components.ToastType
 import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.modals.*
+import com.livego.app.ui.screens.ContributionRankingModal
+import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.stream.*
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
@@ -77,6 +79,8 @@ fun PKBattleScreen(
     onOpenProfile: (String) -> Unit = {},
     onOpenPrivateChat: (String) -> Unit = {},
     onOpenFriendRequests: () -> Unit = {},
+    onOpenWallet: () -> Unit = {},
+    onOpenVIPCenter: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1358,13 +1362,25 @@ fun PKBattleScreen(
             },
             onOpenProfile = { uid -> showOnline = false; onOpenProfile(uid) },
         )
-        ContributionRankingModal(visible = showRanking, onClose = { showRanking = false }, streamId = pkId)
+        ContributionRankingModal(
+            visible = showRanking,
+            onClose = { showRanking = false },
+            liveRanking = onlineUsers,
+            currentUser = user,
+        )
         GiftModal(
             visible = showGift,
             onClose = { showGift = false },
             gifts = giftCatalog,
             userDiamonds = userDiamonds,
             onSendGift = { g, q -> handleSendGift(g, q) },
+            isBroadcaster = isBroadcaster,
+            isVIP = user?.isVIP == true,
+            inPKBattle = true,
+            currentUserId = user?.id ?: "",
+            currentUserName = user?.name ?: "",
+            onRecharge = { showGift = false; onOpenWallet() },
+            onOpenVIPCenter = onOpenVIPCenter,
         )
         RouletteModal(
             visible = showRoulette,
@@ -1449,6 +1465,7 @@ fun PKBattleScreen(
             onHostNoticeSave = {},
             onHostNoticeTextChange = {},
             onSavePinnedGifts = {},
+            onToast = { msg, type -> showToast(msg, type) },
             onReport = {},
             onHelp = {},
             isPKBattleActive = true,

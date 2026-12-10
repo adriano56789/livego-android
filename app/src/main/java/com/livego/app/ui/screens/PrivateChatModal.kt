@@ -70,7 +70,7 @@ fun PrivateChatModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Chat privado", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+                Text("Mensagens Privadas", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
                 Box(modifier = Modifier.clickable { onClose() }.padding(4.dp)) {
                     CloseIcon(modifier = Modifier.size(24.dp), tint = Color(0xFFA1A1AA))
                 }

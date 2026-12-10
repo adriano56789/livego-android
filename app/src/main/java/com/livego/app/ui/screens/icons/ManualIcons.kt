@@ -193,7 +193,7 @@ fun GoldCoinWithGIcon(modifier: Modifier = Modifier) {
                     drawCircle(color = Color(0xFFFDE047), radius = size.minDimension * 0.4f / 2f * 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.0625f))
                 }
         )
-        Text("G", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("G", color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

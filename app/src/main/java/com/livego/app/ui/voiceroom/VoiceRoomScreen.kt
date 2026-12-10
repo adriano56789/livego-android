@@ -53,11 +53,19 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
+import com.livego.app.ui.screens.ContributionRankingModal
+import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.icons.CheckIcon
+import com.livego.app.ui.screens.icons.EyeIcon
+import com.livego.app.ui.screens.icons.LockIcon
+import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.data.*
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.player.VoiceSfuService
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
+import com.livego.app.ui.stream.StreamToolsModal
+import com.livego.app.ui.stream.StreamUserActionModal
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.delay
@@ -100,6 +108,7 @@ fun VoiceRoomScreen(
     onOpenProfile: (String) -> Unit = {},
     onOpenChat: (String) -> Unit = {},
     onOpenWallet: () -> Unit = {},
+    onOpenVIPCenter: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -158,13 +167,21 @@ fun VoiceRoomScreen(
     var showBeauty by remember { mutableStateOf(false) }
     var showOnlineUsers by remember { mutableStateOf(false) }
     var showRanking by remember { mutableStateOf(false) }
+    // Ranking "Live" da sala de voz (web: liveRanking via voiceRoom.ranking).
+    var liveRanking by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var inviteMode by remember { mutableStateOf<InviteMode?>(null) }
     var stageInvite by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var inviteResponding by remember { mutableStateOf(false) }
-    var userActionUser by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var userActionUser by remember { mutableStateOf<User?>(null) }
     var isModerationMode by remember { mutableStateOf(false) }
     var moderatorIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var mutedIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    // ── Ferramentas (painel StreamToolsModal) ─────────────────────
+    var hostNoticeText by remember { mutableStateOf("") }
+    var soundMuted by remember { mutableStateOf(false) }
+    var autoFollowEnabled by remember { mutableStateOf(false) }
+    var autoInviteEnabled by remember { mutableStateOf(false) }
+    var rouletteNotify by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<ToastData?>(null) }
     // Avisos/convites da sala de voz são transitórios: somem sozinhos para
     // nunca ficarem presos bloqueando o uso (toast e convite de palco).
@@ -198,6 +215,7 @@ fun VoiceRoomScreen(
     val hostName = (room?.get("hostName") ?: room?.get("host_name")
         ?: room?.get("name"))?.toString() ?: "Host"
     val hostAvatar = (room?.get("hostAvatar") ?: room?.get("host_avatar"))?.toString()
+    val hostLevel = ((room?.get("hostLevel") ?: room?.get("host_level") ?: room?.get("level")) as? Number)?.toInt() ?: 1
     val isPrivate = room?.get("isPrivate") as? Boolean == true
     val roomViewers = ((room?.get("viewers") as? Number)?.toInt()
         ?: (room?.get("viewerCount") as? Number)?.toInt() ?: onlineCount).coerceAtLeast(1)
@@ -209,6 +227,22 @@ fun VoiceRoomScreen(
         micPerm = (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED)
         if (!micPerm) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    // Ao abrir o ranking, busca o ranking ao vivo da sala de voz.
+    LaunchedEffect(showRanking) {
+        if (!showRanking) return@LaunchedEffect
+        try {
+            val res = ApiClient.api.voiceRoomRanking(roomId)
+            liveRanking = (res["ranking"] as? List<*>)?.mapNotNull { e ->
+                when (e) {
+                    is Map<*, *> -> e.entries.associate { (k, v) -> k.toString() to v }
+                    is JSONObject -> itToVrMap(e)
+                    else -> null
+                }
+            } ?: emptyList()
+        } catch (_: Exception) {
+            liveRanking = emptyList()
+        }
     }
 
     fun showToast(msg: String, type: ToastType = ToastType.INFO) {
@@ -615,6 +649,75 @@ fun VoiceRoomScreen(
         }
     }
 
+    // 🛡️ Moderação — paridade com StreamRoom/UserActionModal.tsx.
+    fun handleKickUser(target: User) {
+        if (target.id in setOf("adriano", "98501723", ":98501723")) {
+            showToast("Não é possível expulsar o dono", ToastType.ERROR)
+            return
+        }
+        scope.launch {
+            try {
+                ApiClient.api.kickUser(
+                    roomId,
+                    mapOf("userId" to target.id, "kickerId" to uid),
+                )
+                showToast("${target.name} foi expulso", ToastType.INFO)
+            } catch (_: Exception) {}
+        }
+        slots = slots.map { slot ->
+            if (slot.userId == target.id) slot.copy(
+                userId = null, userName = "", avatar = null,
+                isSpeaking = false, isMuted = false,
+            ) else slot
+        }
+        onlineUsers = onlineUsers.filter {
+            (it["id"] ?: it["userId"])?.toString() != target.id
+        }
+        moderatorIds = moderatorIds - target.id
+        mutedIds = mutedIds - target.id
+    }
+
+    fun handleMakeModerator(target: User) {
+        val isModNow = target.id in moderatorIds
+        scope.launch {
+            try {
+                ApiClient.api.setModerator(
+                    roomId,
+                    mapOf("userId" to target.id, "hostId" to uid),
+                )
+            } catch (_: Exception) {}
+        }
+        moderatorIds = if (isModNow) moderatorIds - target.id else moderatorIds + target.id
+        showToast(
+            if (isModNow) "${target.name} removido dos moderadores."
+            else "${target.name} agora é moderador!",
+            if (isModNow) ToastType.INFO else ToastType.SUCCESS,
+        )
+    }
+
+    fun handleMuteUser(target: User) {
+        if (target.id == uid) return
+        val isMutedNow = target.id in mutedIds
+        mutedIds = if (isMutedNow) mutedIds - target.id else mutedIds + target.id
+        showToast(
+            if (isMutedNow) "${target.name} pode falar novamente."
+            else "${target.name} foi silenciado.",
+            ToastType.INFO,
+        )
+        scope.launch {
+            try {
+                ApiClient.api.muteUser(
+                    roomId,
+                    mapOf(
+                        "userId" to target.id,
+                        "kickerId" to uid,
+                        "muted" to !isMutedNow,
+                    ),
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
     fun handleTakeSlot(index: Int) {
         scope.launch {
             try {
@@ -666,6 +769,17 @@ fun VoiceRoomScreen(
                 )
                 coins += price * qty
                 showToast("Presente enviado!", ToastType.SUCCESS)
+                // Ranking "Live" atualizado após o presente.
+                try {
+                    val rk = ApiClient.api.voiceRoomRanking(roomId)
+                    liveRanking = (rk["ranking"] as? List<*>)?.mapNotNull { e ->
+                        when (e) {
+                            is Map<*, *> -> e.entries.associate { (k, v) -> k.toString() to v }
+                            is JSONObject -> itToVrMap(e)
+                            else -> null
+                        }
+                    } ?: emptyList()
+                } catch (_: Exception) {}
             } catch (_: Exception) {
                 showToast("Falha ao enviar presente", ToastType.ERROR)
             }
@@ -937,16 +1051,18 @@ fun VoiceRoomScreen(
                                 fontWeight = FontWeight.Bold, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.widthIn(max = 110.dp))
-                            if (isPrivate) {
-                                Spacer(Modifier.width(4.dp))
-                                Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(12.dp))
-                            }
+                            Spacer(Modifier.width(4.dp))
+                            CheckIcon(Modifier.size(14.dp), tint = Color(0xFF10B981))
+                            Spacer(Modifier.width(2.dp))
+                            LockIcon(Modifier.size(12.dp), tint = GoldLive)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            EyeIcon(Modifier.size(12.dp), tint = Color.White.copy(alpha = 0.7f))
+                            Spacer(Modifier.width(4.dp))
                             Text("$roomViewers assistindo", color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             Text("  ·  ", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp)
-                            Text("Nível 1", color = Color.White.copy(alpha = 0.7f),
+                            Text("Nível $hostLevel", color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                     }
@@ -993,7 +1109,15 @@ fun VoiceRoomScreen(
                         Spacer(Modifier.width(8.dp))
                         // Fechar
                         IconButton(
-                            onClick = { handleLeave() },
+                            onClick = {
+                                if (isHost) {
+                                    scope.launch {
+                                        try { ApiClient.api.endVoiceRoom(roomId, mapOf("userId" to uid)) }
+                                        catch (_: Exception) {}
+                                        handleLeave()
+                                    }
+                                } else handleLeave()
+                            },
                             modifier = Modifier.size(40.dp).clip(CircleShape).background(GlassBtn),
                         ) {
                             Icon(Icons.Default.Close, "Sair", tint = Color.White, modifier = Modifier.size(20.dp))
@@ -1095,7 +1219,7 @@ fun VoiceRoomScreen(
                         onClick = {},
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("HOST", color = HostCyan, fontSize = 8.sp,
+                    Text("Apresentador", color = HostCyan, fontSize = 8.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                         modifier = Modifier.clip(RoundedCornerShape(999.dp))
                             .background(HostCyan.copy(alpha = 0.1f))
@@ -1124,10 +1248,10 @@ fun VoiceRoomScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "$onStage/${maxSlots + 1} no palco · $roomViewers assistindo",
+                    "$onStage/${maxSlots + 1} no palco · $roomViewers ouvindo",
                     color = Color.White.copy(alpha = 0.35f), fontSize = 9.sp,
                 )
-                Text("Toque em um assento vazio para pedir a vez",
+                Text("Toque em um slot vazio para subir ao palco",
                     color = Color.White.copy(alpha = 0.25f), fontSize = 8.sp)
             }
         }
@@ -1157,7 +1281,16 @@ fun VoiceRoomScreen(
                             isHost = isHost,
                             currentUser = user,
                             hostName = hostName,
-                            onUserClick = { onOpenProfile(it) },
+                            onUserClick = { m ->
+                                val target = userFromChatMessage(m)
+                                if (target.id == uid) {
+                                    onOpenProfile(target.id)
+                                } else if (isHost || uid in moderatorIds) {
+                                    userActionUser = target
+                                } else {
+                                    onOpenProfile(target.id)
+                                }
+                            },
                         )
                     }
                 }
@@ -1417,27 +1550,51 @@ fun VoiceRoomScreen(
             onOpenProfile = { onOpenProfile(it) },
         )
 
-        LiveToolsModal(
+        StreamToolsModal(
             visible = showTools,
             onClose = { showTools = false },
             isHost = isHost,
-            onRoulette = { showRoulette = true },
-            onCoHost = { inviteMode = InviteMode.COHOST },
-            onBattle = { },
-            onCall = { },
-            onBeauty = { showToast("Embelezamento indisponível na sala de voz", ToastType.INFO) },
-            onGiftAdmin = { showGift = true },
-            onEndStream = {
-                scope.launch {
-                    try { ApiClient.api.endVoiceRoom(roomId, mapOf("userId" to uid)) }
-                    catch (_: Exception) {}
-                    handleLeave()
+            gifts = gifts,
+            pinnedGifts = pinnedGifts,
+            micMuted = isMuted,
+            soundMuted = soundMuted,
+            isModerationActive = isModerationMode,
+            autoFollowEnabled = autoFollowEnabled,
+            autoInviteEnabled = autoInviteEnabled,
+            rouletteNotify = rouletteNotify,
+            hostNoticeText = hostNoticeText,
+            hostNoticeActive = hostNotice != null,
+            onToggleMic = { handleToggleMute() },
+            onToggleSound = { showToast("Som indisponível na sala de voz", ToastType.INFO) },
+            onToggleModeration = { isModerationMode = !isModerationMode },
+            onToggleAutoFollow = { autoFollowEnabled = !autoFollowEnabled },
+            onToggleAutoInvite = { autoInviteEnabled = !autoInviteEnabled },
+            onToggleRouletteNotify = {
+                rouletteNotify = !rouletteNotify
+                if (rouletteNotify) {
+                    SocketManager.sendChat(roomId, uid, user?.name ?: "",
+                        "🎡 Roleta disponível no chat!", user?.avatarUrl ?: "")
                 }
             },
-            onCamera = {},
-            onMic = { handleToggleMute() },
-            onTranslation = {},
-            micOn = !isMuted,
+            onCoHost = { showTools = false; inviteMode = InviteMode.COHOST },
+            onBattle = { showTools = false; inviteMode = InviteMode.BATTLE },
+            onCall = { showTools = false; inviteMode = InviteMode.CALL },
+            onInvite = { showTools = false; inviteMode = InviteMode.COHOST },
+            onBeauty = { showTools = false; showToast("Embelezamento indisponível na sala de voz", ToastType.INFO) },
+            onClarity = { showTools = false; showToast("Clareza indisponível na sala de voz", ToastType.INFO) },
+            onPrivateChat = { showTools = false; com.livego.app.ui.screens.AppShellBridge.state.isPrivateChatModalOpen = true },
+            onTranslation = { showTools = false; showToast("Tradução indisponível na sala de voz", ToastType.INFO) },
+            onShare = { showTools = false; showToast("Compartilhar indisponível na sala de voz", ToastType.INFO) },
+            onHostNoticeToggle = { active ->
+                hostNotice = if (active && hostNoticeText.isNotBlank()) hostNoticeText.trim() else null
+            },
+            onHostNoticeSave = { text -> hostNotice = text },
+            onHostNoticeTextChange = { hostNoticeText = it.take(140) },
+            onSavePinnedGifts = { entries -> pinnedGifts = entries },
+            onSwitchCamera = { showToast("Câmera indisponível na sala de voz", ToastType.INFO) },
+            onToast = { msg, type -> showToast(msg, type) },
+            onReport = { showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS) },
+            onHelp = { showToast("Central de ajuda: livego.store/ajuda", ToastType.INFO) },
         )
 
         GiftModal(
@@ -1446,13 +1603,43 @@ fun VoiceRoomScreen(
             gifts = gifts,
             userDiamonds = userDiamonds,
             onSendGift = { g, qty -> handleSendGift(g, qty) },
+            isBroadcaster = isHost,
+            isVIP = user?.isVIP == true,
+            currentUserId = user?.id ?: "",
+            currentUserName = user?.name ?: "",
+            onRecharge = { showGift = false; onOpenWallet() },
+            onOpenVIPCenter = onOpenVIPCenter,
         )
 
         ContributionRankingModal(
             visible = showRanking,
             onClose = { showRanking = false },
-            streamId = roomId,
+            liveRanking = liveRanking,
+            currentUser = user,
         )
+
+        // 🛠 Ações do usuário (web: UserActionModal) — host/admin clicam no chat.
+        userActionUser?.let { target ->
+            StreamUserActionModal(
+                user = target,
+                currentUser = user,
+                streamerId = hostId,
+                isBroadcaster = isHost || uid in moderatorIds,
+                moderatorIds = moderatorIds.toSet(),
+                mutedIds = mutedIds.toSet(),
+                canManageModerators = isHost,
+                onClose = { userActionUser = null },
+                onViewProfile = { id -> userActionUser = null; onOpenProfile(id) },
+                onMention = { name ->
+                    chatInput = (chatInput + "@$name ").take(300)
+                    chatOpen = true
+                    userActionUser = null
+                },
+                onMakeModerator = { handleMakeModerator(target); userActionUser = null },
+                onKick = { handleKickUser(target); userActionUser = null },
+                onMute = { handleMuteUser(target); userActionUser = null },
+            )
+        }
 
         RouletteModal(
             visible = showRoulette,
@@ -1630,35 +1817,25 @@ private fun VrChatItem(
     isHost: Boolean,
     currentUser: User?,
     hostName: String,
-    onUserClick: (String) -> Unit,
+    onUserClick: (ChatMessage) -> Unit,
 ) {
     when {
         msg.type == "entry" -> {
             if (!isHost && msg.userId != currentUser?.id) return
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(msg.user ?: "Alguém", color = Color(0xFFF59E0B),
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { onUserClick(msg.userId ?: "") })
-                        Spacer(Modifier.width(4.dp))
-                        VrLevelPill(msg.level ?: 1)
-                        msg.age?.let { VrAgePill(msg.gender, it) }
-                        Spacer(Modifier.width(6.dp))
-                        Text("entrou na sala", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp)
-                    }
-                }
-            }
+            EntryChatMessage(
+                name = msg.user ?: "Alguém",
+                avatarUrl = msg.avatarUrl ?: msg.avatar ?: "",
+                level = msg.level ?: 1,
+                gender = msg.gender ?: "",
+                age = msg.age ?: 0,
+                activeFrameId = msg.activeFrameId ?: "",
+                isSelf = msg.userId == currentUser?.id,
+                isBroadcaster = isHost,
+                isModerator = msg.isModerator == true,
+                entryText = "entrou na sala",
+                onClick = { onUserClick(msg) },
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
         }
         msg.user == "Sistema" || msg.type == "system" -> {
             val isGift = msg.message?.contains("presente") == true ||
@@ -1703,7 +1880,7 @@ private fun VrChatItem(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.Black.copy(alpha = 0.45f))
                         .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .clickable { onUserClick(msg.userId ?: "") }
+                        .clickable { onUserClick(msg) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     androidx.compose.foundation.layout.FlowRow(
@@ -1712,7 +1889,7 @@ private fun VrChatItem(
                     ) {
                         Text("${msg.user ?: "?"}:", color = Color(0xFFF59E0B),
                             fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { onUserClick(msg.userId ?: "") })
+                            modifier = Modifier.clickable { onUserClick(msg) })
                         if (msg.isModerator == true) {
                             Box(Modifier.clip(RoundedCornerShape(4.dp))
                                 .background(Brush.horizontalGradient(
@@ -1731,6 +1908,23 @@ private fun VrChatItem(
             }
         }
     }
+}
+
+/** Constrói User a partir de ChatMessage p/ UserActionModal (web: constructUserFromMessage). */
+private fun userFromChatMessage(msg: ChatMessage): User {
+    val id = msg.userId ?: msg.id
+    return User(
+        id = id,
+        identification = id,
+        name = msg.user ?: msg.username ?: "Usuário",
+        avatarUrl = msg.avatarUrl ?: msg.avatar,
+        avatar = msg.avatar,
+        level = msg.level ?: 1,
+        gender = msg.gender,
+        age = msg.age,
+        activeFrameId = msg.activeFrameId,
+        activeBubbleId = msg.activeBubbleId,
+    )
 }
 
 @Composable

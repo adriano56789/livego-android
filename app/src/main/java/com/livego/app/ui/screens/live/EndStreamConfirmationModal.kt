@@ -15,15 +15,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Réplica de components/live/EndStreamConfirmationModal.tsx — só design. */
+/**
+ * Réplica de components/live/EndStreamConfirmationModal.tsx.
+ *
+ * Título/descrição/botões mudam quando é uma batalha PK (isPK) e o botão de
+ * confirmar fica desabilitado/"Encerrando..." enquanto o encerramento roda.
+ */
 @Composable
 fun EndStreamConfirmationModal(
+    visible: Boolean = true,
     isPK: Boolean = false,
     disabled: Boolean = false,
     onCancel: () -> Unit = {},
     onConfirm: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    if (!visible) return
+
     Box(
         modifier = modifier.fillMaxSize().clickable { onCancel() },
         contentAlignment = Alignment.Center,
@@ -37,12 +45,13 @@ fun EndStreamConfirmationModal(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isPK) "Encerrar batalha PK?" else "Encerrar transmissão?",
+                if (isPK) "Sair da Batalha?" else "Encerrar Transmissão?",
                 color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                if (isPK) "Você vai sair da batalha. O placar atual será registrado." else "Tem certeza que deseja encerrar sua transmissão ao vivo?",
+                if (isPK) "Tem certeza que quer sair da batalha de PK?"
+                else "Tem certeza que deseja encerrar a transmissão? Esta ação não pode ser desfeita.",
                 color = Color(0xFFD1D5DB), fontSize = 14.sp
             )
             Spacer(Modifier.height(32.dp))
@@ -53,7 +62,10 @@ fun EndStreamConfirmationModal(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (disabled) "Encerrando..." else if (isPK) "Sair da batalha" else "Encerrar live", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (disabled) "Encerrando..." else if (isPK) "Sair" else "Encerrar",
+                    color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                )
             }
             Spacer(Modifier.height(12.dp))
             Box(
