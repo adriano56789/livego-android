@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
@@ -55,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.live.BUBBLE_THEMES
 import com.livego.app.ui.screens.live.HostNoticePlaque as HostNoticeCard
 import com.livego.app.ui.screens.live.HostNoticeState as PlaqueState
 import com.livego.app.ui.screens.icons.CheckIcon
@@ -200,7 +202,7 @@ fun VoiceRoomScreen(
     LaunchedEffect(stageInvite) {
         if (stageInvite != null) { delay(8_000); stageInvite = null }
     }
-    var joinEffect by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    var joinEffect by remember { mutableStateOf<Triple<String, String?, Int>?>(null) }
 
     // ── Sala privada / bloqueio ───────────────────────────────────
     var isLocked by remember { mutableStateOf(false) }
@@ -342,10 +344,13 @@ fun VoiceRoomScreen(
 
     fun appendVrChat(msg: ChatMessage) {
         messages = (messages + msg).takeLast(100)
+        // Web/StreamRoom: entrada de outros não rola para quem não é host.
+        if (msg.type == "entry" && !isHost && msg.userId != uid) return
+        // reverseLayout: índice 0 = mensagem mais nova (embaixo, perto da barra).
         val nearBottom = listState.layoutInfo.visibleItemsInfo
-            .lastOrNull()?.index == messages.size - 2
+            .any { it.index == 0 }
         if (nearBottom || msg.userId == uid || msg.type == "entry") {
-            scope.launch { listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0)) }
+            scope.launch { listState.animateScrollToItem(0) }
         } else unreadChat += 1
     }
 
@@ -471,6 +476,10 @@ fun VoiceRoomScreen(
                 // também trouxer um "entry", ignoramos para não duplicar o
                 // balão (web: live_message só renderiza chat).
                 if (json.optString("type") == "entry") return@launch
+                // Web/StreamRoom: self-skip (o remetente já vê a própria msg local).
+                val selfUid = json.optString("userId").ifBlank { json.optString("senderId") }
+                if (selfUid.isNotBlank() && selfUid == uid &&
+                    json.optString("type") != "roulette") return@launch
                 val text = json.optString("message").ifBlank { json.optString("text") }
                 if (text.isNotBlank()) {
                     val uo = json.optJSONObject("user")
@@ -533,6 +542,16 @@ fun VoiceRoomScreen(
                     "userLevel",
                     json.optInt("level", userObj?.optInt("user_level", 1) ?: 1),
                 )
+                val frameId = json.optString("activeFrameId")
+                    .ifBlank { json.optString("avatarFrameId") }
+                    .ifBlank { userObj?.optString("activeFrameId") ?: "" }
+                    .ifBlank { userObj?.optString("avatarFrameId") ?: "" }
+                val bubbleId = json.optString("activeBubbleId")
+                    .ifBlank { userObj?.optString("activeBubbleId") ?: "" }
+                val gender = json.optString("gender")
+                    .ifBlank { userObj?.optString("gender") ?: "" }
+                    .ifBlank { "not_specified" }
+                val age = json.optInt("age", userObj?.optInt("age", 18) ?: 18)
                 if (juid != uid) onlineCount += 1
                 // Lista de online: mesma regra do web (adiciona o entrante).
                 if (onlineUsers.none {
@@ -555,9 +574,9 @@ fun VoiceRoomScreen(
                     json.optString("entrance_effect")
                 }
                 if (juid != uid && isHost && entrance.isNotBlank()) {
-                    joinEffect = Pair(name, avatar)
+                    joinEffect = Triple(name, avatar, level)
                 }
-                // Entrada: host vê todas; espectador só a própria.
+                // Entrada: host v? todas; espectador s? a pr?pria.
                 if (isHost || juid == uid) {
                     appendVrChat(ChatMessage(
                         id = "entry_${juid}_${System.currentTimeMillis()}",
@@ -566,11 +585,10 @@ fun VoiceRoomScreen(
                         userId = juid,
                         avatar = avatar,
                         level = level,
-                        // Web: fullUser.age = 18 e gender 'not_specified'.
-                        age = 18,
-                        gender = "not_specified",
-                        activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
-                        activeFrameId = json.optString("activeFrameId").ifBlank { null },
+                        age = if (age > 0) age else 18,
+                        gender = gender,
+                        activeBubbleId = bubbleId.ifBlank { null },
+                        activeFrameId = frameId.ifBlank { null },
                         timestamp = System.currentTimeMillis(),
                     ))
                 }
@@ -905,7 +923,26 @@ fun VoiceRoomScreen(
     fun sendMessage() {
         val text = chatInput.trim()
         if (text.isEmpty() || uid.isEmpty()) return
-        SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.avatarUrl ?: "")
+        // Web/StreamRoom: append otimista com bolha/quadro equipados, para o
+        // "quadro de boia" aparecer também ao enviar a mensagem.
+        appendVrChat(
+            ChatMessage(
+                id = "local_${System.currentTimeMillis()}",
+                type = "chat",
+                user = user?.name ?: "",
+                userId = uid,
+                message = text,
+                avatar = user?.avatarUrl ?: user?.avatar,
+                avatarUrl = user?.avatarUrl ?: user?.avatar,
+                level = user?.level ?: 1,
+                timestamp = System.currentTimeMillis(),
+                gender = user?.gender,
+                age = user?.age,
+                activeBubbleId = user?.activeBubbleId,
+                activeFrameId = user?.activeFrameId,
+            )
+        )
+        SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.avatarUrl ?: user?.avatar ?: "")
         chatInput = ""
         // Referência chat-keyboard-sandbox: enviar fecha o teclado.
         chatOpen = false
@@ -1669,7 +1706,7 @@ fun VoiceRoomScreen(
                 if (chatOpen) {
                     delay(80)
                     runCatching { chatFocusRequester.requestFocus() }
-                    runCatching { listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0)) }
+                    runCatching { listState.animateScrollToItem(0) }
                 }
             }
             Box(Modifier.fillMaxWidth()) {
@@ -1687,8 +1724,25 @@ fun VoiceRoomScreen(
                     state = listState,
                     modifier = Modifier.fillMaxWidth().heightIn(max = if (chatOpen) 125.dp else 220.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
+                    reverseLayout = true,
                 ) {
-                    items(visibleMessages, key = { it.id }) { msg ->
+                    // 🪧 Plaquinha do host como item do chat (web: nasce no fim
+                    // da lista = embaixo, perto da barra; reverseLayout → first item).
+                    val hn = hostNoticeState
+                    if (hn != null && hn.active && hn.text.isNotBlank()) {
+                        item(key = "host_notice_$hostNoticePulse") {
+                            HostNoticeCard(
+                                notice = PlaqueState(
+                                    active = true,
+                                    text = hn.text,
+                                    hostName = hn.hostName.ifEmpty { hostName },
+                                    hostAvatar = hn.hostAvatar.ifEmpty { hostAvatar ?: "" },
+                                ),
+                                pulse = hostNoticePulse,
+                            )
+                        }
+                    }
+                    items(visibleMessages.asReversed(), key = { it.id }) { msg ->
                         val target = userFromChatMessage(msg)
                         val canMod = (isHost || uid in moderatorIds) &&
                             isModerationMode &&
@@ -1715,22 +1769,6 @@ fun VoiceRoomScreen(
                             },
                         )
                     }
-                    // 🪧 Plaquinha do host como item do chat (web: nasce no fim
-                    // da lista e cada pulse re-insere — nunca fixa no topo).
-                    val hn = hostNoticeState
-                    if (hn != null && hn.active && hn.text.isNotBlank()) {
-                        item(key = "host_notice_$hostNoticePulse") {
-                            HostNoticeCard(
-                                notice = PlaqueState(
-                                    active = true,
-                                    text = hn.text,
-                                    hostName = hn.hostName.ifEmpty { hostName },
-                                    hostAvatar = hn.hostAvatar.ifEmpty { hostAvatar ?: "" },
-                                ),
-                                pulse = hostNoticePulse,
-                            )
-                        }
-                    }
                 }
                 if (unreadChat > 0) {
                     Row(
@@ -1740,7 +1778,7 @@ fun VoiceRoomScreen(
                             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
                             .clickable {
                                 unreadChat = 0
-                                scope.launch { listState.animateScrollToItem((messages.size - 1).coerceAtLeast(0)) }
+                                scope.launch { listState.animateScrollToItem(0) }
                             }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1763,7 +1801,15 @@ fun VoiceRoomScreen(
                             .clip(RoundedCornerShape(999.dp))
                             .background(Color.Black.copy(alpha = 0.45f))
                             .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                            .clickable { isUiVisible = true; chatOpen = true }
+                            .clickable {
+                                isUiVisible = true
+                                chatOpen = true
+                                scope.launch {
+                                    kotlinx.coroutines.delay(80)
+                                    runCatching { chatFocusRequester.requestFocus() }
+                                    runCatching { listState.animateScrollToItem(0) }
+                                }
+                            }
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1966,14 +2012,18 @@ fun VoiceRoomScreen(
         // Efeito de entrada — colado ACIMA da barra "Diga oi..." (web:
         // JoinEffectOverlay `fixed inset-0 flex items-end pb-64px`), nunca no
         // topo/meio da tela.
-        joinEffect?.let { (name, _) ->
+        joinEffect?.let { (name, avatar, lvl) ->
+            val entryBottom = (if (chatOpen) 42.dp else 60.dp) + keyboardOffset
             Box(
                 Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = 72.dp)
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = entryBottom)
             ) {
                 JoinEffectOverlay(
                     userName = name,
+                    avatarUrl = avatar,
+                    level = lvl,
                     onFinished = { joinEffect = null },
                 )
             }
@@ -2306,20 +2356,27 @@ private fun VrChatItem(
     when {
         msg.type == "entry" -> {
             if (!isHost && msg.userId != currentUser?.id) return
-            EntryChatMessage(
+            val cur = currentUser ?: return
+            val entryUser = User(
+                id = msg.userId ?: "",
                 name = msg.user ?: "Alguém",
-                avatarUrl = msg.avatarUrl ?: msg.avatar ?: "",
+                avatarUrl = msg.avatarUrl ?: msg.avatar,
+                avatar = msg.avatar,
                 level = msg.level ?: 1,
-                gender = msg.gender ?: "",
-                age = msg.age ?: 0,
-                activeFrameId = msg.activeFrameId ?: "",
-                activeBubbleId = msg.activeBubbleId ?: "",
-                isSelf = msg.userId == currentUser?.id,
+                gender = msg.gender,
+                age = msg.age,
+                activeBubbleId = msg.activeBubbleId,
+                activeFrameId = msg.activeFrameId,
+            )
+            EntryChatMessage(
+                user = entryUser,
+                currentUser = cur,
+                onClick = { u -> onAvatarClick(msg) },
+                onFollow = { u -> onFollow(msg) },
+                isFollowed = isFollowed,
                 isBroadcaster = isHost,
                 isModerator = msg.isModerator == true,
-                entryText = "entrou na sala",
-                onClick = { onAvatarClick(msg) },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                onModerationClick = null,
             )
         }
         msg.user == "Sistema" || msg.type == "system" -> {
@@ -2354,6 +2411,8 @@ private fun VrChatItem(
         }
         else -> {
             val isSelf = currentUser?.id == msg.userId || currentUser?.name == msg.user
+            // "Quadro de boia" (bolha equipada) — também ao enviar mensagem.
+            val bubble = BUBBLE_THEMES[msg.activeBubbleId]
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2368,8 +2427,23 @@ private fun VrChatItem(
                 Box(
                     Modifier.weight(1f, fill = false)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                        .then(
+                            if (bubble != null) Modifier.shadow(
+                                8.dp, RoundedCornerShape(12.dp),
+                                ambientColor = bubble.border, spotColor = bubble.border,
+                            ) else Modifier
+                        )
+                        .background(
+                            if (bubble != null) Brush.linearGradient(bubble.bg)
+                            else Brush.linearGradient(
+                                listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.45f))
+                            )
+                        )
+                        .border(
+                            if (bubble != null) 2.dp else 1.dp,
+                            bubble?.border ?: Color.White.copy(alpha = 0.05f),
+                            RoundedCornerShape(12.dp),
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     androidx.compose.foundation.layout.FlowRow(

@@ -1,4 +1,4 @@
-package com.livego.app.ui.modals
+﻿package com.livego.app.ui.modals
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -52,9 +52,9 @@ import org.json.JSONObject
 import kotlin.math.cos
 import kotlin.math.sin
 
-// ════════════════════════════════════════════════════════════════════
-// PKInviteModal — convite PK/co-host (web PKInviteModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PKInviteModal â€” convite PK/co-host (web PKInviteModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun PKInviteModal(
     invite: Map<String, Any?>,
@@ -66,7 +66,7 @@ fun PKInviteModal(
     onAccept: () -> Unit,
     onReject: () -> Unit,
 ) {
-    val inviterName = (invite["inviterName"] ?: invite["inviter_name"] ?: invite["inviterUsername"] ?: "Usuário").toString()
+    val inviterName = (invite["inviterName"] ?: invite["inviter_name"] ?: invite["inviterUsername"] ?: "UsuÃ¡rio").toString()
     val inviterAvatar = (invite["inviterAvatar"] ?: invite["inviter_avatar"] ?: "").toString()
     val inviteType = invite["inviteType"]?.toString() ?: invite["type"]?.toString() ?: ""
     val isCohost = inviteType == "co-host"
@@ -80,13 +80,13 @@ fun PKInviteModal(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                if (isCohost) "Dividir tela com @$inviterName?" else "⚔️ @$inviterName desafiou você para Batalha PK!",
+                if (isCohost) "Dividir tela com @$inviterName?" else "âš”ï¸ @$inviterName desafiou vocÃª para Batalha PK!",
                 color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                if (isCohost) "Aceitou o convite — confirme a divisão da tela."
-                else "Aceita o desafio? A batalha começa quando os dois aceitarem.",
+                if (isCohost) "Aceitou o convite â€” confirme a divisÃ£o da tela."
+                else "Aceita o desafio? A batalha comeÃ§a quando os dois aceitarem.",
                 color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
@@ -103,8 +103,8 @@ fun PKInviteModal(
                     }
                     Text("VS", color = DangerRed, fontSize = 16.sp, fontWeight = FontWeight.Black, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        UserAvatarUrl(inviteeAvatar, inviteeName.ifEmpty { "Você" }, size = 64.dp)
-                        Text(inviteeName.ifEmpty { "Você" }, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        UserAvatarUrl(inviteeAvatar, inviteeName.ifEmpty { "VocÃª" }, size = 64.dp)
+                        Text(inviteeName.ifEmpty { "VocÃª" }, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             } else {
@@ -157,9 +157,9 @@ fun PKInviteModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// CoHostModal — convidar co-host / batalha PK / chamada (web CoHostModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CoHostModal â€” convidar co-host / batalha PK / chamada (web CoHostModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 enum class InviteMode { COHOST, BATTLE, CALL }
 
 @Composable
@@ -200,7 +200,7 @@ fun CoHostModal(
         } catch (_: Exception) { remoteResults = emptyList() }
     }
 
-    // Carrega amigos + usuários ao vivo
+    // Carrega amigos + usuÃ¡rios ao vivo
     LaunchedEffect(visible, streamId) {
         if (!visible) return@LaunchedEffect
         loading = true
@@ -223,7 +223,7 @@ fun CoHostModal(
             if (uid.isNotEmpty() && !map.containsKey(uid)) {
                 map[uid] = User(
                     id = uid,
-                    name = (lu["name"] ?: lu["username"] ?: "Usuário").toString(),
+                    name = (lu["name"] ?: lu["username"] ?: "UsuÃ¡rio").toString(),
                     username = (lu["username"] ?: "").toString(),
                     avatarUrl = (lu["avatarUrl"] ?: "").toString(),
                 )
@@ -277,7 +277,7 @@ fun CoHostModal(
 
     val title = when (mode) {
         InviteMode.BATTLE -> "Batalha PK com criadores"
-        InviteMode.CALL -> "Chamada de vídeo com criadores"
+        InviteMode.CALL -> "Chamada de vÃ­deo com criadores"
         InviteMode.COHOST -> "Co-apresentador com criadores"
     }
     val btnLabel = when (mode) {
@@ -298,7 +298,7 @@ fun CoHostModal(
             OutlinedTextField(
                 value = searchTerm, onValueChange = { searchTerm = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                placeholder = { Text("Pesquisar por nome ou usuário", color = TextFaint, fontSize = 13.sp) },
+                placeholder = { Text("Pesquisar por nome ou usuÃ¡rio", color = TextFaint, fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = TextFaint) },
                 singleLine = true,
                 shape = RoundedCornerShape(24.dp),
@@ -311,7 +311,7 @@ fun CoHostModal(
             if (loading) {
                 LoadingBox(Modifier.fillMaxWidth().height(200.dp))
             } else if (allUsers.isEmpty()) {
-                EmptyState(Icons.Filled.PersonOff, "Nenhum usuário encontrado")
+                EmptyState(Icons.Filled.PersonOff, "Nenhum usuÃ¡rio encontrado")
             } else {
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 420.dp)) {
                     items(allUsers, key = { it.id }) { user ->
@@ -357,9 +357,9 @@ fun CoHostModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// PrivateInviteModal — convite para sala privada (web PrivateInviteModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PrivateInviteModal â€” convite para sala privada (web PrivateInviteModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun PrivateInviteModal(
     visible: Boolean,
@@ -376,17 +376,17 @@ fun PrivateInviteModal(
             Modifier.fillMaxWidth().padding(20.dp)
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp),
         ) {
-            Text("🔒 Sala Privada", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("ðŸ”’ Sala Privada", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "$hostName convidou você para a sala privada (taxa: $fee💎)",
+                "$hostName convidou vocÃª para a sala privada (taxa: $fee??)",
                 color = TextSecondary, fontSize = 13.sp,
             )
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = targetUser, onValueChange = { targetUser = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("ID do usuário", color = TextFaint) },
+                placeholder = { Text("ID do usuÃ¡rio", color = TextFaint) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -408,9 +408,9 @@ fun PrivateInviteModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// PrivateRoomEntryModal — entrar em sala privada (web PrivateRoomEntryModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PrivateRoomEntryModal â€” entrar em sala privada (web PrivateRoomEntryModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun PrivateRoomEntryModal(
     visible: Boolean,
@@ -427,11 +427,11 @@ fun PrivateRoomEntryModal(
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("🔒 Sala Privada", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("ðŸ”’ Sala Privada", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                if (hasAccess) "Você tem acesso a esta sala."
-                else "Esta é uma sala privada. Pague $fee💎 para entrar ou peça acesso ao host.",
+                if (hasAccess) "VocÃª tem acesso a esta sala."
+                else "Esta Ã© uma sala privada. Pague $fee?? para entrar ou peÃ§a acesso ao host.",
                 color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
@@ -441,7 +441,7 @@ fun PrivateRoomEntryModal(
                 }
             } else {
                 Button(onClick = { onPayAndEnter(); onClose() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPurple)) {
-                    Text("Pagar $fee💎 e entrar", fontWeight = FontWeight.Bold)
+                    Text("Pagar $fee?? e entrar", fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { onRequestAccess(); onClose() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
@@ -454,9 +454,9 @@ fun PrivateRoomEntryModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// PrivateChatModal — chat privado dentro da live (web PrivateChatModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PrivateChatModal â€” chat privado dentro da live (web PrivateChatModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun PrivateChatModal(
     visible: Boolean,
@@ -480,7 +480,7 @@ fun PrivateChatModal(
                 Spacer(Modifier.width(8.dp))
                 Text(partnerName, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(4.dp))
-                Text("🔒", fontSize = 11.sp)
+                Text("ðŸ”’", fontSize = 11.sp)
             }
             Hairline(Modifier.padding(vertical = 6.dp))
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -507,9 +507,9 @@ fun PrivateChatModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// BlockReportModal — bloquear/reportar (web BlockReportModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// BlockReportModal â€” bloquear/reportar (web BlockReportModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun BlockReportModal(
     visible: Boolean,
@@ -527,7 +527,7 @@ fun BlockReportModal(
             Modifier.fillMaxWidth().padding(20.dp)
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp),
         ) {
-            Text("Opções", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("OpÃ§Ãµes", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text("O que deseja fazer com @$userName?", color = TextSecondary, fontSize = 13.sp)
             Spacer(Modifier.height(14.dp))
@@ -568,9 +568,9 @@ fun BlockReportModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// UnfriendModal — remover amigo (web UnfriendModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// UnfriendModal â€” remover amigo (web UnfriendModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun UnfriendModal(
     visible: Boolean,
@@ -589,12 +589,12 @@ fun UnfriendModal(
     )
 }
 
-// ════════════════════════════════════════════════════════════════════
-// RegionModal — seleção de região/país (web RegionModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// RegionModal â€” seleÃ§Ã£o de regiÃ£o/paÃ­s (web RegionModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 private val REGIONS = listOf(
-    "Brasil", "Argentina", "México", "Colômbia", "Chile", "Peru", "Equador",
-    "Portugal", "Espanha", "Estados Unidos", "Filipinas", "Índia", "Outros",
+    "Brasil", "Argentina", "MÃ©xico", "ColÃ´mbia", "Chile", "Peru", "Equador",
+    "Portugal", "Espanha", "Estados Unidos", "Filipinas", "Ãndia", "Outros",
 )
 
 @Composable
@@ -607,7 +607,7 @@ fun RegionModal(
     if (!visible) return
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("Região", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("RegiÃ£o", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             LazyColumn {
                 items(REGIONS) { region ->
                     Row(
@@ -618,7 +618,7 @@ fun RegionModal(
                         Text(region, color = if (region == selected) Gold else TextPrimary, fontSize = 15.sp,
                             fontWeight = if (region == selected) FontWeight.Bold else FontWeight.Normal)
                         Spacer(Modifier.weight(1f))
-                        if (region == selected) Text("✓", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (region == selected) Text("âœ“", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -626,9 +626,9 @@ fun RegionModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // CameraPermissionModal / LocationPermissionModal (web equivalents)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun CameraPermissionModal(visible: Boolean, onAllow: () -> Unit, onDeny: () -> Unit) {
     if (!visible) return
@@ -638,18 +638,18 @@ fun CameraPermissionModal(visible: Boolean, onAllow: () -> Unit, onDeny: () -> U
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("📷", fontSize = 40.sp)
+            Text("ðŸ“·", fontSize = 40.sp)
             Spacer(Modifier.height(10.dp))
-            Text("Acesso à câmera", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Acesso Ã  cÃ¢mera", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Precisamos da câmera para transmitir ao vivo e fazer videochamadas.",
+                "Precisamos da cÃ¢mera para transmitir ao vivo e fazer videochamadas.",
                 color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onDeny, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Text("Agora não", color = TextSecondary)
+                    Text("Agora nÃ£o", color = TextSecondary)
                 }
                 Button(onClick = onAllow, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink)) {
                     Text("Permitir", fontWeight = FontWeight.Bold)
@@ -668,18 +668,18 @@ fun LocationPermissionModal(visible: Boolean, onAllow: () -> Unit, onDeny: () ->
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("📍", fontSize = 40.sp)
+            Text("ðŸ“", fontSize = 40.sp)
             Spacer(Modifier.height(10.dp))
-            Text("Acesso à localização", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Acesso Ã  localizaÃ§Ã£o", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Usamos sua localização para mostrar lives e usuários próximos.",
+                "Usamos sua localizaÃ§Ã£o para mostrar lives e usuÃ¡rios prÃ³ximos.",
                 color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onDeny, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Text("Agora não", color = TextSecondary)
+                    Text("Agora nÃ£o", color = TextSecondary)
                 }
                 Button(onClick = onAllow, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink)) {
                     Text("Permitir", fontWeight = FontWeight.Bold)
@@ -689,9 +689,9 @@ fun LocationPermissionModal(visible: Boolean, onAllow: () -> Unit, onDeny: () ->
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ReminderModal — lembretes de live (web ReminderModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ReminderModal â€” lembretes de live (web ReminderModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun ReminderModal(
     visible: Boolean,
@@ -702,14 +702,14 @@ fun ReminderModal(
     if (!visible) return
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🔔 Lembretes", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸ”” Lembretes", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             if (reminders.isEmpty()) {
                 Text("Nenhum lembrete ativo", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
             } else {
                 LazyColumn {
                     items(reminders) { r ->
                         val id = (r["_id"] ?: r["id"] ?: "").toString()
-                        val name = (r["name"] ?: r["username"] ?: "Usuário").toString()
+                        val name = (r["name"] ?: r["username"] ?: "UsuÃ¡rio").toString()
                         val avatar = (r["avatarUrl"] ?: r["avatar"] ?: "").toString()
                         val enabled = r["enabled"] as? Boolean ?: r["isActive"] as? Boolean ?: true
                         Row(
@@ -735,9 +735,9 @@ fun ReminderModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// GoogleAccountModal — contas Google vinculadas (web GoogleAccountModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// GoogleAccountModal â€” contas Google vinculadas (web GoogleAccountModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun GoogleAccountModal(
     visible: Boolean,
@@ -749,7 +749,7 @@ fun GoogleAccountModal(
     if (!visible) return
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🔗 Contas Google", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸ”— Contas Google", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             if (accounts.isEmpty()) {
                 Text("Nenhuma conta vinculada", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
             } else {
@@ -759,7 +759,7 @@ fun GoogleAccountModal(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("🇬", fontSize = 22.sp)
+                        Text("ðŸ‡¬", fontSize = 22.sp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(email, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -778,9 +778,9 @@ fun GoogleAccountModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// PandaBlueCardCheckout — checkout cartão (web PandaBlueCardCheckout.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// PandaBlueCardCheckout â€” checkout cartÃ£o (web PandaBlueCardCheckout.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun PandaBlueCheckout(
     visible: Boolean,
@@ -803,13 +803,13 @@ fun PandaBlueCheckout(
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("💳 Checkout — PandaBlue", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("ðŸ’³ Checkout â€” PandaBlue", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text("Valor: R$ %.2f".format(amount), color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
-            CheckoutField("Número do cartão", cardNumber) { cardNumber = it.filter(Char::isDigit).take(16) }
+            CheckoutField("NÃºmero do cartÃ£o", cardNumber) { cardNumber = it.filter(Char::isDigit).take(16) }
             Spacer(Modifier.height(10.dp))
-            CheckoutField("Nome no cartão", cardName) { cardName = it }
+            CheckoutField("Nome no cartÃ£o", cardName) { cardName = it }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) { CheckoutField("MM/AA", expiry) { expiry = it.take(5) } }
@@ -819,7 +819,7 @@ fun PandaBlueCheckout(
             Button(
                 onClick = {
                     if (cardNumber.length < 13 || cardName.isBlank() || cvv.length < 3) {
-                        onToast?.invoke("Preencha os dados do cartão", ToastType.WARNING); return@Button
+                        onToast?.invoke("Preencha os dados do cartÃ£o", ToastType.WARNING); return@Button
                     }
                     processing = true
                     scope.launch {
@@ -864,14 +864,14 @@ private fun CheckoutField(label: String, value: String, onChange: (String) -> Un
     )
 }
 
-// ════════════════════════════════════════════════════════════════════
-// TranslationSettingsModal — tradução de chat (web TranslationSettingsModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// TranslationSettingsModal â€” traduÃ§Ã£o de chat (web TranslationSettingsModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 private val LANGUAGES = listOf(
-    "pt" to "Português", "en" to "English", "es" to "Español",
-    "fr" to "Français", "de" to "Deutsch", "it" to "Italiano",
-    "ja" to "日本語", "ko" to "한국어", "zh" to "中文", "ru" to "",
-    "ar" to "العربية", "hi" to "हिन्दी",
+    "pt" to "PortuguÃªs", "en" to "English", "es" to "EspaÃ±ol",
+    "fr" to "FranÃ§ais", "de" to "Deutsch", "it" to "Italiano",
+    "ja" to "æ—¥æœ¬èªž", "ko" to "í•œêµ­ì–´", "zh" to "ä¸­æ–‡", "ru" to "",
+    "ar" to "Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©", "hi" to "à¤¹à¤¿à¤¨à¥à¤¦à¥€",
 )
 
 @Composable
@@ -899,7 +899,7 @@ fun TranslationSettingsModal(
 
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🌐 Tradução do chat", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸŒ TraduÃ§Ã£o do chat", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             if (loading) LoadingBox(Modifier.fillMaxWidth().height(100.dp)) else {
                 Text("Traduzir mensagens para:", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
                 Spacer(Modifier.height(8.dp))
@@ -913,7 +913,7 @@ fun TranslationSettingsModal(
                             Text(name, color = if (code == targetLang) Gold else TextPrimary, fontSize = 14.sp,
                                 fontWeight = if (code == targetLang) FontWeight.Bold else FontWeight.Normal)
                             Spacer(Modifier.weight(1f))
-                            if (code == targetLang) Text("✓", color = Gold, fontWeight = FontWeight.Bold)
+                            if (code == targetLang) Text("âœ“", color = Gold, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -921,7 +921,7 @@ fun TranslationSettingsModal(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tradução automática", color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text("TraduÃ§Ã£o automÃ¡tica", color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Switch(checked = autoTranslate, onCheckedChange = { autoTranslate = it }, colors = SwitchDefaults.colors(checkedTrackColor = AccentPink))
                 }
                 Button(
@@ -944,13 +944,13 @@ fun TranslationSettingsModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// CategoryModal / CategorySelector — escolher categoria da live
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CategoryModal / CategorySelector â€” escolher categoria da live
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 private val LIVE_CATEGORIES = listOf(
-    "Just Chatting" to "💬", "Music" to "🎵", "Gaming" to "🎮",
-    "IRL" to "🌍", "Cooking" to "🍳", "Fitness" to "💪",
-    "Art" to "🎨", "Dance" to "💃", "ASMR" to "🎧", "Talk" to "🗣️",
+    "Just Chatting" to "ðŸ’¬", "Music" to "ðŸŽµ", "Gaming" to "ðŸŽ®",
+    "IRL" to "ðŸŒ", "Cooking" to "ðŸ³", "Fitness" to "ðŸ’ª",
+    "Art" to "ðŸŽ¨", "Dance" to "ðŸ’ƒ", "ASMR" to "ðŸŽ§", "Talk" to "ðŸ—£ï¸",
 )
 
 @Composable
@@ -974,7 +974,7 @@ fun CategorySelector(
                 Text(cat, color = if (cat == selected) Gold else TextPrimary, fontSize = 14.sp,
                     fontWeight = if (cat == selected) FontWeight.Bold else FontWeight.Normal)
                 Spacer(Modifier.weight(1f))
-                if (cat == selected) Text("✓", color = Gold)
+                if (cat == selected) Text("âœ“", color = Gold)
             }
         }
     }
@@ -996,9 +996,9 @@ fun CategoryModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// HostNoticePlaque — aviso do host sobre a live (web HostNoticePlaque.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// HostNoticePlaque â€” aviso do host sobre a live (web HostNoticePlaque.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun HostNoticePlaque(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -1010,7 +1010,7 @@ fun HostNoticePlaque(text: String, onDismiss: () -> Unit, modifier: Modifier = M
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("📢", fontSize = 16.sp)
+        Text("ðŸ“¢", fontSize = 16.sp)
         Spacer(Modifier.width(8.dp))
         Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
@@ -1019,9 +1019,9 @@ fun HostNoticePlaque(text: String, onDismiss: () -> Unit, modifier: Modifier = M
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ResolutionPanel — qualidade do stream (web ResolutionPanel.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ResolutionPanel â€” qualidade do stream (web ResolutionPanel.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun ResolutionPanel(
     visible: Boolean,
@@ -1033,7 +1033,7 @@ fun ResolutionPanel(
     val qualities = listOf("Auto", "1080p", "720p", "480p", "360p", "160p")
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("📺 Qualidade", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸ“º Qualidade", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             qualities.forEach { q ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onSelect(q); onClose() }
@@ -1043,16 +1043,16 @@ fun ResolutionPanel(
                     Text(q, color = if (q == currentQuality) Gold else TextPrimary, fontSize = 15.sp,
                         fontWeight = if (q == currentQuality) FontWeight.Bold else FontWeight.Normal)
                     Spacer(Modifier.weight(1f))
-                    if (q == currentQuality) Text("✓", color = Gold)
+                    if (q == currentQuality) Text("âœ“", color = Gold)
                 }
             }
         }
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// StreamTypeSelector — tipo de transmissão (web StreamTypeSelector.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// StreamTypeSelector â€” tipo de transmissÃ£o (web StreamTypeSelector.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun StreamTypeSelector(
     selected: String,
@@ -1060,9 +1060,9 @@ fun StreamTypeSelector(
     modifier: Modifier = Modifier,
 ) {
     val types = listOf(
-        "camera" to ("📹" to "Câmera"),
-        "screen" to ("🖥️" to "Tela"),
-        "both" to ("📹🖥️" to "Câmera + Tela"),
+        "camera" to ("ðŸ“¹" to "CÃ¢mera"),
+        "screen" to ("ðŸ–¥ï¸" to "Tela"),
+        "both" to ("ðŸ“¹ðŸ–¥ï¸" to "CÃ¢mera + Tela"),
     )
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         types.forEach { (key, pair) ->
@@ -1084,9 +1084,9 @@ fun StreamTypeSelector(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// StreamConfigForm — formulário de config da live (web StreamConfigForm.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// StreamConfigForm â€” formulÃ¡rio de config da live (web StreamConfigForm.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun StreamConfigForm(
     title: String,
@@ -1105,7 +1105,7 @@ fun StreamConfigForm(
         OutlinedTextField(
             value = title, onValueChange = onTitleChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Título da live", color = TextFaint) },
+            placeholder = { Text("TÃ­tulo da live", color = TextFaint) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -1119,7 +1119,7 @@ fun StreamConfigForm(
                 .clickable(onClick = onCategorySelect).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("🏷️", fontSize = 18.sp)
+            Text("ðŸ·ï¸", fontSize = 18.sp)
             Spacer(Modifier.width(10.dp))
             Text("Categoria", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Text(category, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -1132,8 +1132,8 @@ fun StreamConfigForm(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("🔒 Live privada", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text("Só entra quem pagar ou for convidado", color = TextSecondary, fontSize = 11.sp)
+                Text("ðŸ”’ Live privada", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("SÃ³ entra quem pagar ou for convidado", color = TextSecondary, fontSize = 11.sp)
             }
             Switch(checked = isPrivate, onCheckedChange = onPrivateToggle, colors = SwitchDefaults.colors(checkedTrackColor = AccentPink))
         }
@@ -1153,9 +1153,9 @@ fun StreamConfigForm(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// StreamUrlConfig — config de URLs RTMP/HLS (web StreamUrlConfig.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// StreamUrlConfig â€” config de URLs RTMP/HLS (web StreamUrlConfig.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun StreamUrlConfig(
     rtmpUrl: String,
@@ -1165,7 +1165,7 @@ fun StreamUrlConfig(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("🔗 Configuração de stream", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("ðŸ”— ConfiguraÃ§Ã£o de stream", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = rtmpUrl, onValueChange = onRtmpChange,
             modifier = Modifier.fillMaxWidth(),
@@ -1191,9 +1191,9 @@ fun StreamUrlConfig(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// LiveNotificationModal — notificações da live (web LiveNotificationModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// LiveNotificationModal â€” notificaÃ§Ãµes da live (web LiveNotificationModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun LiveNotificationModal(
     visible: Boolean,
@@ -1208,17 +1208,17 @@ fun LiveNotificationModal(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("🔔 Notificações", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("ðŸ”” NotificaÃ§Ãµes", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { notifications.forEach { (it["_id"] ?: it["id"])?.let { id -> onMarkRead(id.toString()) } } }) {
                     Text("Marcar todas", color = Gold, fontSize = 12.sp)
                 }
             }
-            if (notifications.isEmpty()) Text("Nenhuma notificação", color = TextSecondary, modifier = Modifier.padding(16.dp))
+            if (notifications.isEmpty()) Text("Nenhuma notificaÃ§Ã£o", color = TextSecondary, modifier = Modifier.padding(16.dp))
             else LazyColumn {
                 items(notifications.take(50)) { n ->
                     val id = (n["_id"] ?: n["id"] ?: "").toString()
                     val read = n["read"] as? Boolean ?: false
-                    val title = (n["title"] ?: n["message"] ?: "Notificação").toString()
+                    val title = (n["title"] ?: n["message"] ?: "NotificaÃ§Ã£o").toString()
                     val time = (n["createdAt"] ?: "").toString().take(16)
                     Row(
                         Modifier.fillMaxWidth()
@@ -1239,9 +1239,9 @@ fun LiveNotificationModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// LiveStreamManualModal — configurar live manual/externa (web LiveStreamManualModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// LiveStreamManualModal â€” configurar live manual/externa (web LiveStreamManualModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun LiveStreamManualModal(
     visible: Boolean,
@@ -1258,11 +1258,11 @@ fun LiveStreamManualModal(
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         ) {
-            Text("📡 Live manual/externa", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸ“¡ Live manual/externa", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             OutlinedTextField(
                 value = title, onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                placeholder = { Text("Título da transmissão", color = TextFaint) },
+                placeholder = { Text("TÃ­tulo da transmissÃ£o", color = TextFaint) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -1276,7 +1276,7 @@ fun LiveStreamManualModal(
                     .clickable { showCategory = true }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("🏷️", fontSize = 18.sp)
+                Text("ðŸ·ï¸", fontSize = 18.sp)
                 Spacer(Modifier.width(10.dp))
                 Text("Categoria", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text(category, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -1299,7 +1299,7 @@ fun LiveStreamManualModal(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
                 enabled = title.isNotBlank() && streamUrl.isNotBlank(),
-            ) { Text("Iniciar transmissão", fontWeight = FontWeight.Bold) }
+            ) { Text("Iniciar transmissÃ£o", fontWeight = FontWeight.Bold) }
         }
     }
 
@@ -1308,27 +1308,27 @@ fun LiveStreamManualModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// CoHostInvitationScreen — tela de convite co-host recebida (web CoHostInvitationScreen.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CoHostInvitationScreen â€” tela de convite co-host recebida (web CoHostInvitationScreen.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun CoHostInvitationScreen(
     invite: Map<String, Any?>,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
 ) {
-    val inviterName = (invite["inviterName"] ?: invite["fromName"] ?: "Usuário").toString()
+    val inviterName = (invite["inviterName"] ?: invite["fromName"] ?: "UsuÃ¡rio").toString()
     val inviterAvatar = (invite["inviterAvatar"] ?: invite["fromAvatar"] ?: "").toString()
     Column(
         Modifier.fillMaxSize().background(BgDark).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("🤝", fontSize = 64.sp)
+        Text("ðŸ¤", fontSize = 64.sp)
         Spacer(Modifier.height(16.dp))
         Text("Convite de Co-apresentador", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("@$inviterName quer dividir a tela com você ao vivo!", color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text("@$inviterName quer dividir a tela com vocÃª ao vivo!", color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         UserAvatarUrl(inviterAvatar.ifEmpty { null }, inviterName, size = 80.dp)
         Spacer(Modifier.height(32.dp))
@@ -1343,9 +1343,9 @@ fun CoHostInvitationScreen(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// FriendRequestNotification — notificação de pedido de amizade (web FriendRequestNotification.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// FriendRequestNotification â€” notificaÃ§Ã£o de pedido de amizade (web FriendRequestNotification.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun FriendRequestNotification(
     requesterName: String,
@@ -1369,16 +1369,21 @@ fun FriendRequestNotification(
             Text("$requesterName", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("enviou um pedido de amizade", color = TextSecondary, fontSize = 11.sp)
         }
-        TextButton(onClick = onDecline) { Text("✕", color = DangerRed, fontWeight = FontWeight.Bold) }
-        TextButton(onClick = onAccept) { Text("✓", color = OnlineGreen, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onDecline) { Text("âœ•", color = DangerRed, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onAccept) { Text("âœ“", color = OnlineGreen, fontWeight = FontWeight.Bold) }
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// JoinEffectOverlay — efeito de entrada na live (web JoinEffectOverlay.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// JoinEffectOverlay â€” efeito de entrada na live (web JoinEffectOverlay.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
-fun JoinEffectOverlay(userName: String, onFinished: () -> Unit) {
+fun JoinEffectOverlay(
+    userName: String,
+    avatarUrl: String? = null,
+    level: Int = 1,
+    onFinished: () -> Unit,
+) {
     var visible by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(2500)
@@ -1387,19 +1392,37 @@ fun JoinEffectOverlay(userName: String, onFinished: () -> Unit) {
     }
     if (!visible) return
     Box(
-        Modifier.fillMaxWidth().padding(16.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(listOf(AccentPurple.copy(alpha=0.8f), AccentPink.copy(alpha=0.8f))))
-            .padding(14.dp),
-        contentAlignment = Alignment.Center,
+            .background(Brush.horizontalGradient(listOf(AccentPurple.copy(alpha = 0.8f), AccentPink.copy(alpha = 0.8f))))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text("🎉 $userName entrou na live!", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            UserAvatarUrl(avatarUrl, userName, size = 36.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        userName,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    LevelBadge(level = level)
+                }
+                Text("entrou na sala", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            }
+        }
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// GiftAnimationPanel — últimos presentes recebidos
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// GiftAnimationPanel â€” Ãºltimos presentes recebidos
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 data class GiftEvent(
     val senderName: String,
     val giftName: String,
@@ -1408,7 +1431,7 @@ data class GiftEvent(
     val senderAvatar: String = "",
 )
 
-/** Réplica de components/live/GiftAnimationOverlay.tsx — presente grande no centro. */
+/** RÃ©plica de components/live/GiftAnimationOverlay.tsx â€” presente grande no centro. */
 @Composable
 fun GiftAnimationOverlay(gift: GiftEvent?, onFinished: () -> Unit) {
     if (gift == null) return
@@ -1486,9 +1509,9 @@ fun GiftAnimationOverlay(gift: GiftEvent?, onFinished: () -> Unit) {
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// GiftAnimationPanel — últimos presentes recebidos
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// GiftAnimationPanel â€” Ãºltimos presentes recebidos
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun GiftAnimationPanel(gifts: List<GiftEvent>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1507,9 +1530,9 @@ fun GiftAnimationPanel(gifts: List<GiftEvent>, modifier: Modifier = Modifier) {
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// GiftAdminPanel — painel admin de presentes (web GiftAdminPanel.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// GiftAdminPanel â€” painel admin de presentes (web GiftAdminPanel.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun GiftAdminPanel(
     visible: Boolean,
@@ -1521,18 +1544,18 @@ fun GiftAdminPanel(
     if (!visible) return
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("🎁") }
+    var emoji by remember { mutableStateOf("ðŸŽ") }
 
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🎁 Gerenciar presentes", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸŽ Gerenciar presentes", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             // Lista
             LazyColumn(Modifier.heightIn(max = 200.dp)) {
                 items(gifts) { g ->
                     val gid = (g["_id"] ?: g["id"] ?: "").toString()
                     val gname = (g["name"] ?: g["title"] ?: "").toString()
                     val gprice = (g["price"] ?: g["diamonds"] ?: 0).toString()
-                    val gemoji = (g["icon"] ?: g["emoji"] ?: g["image"] ?: "🎁").toString()
+                    val gemoji = (g["icon"] ?: g["emoji"] ?: g["image"] ?: "ðŸŽ").toString()
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1541,7 +1564,7 @@ fun GiftAdminPanel(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(gname, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("$gprice💎", color = Gold, fontSize = 11.sp)
+                            Text("$gprice??", color = Gold, fontSize = 11.sp)
                         }
                         IconButton(onClick = { onDeleteGift(gid) }, modifier = Modifier.size(32.dp)) {
                             Icon(Icons.Filled.Delete, "Excluir", tint = DangerRed, modifier = Modifier.size(18.dp))
@@ -1551,7 +1574,7 @@ fun GiftAdminPanel(
             }
             // Form novo
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(emoji, fontSize = 24.sp, modifier = Modifier.clickable { emoji = if (emoji == "🎁") "❤️" else "🎁" })
+                Text(emoji, fontSize = 24.sp, modifier = Modifier.clickable { emoji = if (emoji == "ðŸŽ") "â¤ï¸" else "ðŸŽ" })
                 Spacer(Modifier.width(8.dp))
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
@@ -1567,7 +1590,7 @@ fun GiftAdminPanel(
                 OutlinedTextField(
                     value = price, onValueChange = { price = it.filter(Char::isDigit) },
                     modifier = Modifier.width(80.dp),
-                    placeholder = { Text("💎", color = TextFaint, fontSize = 13.sp) },
+                    placeholder = { Text("ðŸ’Ž", color = TextFaint, fontSize = 13.sp) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -1583,9 +1606,9 @@ fun GiftAdminPanel(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// LiveHeader — header da live (web LiveHeader.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// LiveHeader â€” header da live (web LiveHeader.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun LiveHeader(
     hostName: String,
@@ -1615,7 +1638,7 @@ fun LiveHeader(
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(hostName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("👁 $viewerCount  •  $category", color = Color.White.copy(alpha=0.8f), fontSize = 10.sp)
+                Text("ðŸ‘ $viewerCount  â€¢  $category", color = Color.White.copy(alpha=0.8f), fontSize = 10.sp)
             }
         }
         Box(
@@ -1631,9 +1654,9 @@ fun LiveHeader(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// StreamLikeButton — botão de like animado (web StreamLikeButton.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// StreamLikeButton â€” botÃ£o de like animado (web StreamLikeButton.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun StreamLikeButton(
     liked: Boolean,
@@ -1654,16 +1677,16 @@ fun StreamLikeButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "❤️", fontSize = (24 * heartScale.value).sp,
+            "â¤ï¸", fontSize = (24 * heartScale.value).sp,
             modifier = Modifier.graphicsLayer(scaleX = heartScale.value, scaleY = heartScale.value),
         )
         Text("$likeCount", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// StreamToolsPanel — painel de ferramentas da live (web StreamToolsPanel.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// StreamToolsPanel â€” painel de ferramentas da live (web StreamToolsPanel.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun StreamToolsPanel(
     isHost: Boolean,
@@ -1685,18 +1708,18 @@ fun StreamToolsPanel(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (isHost) {
-            ToolButton("🎡", "Roleta", onOpenRoulette)
-            ToolButton("🤝", "Co-host", onOpenCoHost)
-            ToolButton("⚔️", "Batalha PK", onOpenPK)
-            ToolButton("📞", "Chamada", onOpenCall)
-            ToolButton("💄", "Beleza", onOpenBeauty)
-            ToolButton("🌐", "Tradução", onOpenTranslation)
-            ToolButton("🎁", "Presentes", onOpenGiftAdmin)
-            ToolButton("🔴", "Encerrar", onEndStream, danger = true)
+            ToolButton("ðŸŽ¡", "Roleta", onOpenRoulette)
+            ToolButton("ðŸ¤", "Co-host", onOpenCoHost)
+            ToolButton("âš”ï¸", "Batalha PK", onOpenPK)
+            ToolButton("ðŸ“ž", "Chamada", onOpenCall)
+            ToolButton("ðŸ’„", "Beleza", onOpenBeauty)
+            ToolButton("ðŸŒ", "TraduÃ§Ã£o", onOpenTranslation)
+            ToolButton("ðŸŽ", "Presentes", onOpenGiftAdmin)
+            ToolButton("ðŸ”´", "Encerrar", onEndStream, danger = true)
         }
-        ToolButton(if (micOn) "🎤" else "🔇", "Mic", onToggleMic)
-        ToolButton(if (cameraOn) "📹" else "📷", "Câmera", onToggleCamera)
-        ToolButton(if (soundOn) "🔊" else "🔇", "Som", onToggleSound)
+        ToolButton(if (micOn) "ðŸŽ¤" else "ðŸ”‡", "Mic", onToggleMic)
+        ToolButton(if (cameraOn) "ðŸ“¹" else "ðŸ“·", "CÃ¢mera", onToggleCamera)
+        ToolButton(if (soundOn) "ðŸ”Š" else "ðŸ”‡", "Som", onToggleSound)
     }
 }
 
@@ -1715,9 +1738,9 @@ private fun ToolButton(emoji: String, label: String, onClick: () -> Unit, danger
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// GateTransitionOverlay — transição de verificação etária (web GateTransitionOverlay.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// GateTransitionOverlay â€” transiÃ§Ã£o de verificaÃ§Ã£o etÃ¡ria (web GateTransitionOverlay.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun GateTransitionOverlay(visible: Boolean, message: String = "Verificando...") {
     if (!visible) return
@@ -1733,9 +1756,9 @@ fun GateTransitionOverlay(visible: Boolean, message: String = "Verificando...") 
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// AgeVerificationGate — portão de verificação etária (web AgeVerificationGate.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// AgeVerificationGate â€” portÃ£o de verificaÃ§Ã£o etÃ¡ria (web AgeVerificationGate.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun AgeVerificationGate(
     required: Boolean,
@@ -1752,12 +1775,12 @@ fun AgeVerificationGate(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("🔞", fontSize = 56.sp)
+        Text("ðŸ”ž", fontSize = 56.sp)
         Spacer(Modifier.height(12.dp))
-        Text("Verificação etária", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("VerificaÃ§Ã£o etÃ¡ria", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Este conteúdo é para maiores de 18 anos. Verifique sua idade para continuar.",
+            "Este conteÃºdo Ã© para maiores de 18 anos. Verifique sua idade para continuar.",
             color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(20.dp))
@@ -1767,16 +1790,16 @@ fun AgeVerificationGate(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ConnectionQualityIndicator — indicador de qualidade (web ConnectionQualityIndicator.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ConnectionQualityIndicator â€” indicador de qualidade (web ConnectionQualityIndicator.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun ConnectionQualityIndicator(quality: String, modifier: Modifier = Modifier) {
     val (color, label) = when (quality.lowercase()) {
         "good", "alta", "excellent" -> OnlineGreen to "Boa"
-        "medium", "média", "fair" -> AccentGold to "Média"
+        "medium", "mÃ©dia", "fair" -> AccentGold to "MÃ©dia"
         "poor", "baixa", "bad" -> DangerRed to "Ruim"
-        else -> TextSecondary to "—"
+        else -> TextSecondary to "â€”"
     }
     Row(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha=0.5f)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
@@ -1785,9 +1808,9 @@ fun ConnectionQualityIndicator(quality: String, modifier: Modifier = Modifier) {
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// BroadcasterProfileModal — mini perfil do broadcaster (web BroadcasterProfileModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// BroadcasterProfileModal â€” mini perfil do broadcaster (web BroadcasterProfileModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun BroadcasterProfileModal(
     visible: Boolean,
@@ -1818,7 +1841,7 @@ fun BroadcasterProfileModal(
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onMessage, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                    Text("💬 Msg", color = TextSecondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("ðŸ’¬ Msg", color = TextSecondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 Button(
                     onClick = onFollow, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
@@ -1831,9 +1854,9 @@ fun BroadcasterProfileModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// RankedAvatar — avatar com cor de ranking (web RankedAvatar.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// RankedAvatar â€” avatar com cor de ranking (web RankedAvatar.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun RankedAvatar(rank: Int, avatarUrl: String?, name: String?, size: Dp = 44.dp) {
     val ringColor = when (rank) {
@@ -1845,9 +1868,9 @@ fun RankedAvatar(rank: Int, avatarUrl: String?, name: String?, size: Dp = 44.dp)
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ClubCrestIcon — ícone de clã (web ClubCrestIcon.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ClubCrestIcon â€” Ã­cone de clÃ£ (web ClubCrestIcon.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun ClubCrestIcon(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Box(
@@ -1859,9 +1882,9 @@ fun ClubCrestIcon(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp)
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ChatMessage / EntryChatMessage / CaptionChatMessage — bolhas de chat da live
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ChatMessage / EntryChatMessage / CaptionChatMessage â€” bolhas de chat da live
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 data class LiveChatMsg(
     val id: String,
     val userId: String,
@@ -1923,9 +1946,9 @@ fun CaptionChatMessage(text: String, userName: String, modifier: Modifier = Modi
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// BeautyEffectsPanel / TeBeautyPanel — painel de efeitos de beleza
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// BeautyEffectsPanel / TeBeautyPanel â€” painel de efeitos de beleza
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun BeautyEffectsPanel(
     visible: Boolean,
@@ -1936,7 +1959,7 @@ fun BeautyEffectsPanel(
     if (!visible) return
     val effects = listOf(
         "Suavizar" to "smooth", "Clarear" to "whiten", "Rosar" to "rosy",
-        "Afinar" to "slim", "Realçar olhos" to "eyes", "Realçar nariz" to "nose",
+        "Afinar" to "slim", "RealÃ§ar olhos" to "eyes", "RealÃ§ar nariz" to "nose",
         "Esticar rosto" to "face", "Engrandecer olhos" to "eyeSize",
     )
     AppBottomSheet(onDismiss = onClose) {
@@ -1945,7 +1968,7 @@ fun BeautyEffectsPanel(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("💄 Efeitos de beleza", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("ðŸ’„ Efeitos de beleza", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = onReset) { Text("Resetar", color = DangerRed, fontSize = 12.sp) }
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Fechar", tint = TextSecondary) }
             }
@@ -1975,13 +1998,13 @@ fun TeBeautyPanel(
     onApplyEffect: (String, Float) -> Unit = { _, _ -> },
     onReset: () -> Unit = {},
 ) {
-    // Painel alternativo — mesma função, categorias diferentes
+    // Painel alternativo â€” mesma funÃ§Ã£o, categorias diferentes
     BeautyEffectsPanel(visible, onClose, onApplyEffect, onReset)
 }
 
-// ════════════════════════════════════════════════════════════════════
-// LiveCallInvitation — UI de chamada recebida (web LiveCallInvitation.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// LiveCallInvitation â€” UI de chamada recebida (web LiveCallInvitation.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun LiveCallInvitation(
     callerName: String,
@@ -1995,9 +2018,9 @@ fun LiveCallInvitation(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(if (isVideo) "📹" else "📞", fontSize = 56.sp)
+        Text(if (isVideo) "ðŸ“¹" else "ðŸ“ž", fontSize = 56.sp)
         Spacer(Modifier.height(12.dp))
-        Text("Chamada ${if (isVideo) "de vídeo" else "de áudio"} recebida", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Chamada ${if (isVideo) "de vÃ­deo" else "de Ã¡udio"} recebida", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(callerName, color = Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(24.dp))
@@ -2008,7 +2031,7 @@ fun LiveCallInvitation(
                 Box(
                     Modifier.size(64.dp).clip(CircleShape).background(DangerRed).clickable(onClick = onDecline),
                     contentAlignment = Alignment.Center,
-                ) { Text("✕", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("âœ•", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(6.dp))
                 Text("Recusar", color = Color.White, fontSize = 12.sp)
             }
@@ -2016,7 +2039,7 @@ fun LiveCallInvitation(
                 Box(
                     Modifier.size(64.dp).clip(CircleShape).background(OnlineGreen).clickable(onClick = onAccept),
                     contentAlignment = Alignment.Center,
-                ) { Text("✓", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("âœ“", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(6.dp))
                 Text("Aceitar", color = Color.White, fontSize = 12.sp)
             }
@@ -2024,9 +2047,9 @@ fun LiveCallInvitation(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// ToolsModal — grade de ferramentas da live (web live/ToolsModal.tsx)
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ToolsModal â€” grade de ferramentas da live (web live/ToolsModal.tsx)
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 @Composable
 fun LiveToolsModal(
     visible: Boolean,
@@ -2048,21 +2071,21 @@ fun LiveToolsModal(
     if (!visible) return
     val tools = mutableListOf<Triple<String, String, () -> Unit>>()
     if (isHost) {
-        tools += Triple("🎡", "Roleta", onRoulette)
-        tools += Triple("🤝", "Co-host", onCoHost)
-        tools += Triple("⚔️", "Batalha", onBattle)
-        tools += Triple("📞", "Chamada", onCall)
-        tools += Triple("🎁", "Presentes", onGiftAdmin)
+        tools += Triple("ðŸŽ¡", "Roleta", onRoulette)
+        tools += Triple("ðŸ¤", "Co-host", onCoHost)
+        tools += Triple("âš”ï¸", "Batalha", onBattle)
+        tools += Triple("ðŸ“ž", "Chamada", onCall)
+        tools += Triple("ðŸŽ", "Presentes", onGiftAdmin)
     }
-    tools += Triple("📹", "Câmera", onCamera)
-    tools += Triple("💄", "Beleza", onBeauty)
-    tools += Triple("🎤", "Mic", onMic)
-    tools += Triple("🌐", "Tradução", onTranslation)
-    if (isHost) tools += Triple("🔴", "Encerrar", onEndStream)
+    tools += Triple("ðŸ“¹", "CÃ¢mera", onCamera)
+    tools += Triple("ðŸ’„", "Beleza", onBeauty)
+    tools += Triple("ðŸŽ¤", "Mic", onMic)
+    tools += Triple("ðŸŒ", "TraduÃ§Ã£o", onTranslation)
+    if (isHost) tools += Triple("ðŸ”´", "Encerrar", onEndStream)
 
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🛠️ Ferramentas", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text("ðŸ› ï¸ Ferramentas", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 tools.chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2088,9 +2111,9 @@ fun LiveToolsModal(
     }
 }
 
-// ════════════════════════════════════════════════════════════════════
-// Utilitários
-// ════════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// UtilitÃ¡rios
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 internal fun itToMap(obj: JSONObject): Map<String, Any?> {
     val map = mutableMapOf<String, Any?>()
     val keys = obj.keys()
@@ -2114,7 +2137,7 @@ private fun parseUsersList(resp: Map<String, Any?>): List<User> {
         val m = item as? Map<*, *> ?: return@mapNotNull null
         User(
             id = (m["id"] ?: m["userId"] ?: m["_id"] ?: "").toString(),
-            name = (m["name"] ?: m["displayName"] ?: m["username"] ?: "Usuário").toString(),
+            name = (m["name"] ?: m["displayName"] ?: m["username"] ?: "UsuÃ¡rio").toString(),
             username = (m["username"] ?: "").toString(),
             avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
             level = (m["level"] as? Number)?.toInt() ?: 1,

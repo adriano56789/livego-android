@@ -49,6 +49,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -92,6 +93,8 @@ import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.ToolIcons
 import com.livego.app.ui.components.*
 import com.livego.app.ui.modals.*
+import com.livego.app.ui.screens.AppShellBridge
+import com.livego.app.ui.screens.FloatingPlayerStreamer
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
 import com.google.gson.Gson
@@ -302,7 +305,7 @@ fun StreamRoomScreen(
     var viewerQuality by remember { mutableStateOf("auto") }
     var qualityOpen by remember { mutableStateOf(false) }
     // Efeito de entrada (web: joinEffect — só VIP, 1x ao conectar)
-    var joinEffect by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var joinEffect by remember { mutableStateOf<Triple<String, String?, Int>?>(null) }
     var joinEffectShown by remember { mutableStateOf(false) }
     // Convite ao vivo recebido (web: activeLiveInvite — popup aceitar/recusar)
     var liveInvite by remember { mutableStateOf<Map<String, Any?>?>(null) }
@@ -1018,8 +1021,8 @@ fun StreamRoomScreen(
             }
         } catch (_: Exception) {}
 
-        // Entrada do PRÓPRIO usuário — web: [...history, ...prev] → a entrada
-        // do próprio usuário fica por último (mais nova, embaixo no chat).
+        // Entrada do PR?PRIO usu?rio ? web: [...history, ...prev] -> a entrada
+        // do pr?prio usu?rio fica por ?ltimo (mais nova, embaixo no chat).
         user?.let { me ->
             messages = messages + listOf(
                 ChatMessage(
@@ -1029,11 +1032,15 @@ fun StreamRoomScreen(
                     userId = me.id,
                     avatar = me.avatarUrl ?: me.avatar,
                     level = me.level,
+                    age = if ((me.age ?: 0) > 0) me.age!! else 18,
+                    gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
+                    activeBubbleId = me.activeBubbleId?.ifBlank { null },
+                    activeFrameId = me.activeFrameId?.ifBlank { null },
                     timestamp = System.currentTimeMillis(),
                 )
             )
+            scope.launch { listState.animateScrollToItem(0) }
         }
-
         // 🔒 SALA PRIVADA — MESMA lógica do web (checkPrivateStreamAccess):
         // requiresPayment+entryFee → bloqueia; canPreview → só prévia (admin/dono);
         // canJoin sem pagamento → livre. Fail-closed só quando SABEMOS que é paga.
@@ -1148,9 +1155,11 @@ fun StreamRoomScreen(
                     }.getOrDefault(true)
                 )
                 if (vipActive) {
-                    joinEffect = (user?.name ?: "Você") to
-                        (user?.avatarUrl ?: user?.avatar ?: "")
-                }
+                    joinEffect = Triple(
+                        user?.name ?: "Voc?",
+                        (user?.avatarUrl ?: user?.avatar ?: ""),
+                        user?.level ?: 1,
+                    )                }
             }
         }
         sock.on("connect", Emitter.Listener { scope.launch { doJoin() } })
@@ -1191,30 +1200,54 @@ fun StreamRoomScreen(
         // 🚪 Entrada — web escuta user_joined_stream + user:join + user_joined_chat
         // (dedupe por userId); saída idem com user_left_stream/user_left/user_left_chat.
         fun handleJoin(json: JSONObject) {
-            val juid = json.optString("userId").ifBlank { json.optString("id") }
+            val userObj = json.optJSONObject("user")
+            val juid = json.optString("userId")
+                .ifBlank { json.optString("id") }
+                .ifBlank { userObj?.optString("id") ?: "" }
+                .ifBlank { userObj?.optString("user_id") ?: "" }
             if (juid.isBlank()) return
             if (!seenEntryIds.add("${streamId}_$juid")) return
             onlineCount = (onlineCount + 1).coerceAtLeast(1)
             viewers = (viewers + 1).coerceAtLeast(1)
-            if (juid == user?.id) return // próprio já semeado no mount
+            if (juid == user?.id) return // pr?prio j? semeado no mount
+            val name = json.optString("userName")
+                .ifBlank { json.optString("name") }
+                .ifBlank { userObj?.optString("name") ?: "" }
+                .ifBlank { userObj?.optString("user_name") ?: "" }
+                .ifBlank { "Algu?m" }
+            val avatar = json.optString("userAvatar")
+                .ifBlank { json.optString("avatarUrl") }
+                .ifBlank { json.optString("avatar") }
+                .ifBlank { userObj?.optString("avatarUrl") ?: "" }
+                .ifBlank { userObj?.optString("avatar") ?: "" }
+                .ifBlank { userObj?.optString("user_avatar") ?: "" }
+            val level = json.optInt(
+                "userLevel",
+                json.optInt("level", userObj?.optInt("user_level", 1) ?: 1),
+            )
+            val frameId = json.optString("activeFrameId")
+                .ifBlank { json.optString("avatarFrameId") }
+                .ifBlank { userObj?.optString("activeFrameId") ?: "" }
+                .ifBlank { userObj?.optString("avatarFrameId") ?: "" }
+            val bubbleId = json.optString("activeBubbleId")
+                .ifBlank { userObj?.optString("activeBubbleId") ?: "" }
+            val gender = json.optString("gender")
+                .ifBlank { userObj?.optString("gender") ?: "" }
+                .ifBlank { "not_specified" }
+            val age = json.optInt("age", userObj?.optInt("age", 18) ?: 18)
             appendChat(
                 ChatMessage(
                     id = "entry_${juid}_${System.currentTimeMillis()}",
                     type = "entry",
-                    user = json.optString("userName").ifBlank {
-                        json.optString("name", "Alguém")
-                    },
+                    user = name,
                     userId = juid,
-                    avatar = json.optString("userAvatar").ifBlank {
-                        json.optString("avatarUrl")
-                    },
-                    level = json.optInt("userLevel", json.optInt("level", 1)),
-                    // Web: fullUser.age = 18 e gender 'not_specified'.
-                    age = 18,
-                    gender = "not_specified",
+                    avatar = avatar,
+                    level = level,
+                    age = if (age > 0) age else 18,
+                    gender = gender,
                     timestamp = System.currentTimeMillis(),
-                    activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
-                    activeFrameId = json.optString("activeFrameId").ifBlank { null },
+                    activeBubbleId = bubbleId.ifBlank { null },
+                    activeFrameId = frameId.ifBlank { null },
                 )
             )
         }
@@ -2270,7 +2303,27 @@ fun StreamRoomScreen(
                     }
                     // Fechar / encerrar — web: bg-black/45 border-white/10 w-10 h-10
                     IconButton(
-                        onClick = { if (isBroadcaster) showEndConfirm = true else onBack() },
+                        onClick = {
+                            if (isBroadcaster) {
+                                showEndConfirm = true
+                            } else {
+                                // Mesma regra do web (App.tsx handleLeaveStreamView):
+                                // viewer + pipEnabled => minimiza para picture-in-picture; sen?o sai.
+                                val me = user
+                                val pipOn = me?.pipEnabled == true
+                                if (pipOn) {
+                                    val st = streamInfo
+                                    AppShellBridge.pipStreamer = FloatingPlayerStreamer(
+                                        id = st?.id ?: streamId,
+                                        name = st?.name?.takeIf { it.isNotBlank() } ?: "Live",
+                                        avatarUrl = st?.avatarUrl ?: st?.avatar ?: "",
+                                        streamKey = st?.streamKey ?: (st?.id ?: streamId),
+                                    )
+                                    AppShellBridge.pipStreamId = st?.id ?: streamId
+                                }
+                                onBack()
+                            }
+                        },
                         modifier = Modifier.size(40.dp)
                             .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
                             .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
@@ -2420,7 +2473,7 @@ fun StreamRoomScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth()
-                    .height(if (chatOpen) 125.dp else 220.dp),
+                    .heightIn(max = if (chatOpen) 125.dp else 220.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 reverseLayout = true,
                 contentPadding = PaddingValues(bottom = 0.dp),
@@ -2551,7 +2604,15 @@ fun StreamRoomScreen(
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color.Black.copy(alpha = 0.45f))
                         .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(999.dp))
-                        .clickable { isUiVisible = true; chatOpen = true }
+                        .clickable {
+                            isUiVisible = true
+                            chatOpen = true
+                            scope.launch {
+                                kotlinx.coroutines.delay(80)
+                                runCatching { chatFocusRequester.requestFocus() }
+                                runCatching { listState.animateScrollToItem(0) }
+                            }
+                        }
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -2826,13 +2887,20 @@ fun StreamRoomScreen(
     // 📍 POSIÇÃO = a mesma do web (components/live/JoinEffectOverlay.tsx:
     //    "fixed inset-0 flex items-end justify-center pb-64px"): a faixa fica
     //    colada ACIMA da barra de digitação — não no meio nem no topo da tela.
-    joinEffect?.let { (name, avatar) ->
+    joinEffect?.let { (name, avatar, lvl) ->
+        val entryBottom = (if (chatOpen) 42.dp else 60.dp) + keyboardOffset
         Box(
             Modifier.align(Alignment.BottomCenter)
-                .width(320.dp)
-                .padding(bottom = 72.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(bottom = entryBottom)
         ) {
-            JoinEffectOverlay(userName = name, onFinished = { joinEffect = null })
+            JoinEffectOverlay(
+                userName = name,
+                avatarUrl = avatar,
+                level = lvl,
+                onFinished = { joinEffect = null },
+            )
         }
     }
 
@@ -3241,22 +3309,27 @@ internal fun StreamChatItem(
         // Entrada na sala — web: EntryChatMessage (components/live/EntryChatMessage.tsx)
         msg.type == "entry" -> {
             if (!isBroadcaster && msg.userId != currentUser?.id) return
-            EntryChatMessage(
+            val cur = currentUser ?: return
+            val entryUser = User(
+                id = msg.userId ?: "",
                 name = msg.user ?: "Alguém",
-                avatarUrl = msg.avatarUrl ?: msg.avatar ?: "",
+                avatarUrl = msg.avatarUrl ?: msg.avatar,
+                avatar = msg.avatar,
                 level = msg.level ?: 1,
-                gender = msg.gender ?: "",
-                age = msg.age ?: 0,
-                activeFrameId = msg.activeFrameId ?: "",
-                isSelf = msg.userId == currentUser?.id,
+                gender = msg.gender,
+                age = msg.age,
+                activeBubbleId = msg.activeBubbleId,
+                activeFrameId = msg.activeFrameId,
+            )
+            EntryChatMessage(
+                user = entryUser,
+                currentUser = cur,
+                onClick = { u -> onUserClick(u.id) },
+                onFollow = { u -> onFollowUser(u.id) },
+                isFollowed = false,
                 isBroadcaster = isBroadcaster,
                 isModerator = msg.isModerator == true,
-                entryText = "entrou na sala",
-                activeBubbleId = msg.activeBubbleId ?: "",
-                onClick = { onUserClick(msg.userId ?: "") },
-                onFollow = { onFollowUser(msg.userId ?: "") },
-                onModerationClick = if (isBroadcaster) ({ onModerationClick(msg) }) else null,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                onModerationClick = if (isBroadcaster) ({ u -> onModerationClick(msg) }) else null,
             )
         }
 
@@ -3354,6 +3427,9 @@ internal fun StreamChatItem(
                 currentUser?.name == msg.user ||
                 currentUser?.username == msg.username
             val canModerate = isBroadcaster && !isSelf && msg.user != streamerName
+            // "Quadro de boia" (bolha equipada) — antes só na entrada; agora
+            // também quando você envia a mensagem.
+            val bubble = com.livego.app.ui.screens.live.BUBBLE_THEMES[msg.activeBubbleId]
             val showFollow = !isBroadcaster && !isSelf &&
                 msg.userId?.isNotBlank() == true && msg.user != streamerName
             Row(
@@ -3363,8 +3439,23 @@ internal fun StreamChatItem(
                 Box(
                     Modifier.width(260.dp).heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+                        .then(
+                            if (bubble != null) Modifier.shadow(
+                                8.dp, RoundedCornerShape(16.dp),
+                                ambientColor = bubble.border, spotColor = bubble.border,
+                            ) else Modifier
+                        )
+                        .background(
+                            if (bubble != null) Brush.linearGradient(bubble.bg)
+                            else Brush.linearGradient(
+                                listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.45f))
+                            )
+                        )
+                        .border(
+                            if (bubble != null) 2.dp else 1.dp,
+                            bubble?.border ?: Color.White.copy(alpha = 0.05f),
+                            RoundedCornerShape(16.dp),
+                        )
                         .clickable { onUserClick(msg.userId ?: "") }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {

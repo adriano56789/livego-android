@@ -59,6 +59,10 @@ object AppShellBridge {
     val toasts = mutableStateListOf<ToastData>()
     val notifications = mutableStateListOf<InAppNotification>()
 
+    // Picture-in-picture (mesmo fluxo do web: X no viewer + pipEnabled => minimiza)
+    var pipStreamer by mutableStateOf<com.livego.app.ui.screens.FloatingPlayerStreamer?>(null)
+    var pipStreamId by mutableStateOf<String?>(null)
+
     var navController: NavController? = null
     var appContext: Context? = null
     var pkInviteAction by mutableStateOf<String?>(null) // 'accepting'|'rejecting'

@@ -95,19 +95,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    // Tocar fora de um campo de texto fecha o teclado.
-                    // Filhos que consomem o toque (botões, campos) não
-                    // disparam este detector — só áreas vazias.
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .pointerInput(Unit) {
-                                detectTapGestures {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                }
-                            },
-                    ) {
+                    Box(Modifier.fillMaxSize()) {
                         // AppShell — shell global do App.tsx: overlays +
                         // modais + banners por cima do NavHost.
                         AppShell(

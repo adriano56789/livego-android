@@ -1,6 +1,8 @@
 package com.livego.app.ui.login
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -8,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -18,6 +21,7 @@ import com.livego.app.data.AuthResponse
 import com.livego.app.data.AuthStore
 import com.livego.app.data.LoginRequest
 import com.livego.app.ui.theme.*
+import com.livego.app.hooks.rememberKeyboardInset
 import kotlinx.coroutines.launch
 
 /**
@@ -32,16 +36,20 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val imePx by rememberKeyboardInset()
+    val imeDp = with(LocalDensity.current) { imePx.toDp() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .background(
                 Brush.verticalGradient(
                     listOf(Color(0xFF1A0B2E), BgDark, Color(0xFF0B0B10))
                 )
             )
-            .padding(32.dp),
+            .padding(32.dp)
+            .padding(bottom = imeDp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

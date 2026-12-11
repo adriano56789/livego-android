@@ -594,6 +594,26 @@ fun AppShell(
         giftAdminPanel()
         updateAvailableModal()
         toastStack()
+
+        // Picture-in-picture (mesmo comportamento do web: mini-player flutuante ao fechar live como viewer)
+        AppShellBridge.pipStreamer?.let { st ->
+            FloatingPlayer(
+                streamer = st,
+                visible = true,
+                onClose = {
+                    AppShellBridge.pipStreamer = null
+                    AppShellBridge.pipStreamId = null
+                },
+                onRestore = {
+                    val sid = AppShellBridge.pipStreamId
+                    AppShellBridge.pipStreamer = null
+                    AppShellBridge.pipStreamId = null
+                    if (!sid.isNullOrBlank()) {
+                        AppShellBridge.navController?.navigate(Routes.stream(sid))
+                    }
+                },
+            )
+        }
     }
 }
 
