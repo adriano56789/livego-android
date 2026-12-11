@@ -414,8 +414,15 @@ fun VoiceRoomScreen(
                 // idade real, ex. 33) e mensagens vazias. Força "chat" para
                 // qualquer sobra, exatamente como o histórico da live.
                 .filter {
-                    it.type.equals("chat", ignoreCase = true) &&
-                        !(it.message ?: it.text).isNullOrBlank()
+                    val type = it.type?.trim()?.lowercase().orEmpty()
+                    val text = (it.message ?: it.text)?.trim().orEmpty()
+                    // Só conversa real: descarta entradas (type "entry"/
+                    // "live_entry"/"join", com a idade real, ex. 33), mensagens
+                    // vazias e qualquer texto que seja notificação de entrada.
+                    type == "chat" &&
+                        text.isNotBlank() &&
+                        !text.contains("entrou na sala", ignoreCase = true) &&
+                        (it.age == null || it.age == 0)
                 }
                 .map { it.copy(type = "chat") }
                 .takeLast(50)

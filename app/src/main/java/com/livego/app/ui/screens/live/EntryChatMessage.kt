@@ -113,7 +113,7 @@ fun EntryChatMessage(
             modifier = Modifier
                 .width(260.dp)
                 .heightIn(min = 52.dp)
-                .offset(y = 8.dp)
+                .offset(y = 4.dp)
                 .then(
                     if (bubble != null) Modifier.shadow(
                         8.dp, RoundedCornerShape(16.dp),
@@ -138,7 +138,7 @@ fun EntryChatMessage(
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 // Avatar 16dp com anel de frame (web: -inset-[1.5px] + glow)
@@ -193,16 +193,18 @@ fun EntryChatMessage(
                     style = TextStyle(shadow = textShadow),
                     modifier = Modifier.align(Alignment.CenterVertically),
                 )
-                // Cápsula prata de nível
+                // Cápsula de nível — prata (web: bg-slate-500 text-white border-slate-300)
                 Text(
                     "Lvl. ${if (level > 0) level else 1}",
                     color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
                     maxLines = 1,
                     style = TextStyle(shadow = Shadow(Color.White.copy(alpha = 0.4f), Offset(0f, 0.5f), 1f)),
                     modifier = Modifier
+                        .height(15.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(Color(0xFF64748B))
                         .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
+                        .shadow(3.dp, RoundedCornerShape(4.dp))
                         .padding(horizontal = 6.dp, vertical = 1.dp)
                         .align(Alignment.CenterVertically),
                 )

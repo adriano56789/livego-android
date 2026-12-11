@@ -113,6 +113,9 @@ dependencies {
     // Imagens
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Animações gratuitas de presentes (Lottie)
+    implementation("com.airbnb.android:lottie-compose:6.4.0")
+
     // Molduras de avatar SVG (mesmos arquivos do front-end web)
     implementation("com.caverock:androidsvg:1.4")
 
