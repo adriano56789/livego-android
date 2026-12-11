@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -50,6 +53,7 @@ import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.screens.live.OnlineUserItem
 import com.livego.app.ui.screens.live.OnlineUsersModal
+import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.ui.stream.*
 import com.livego.app.ui.theme.*
 import io.socket.emitter.Emitter
@@ -124,6 +128,14 @@ fun PKBattleScreen(
     var isUiVisible by remember { mutableStateOf(true) }
     var chatOpen by remember { mutableStateOf(false) }
     var chatInput by remember { mutableStateOf("") }
+    val chatFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val imePx by rememberKeyboardInset()
+    val imeHeight = with(androidx.compose.ui.platform.LocalDensity.current) { imePx.toDp() }
+    val keyboardOffset by animateDpAsState(
+        targetValue = if (chatOpen) imeHeight else 0.dp,
+        animationSpec = tween(250),
+        label = "pkKeyboardOffset",
+    )
     var unreadChat by remember { mutableIntStateOf(0) }
 
     // ── Chat ──────────────────────────────────────────────────────
@@ -1037,6 +1049,7 @@ fun PKBattleScreen(
         // ═══ CHAT flutuante + barra de ações ═══
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(bottom = keyboardOffset)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))
@@ -1107,7 +1120,13 @@ fun PKBattleScreen(
                         Modifier.weight(1f)
                             .clip(RoundedCornerShape(999.dp))
                             .background(Color.White.copy(alpha = 0.14f))
-                            .clickable { chatOpen = true; unreadChat = 0 }
+                            .clickable {
+                                chatOpen = true; unreadChat = 0
+                                scope.launch {
+                                    kotlinx.coroutines.delay(80)
+                                    runCatching { chatFocusRequester.requestFocus() }
+                                }
+                            }
                             .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1164,6 +1183,12 @@ fun PKBattleScreen(
                 }
             } else {
                 // Barra aberta: input + emoji + enviar
+                LaunchedEffect(chatOpen) {
+                    if (chatOpen) {
+                        kotlinx.coroutines.delay(80)
+                        runCatching { chatFocusRequester.requestFocus() }
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(999.dp))
@@ -1174,7 +1199,8 @@ fun PKBattleScreen(
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
                         onValueChange = { chatInput = it.take(150) },
-                        modifier = Modifier.weight(1f).padding(vertical = 11.dp),
+                        modifier = Modifier.weight(1f).padding(vertical = 11.dp)
+                            .focusRequester(chatFocusRequester),
                         textStyle = androidx.compose.ui.text.TextStyle(
                             color = Color(0xFF1F2937), fontSize = 13.sp,
                         ),

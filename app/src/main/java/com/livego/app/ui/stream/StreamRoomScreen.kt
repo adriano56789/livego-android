@@ -3432,6 +3432,14 @@ internal fun StreamChatItem(
             val bubble = com.livego.app.ui.screens.live.BUBBLE_THEMES[msg.activeBubbleId]
             val showFollow = !isBroadcaster && !isSelf &&
                 msg.userId?.isNotBlank() == true && msg.user != streamerName
+            // Tradução (ícone 'A') — paridade com EntryChatMessage / ChatMessage web.
+            val scope = rememberCoroutineScope()
+            var showTranslated by remember(msg.id) { mutableStateOf(false) }
+            var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
+            var translating by remember(msg.id) { mutableStateOf(false) }
+            val rawMsg = msg.message ?: msg.text ?: ""
+            val displayedMsg = if (showTranslated && translatedText != null) translatedText!! else rawMsg
+            val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3467,6 +3475,30 @@ internal fun StreamChatItem(
                         if (!msg.avatarUrl.isNullOrBlank() || !msg.avatar.isNullOrBlank()) {
                             UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
                         }
+                        // Ícone 'A' de tradução (ao lado do avatar) — paridade web.
+                        if (canTranslate) {
+                            val active = showTranslated && translatedText != null
+                            Box(
+                                Modifier.size(18.dp).clip(CircleShape)
+                                    .background(Color(0xFFA855F7).copy(alpha = if (active) 0.4f else 0.25f))
+                                    .border(2.dp, Color(0xFFA855F7).copy(alpha = if (active) 1f else 0.6f), CircleShape)
+                                    .clickable {
+                                        if (showTranslated) showTranslated = false
+                                        else if (translatedText != null) showTranslated = true
+                                        else {
+                                            translating = true
+                                            scope.launch {
+                                                val res = com.livego.app.services.translateText(rawMsg, "pt")
+                                                translating = false
+                                                if (res != null) { translatedText = res; showTranslated = true }
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(if (translating) "…" else "A", color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
                         // Nome dourado — clique = moderação (host) ou perfil
                         Text(
                             "${msg.user ?: "?"}:",
@@ -3496,10 +3528,11 @@ internal fun StreamChatItem(
                         msg.age?.let { AgePill(msg.gender, it) }
                         // Texto da mensagem
                         Text(
-                            msg.message ?: msg.text ?: "",
+                            displayedMsg,
                             color = Color.White, fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            fontStyle = if (msg.isInterim == true) FontStyle.Italic
+                            fontStyle = if (showTranslated) FontStyle.Italic
+                                       else if (msg.isInterim == true) FontStyle.Italic
                                        else FontStyle.Normal,
                             modifier = Modifier.weight(1f, fill = false),
                         )

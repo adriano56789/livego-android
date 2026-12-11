@@ -432,6 +432,28 @@ fun VoiceRoomScreen(
                 .map { it.copy(type = "chat") }
                 .takeLast(50)
         } catch (_: Exception) {}
+        // Entrada do PRÓPRIO usuário — web: [...history, ...prev] -> a entrada
+        // do próprio usuário fica por último (mais nova, embaixo no chat).
+        // Mesmo padrão da sala de transmissão (StreamRoomScreen).
+        user?.let { me ->
+            appendVrChat(
+                ChatMessage(
+                    id = "entry_self_${System.currentTimeMillis()}",
+                    type = "entry",
+                    user = me.name,
+                    userId = me.id,
+                    avatar = me.avatarUrl ?: me.avatar,
+                    avatarUrl = me.avatarUrl ?: me.avatar,
+                    level = me.level ?: 1,
+                    age = if ((me.age ?: 0) > 0) me.age!! else 18,
+                    gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
+                    activeBubbleId = me.activeBubbleId?.ifBlank { null },
+                    activeFrameId = me.activeFrameId?.ifBlank { null },
+                    timestamp = System.currentTimeMillis(),
+                )
+            )
+            scope.launch { listState.animateScrollToItem(0) }
+        }
 
         // 4. Verificação de acesso (sala privada)
         var accessOk = true
@@ -577,7 +599,8 @@ fun VoiceRoomScreen(
                     joinEffect = Triple(name, avatar, level)
                 }
                 // Entrada: host v? todas; espectador s? a pr?pria.
-                if (isHost || juid == uid) {
+                if (juid == uid) return@launch
+                if (isHost) {
                     appendVrChat(ChatMessage(
                         id = "entry_${juid}_${System.currentTimeMillis()}",
                         type = "entry",
@@ -2413,6 +2436,13 @@ private fun VrChatItem(
             val isSelf = currentUser?.id == msg.userId || currentUser?.name == msg.user
             // "Quadro de boia" (bolha equipada) — também ao enviar mensagem.
             val bubble = BUBBLE_THEMES[msg.activeBubbleId]
+            val scope = rememberCoroutineScope()
+            var showTranslated by remember(msg.id) { mutableStateOf(false) }
+            var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
+            var translating by remember(msg.id) { mutableStateOf(false) }
+            val rawMsg = msg.message ?: msg.text ?: ""
+            val displayedMsg = if (showTranslated && translatedText != null) translatedText!! else rawMsg
+            val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2424,6 +2454,31 @@ private fun VrChatItem(
                     else Modifier.clickable { onAvatarClick(msg) },
                 )
                 Spacer(Modifier.width(6.dp))
+                // Ícone 'A' de tradução (ao lado do avatar) — paridade web.
+                if (canTranslate) {
+                    val active = showTranslated && translatedText != null
+                    Box(
+                        Modifier.size(18.dp).clip(CircleShape)
+                            .background(Color(0xFFA855F7).copy(alpha = if (active) 0.4f else 0.25f))
+                            .border(2.dp, Color(0xFFA855F7).copy(alpha = if (active) 1f else 0.6f), CircleShape)
+                            .clickable {
+                                if (showTranslated) showTranslated = false
+                                else if (translatedText != null) showTranslated = true
+                                else {
+                                    translating = true
+                                    scope.launch {
+                                        val res = com.livego.app.services.translateText(rawMsg, "pt")
+                                        translating = false
+                                        if (res != null) { translatedText = res; showTranslated = true }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (translating) "…" else "A", color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
                 Box(
                     Modifier.weight(1f, fill = false)
                         .clip(RoundedCornerShape(12.dp))
@@ -2486,9 +2541,11 @@ private fun VrChatItem(
                         }
                         VrLevelPill(msg.level ?: 1)
                         msg.age?.let { VrAgePill(msg.gender, it) }
-                        Text(msg.message ?: msg.text ?: "", color = Color.White,
+                        Text(displayedMsg, color = Color.White,
                             fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                            fontStyle = if (msg.isInterim == true) FontStyle.Italic else FontStyle.Normal)
+                            fontStyle = if (showTranslated) FontStyle.Italic
+                                       else if (msg.isInterim == true) FontStyle.Italic
+                                       else FontStyle.Normal)
                     }
                 }
             }

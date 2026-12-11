@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,12 +33,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import coil.compose.AsyncImage
+import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.ui.screens.icons.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -119,6 +123,15 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
     val inputFocusRequester = remember { FocusRequester() }
+    // Teclado: a barra de digitação acompanha o teclado (referência chat-keyboard-sandbox).
+    // adjustNothing no manifest → o IME não redimensiona a janela; subimos só o footer.
+    val imePx by rememberKeyboardInset()
+    val imeHeight = with(LocalDensity.current) { imePx.toDp() }
+    val keyboardOffset by animateDpAsState(
+        targetValue = imeHeight,
+        animationSpec = tween(250),
+        label = "privateChatKeyboardOffset",
+    )
 
     Column(modifier = modifier.fillMaxSize().background(Color(0xFF131317))) {
         // header glass 72dp
@@ -273,6 +286,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(bottom = keyboardOffset)
                 .background(Color(0xFF1B191E).copy(alpha = 0.95f))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
