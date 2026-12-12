@@ -274,6 +274,19 @@ fun StreamRoomScreen(
         animationSpec = tween(250),
         label = "chatKeyboardOffset",
     )
+    // Se o teclado for recolhido pelo sistema (voltar), a barra branca desce
+    // e some — a barra FIXA "Diga oi..." volta a aparecer no rodapé.
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imePx, chatOpen) {
+        if (imePx > 0) {
+            imeWasVisible = true
+        } else if (chatOpen && imeWasVisible) {
+            chatOpen = false
+            chatInput = ""
+            imeWasVisible = false
+        }
+        if (!chatOpen) imeWasVisible = false
+    }
     val focusManager = LocalFocusManager.current
     // Web: swipe horizontal esconde/mostra a UI; teclado aberto força visível
     var isUiVisible by remember { mutableStateOf(true) }
@@ -414,13 +427,19 @@ fun StreamRoomScreen(
     }
 
     fun isCurrentHost(): Boolean {
-        val hostId = streamInfo?.hostId?.trim().orEmpty()
         val currentId = user?.id?.trim().orEmpty()
+        if (currentId.isEmpty()) return false
+        val hostId = streamInfo?.hostId?.trim().orEmpty()
         val identification = user?.identification?.trim().orEmpty()
-        return (hostId.isNotEmpty() &&
-                (hostId.equals(currentId, ignoreCase = true) ||
-                    (identification.isNotEmpty() && hostId.equals(identification, ignoreCase = true)))) ||
-            (hostId.isEmpty() && streamInfo?.id == user?.id)
+        if (hostId.isNotEmpty() && (hostId.equals(currentId, ignoreCase = true) ||
+                (identification.isNotEmpty() && hostId.equals(identification, ignoreCase = true)))) return true
+        // Fallbacks: stream id / rota igual ao usuário logado => é o broadcaster.
+        if (streamInfo?.id?.trim()?.equals(currentId, ignoreCase = true) == true) return true
+        if (streamInfo?.streamId?.trim()?.equals(currentId, ignoreCase = true) == true) return true
+        if (streamId.trim().equals(currentId, ignoreCase = true)) return true
+        // Sem hostId conhecido, mas a sala foi aberta por este usuário.
+        if (hostId.isEmpty() && initialStreamer?.hostId?.trim()?.equals(currentId, ignoreCase = true) == true) return true
+        return false
     }
     val isBroadcaster = isCurrentHost()
     val isSelfStreamer = isBroadcaster || hostUser?.id == user?.id
@@ -814,7 +833,7 @@ fun StreamRoomScreen(
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(android.content.Intent.EXTRA_TEXT,
-                    "livego.store/live/$streamId")
+                    "livego.lat/live/$streamId")
             }
             context.startActivity(
                 android.content.Intent.createChooser(send, "Compartilhar live")
@@ -2460,10 +2479,14 @@ fun StreamRoomScreen(
     // 8. Chat — gradiente + mensagens + botão "novas mensagens"
     // Sombreamento do chat no FUNDO da coluna (web: from-black/95
     // via-black/45 to-transparent atrás da área de chat + barra)
+    // Regra: a barra "Diga oi..." é TOTALMENTE FIXA no rodapé (não sobe nem
+    // desce). Ao tocar, apenas as mensagens deslizam para cima e a barra
+    // branca sobe colada logo ACIMA do teclado.
+    val whiteBarHeight = 44.dp
     if (showUi) Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .padding(bottom = keyboardOffset),
+            .padding(bottom = if (chatOpen) keyboardOffset + whiteBarHeight else 64.dp),
     ) {
         // Área rolável estilo TikTok — web: h-48 (192px) fechado /
         // h-32 (128px) teclado aberto, mt-auto (ancora embaixo),
@@ -2589,14 +2612,15 @@ fun StreamRoomScreen(
                 }
             }
         }
+    }
 
-        // 9. Barra de chat — web LiveChatKeyboardBar: h-64px, px-3,
-        // pill "Diga oi..." h-10 + ações (curtir/presente/privado/roleta/tools)
-        if (!chatOpen) {
-            Row(
-                Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+    // 9. Barra FIXA "Diga oi..." — NUNCA sobe nem desce; só ativa o input.
+    // web LiveChatKeyboardBar: h-64px, px-3, pill "Diga oi..." h-10 + ações.
+    if (showUi) Row(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .height(64.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
                 // Pill "Diga oi..." — web: h-10 rounded-full bg-black/45
                 // border-white/10, MessageCircle w-6 + text-xl neutral-400
                 Row(
@@ -2702,16 +2726,17 @@ fun StreamRoomScreen(
                     }
                 }
             }
-        } else {
-            // Barra aberta — web: barra BRANCA h-56px, input pill
-            // bg-neutral-100 h-11 text-xl, emoji toggle, send rose-500,
-            // chevron p/ recolher. Foco automático abre o teclado.
-            Row(
-                Modifier.fillMaxWidth().height(44.dp)
-                    .background(Color.White)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+
+    // Barra BRANCA do input — sobe/desce colada no teclado. Só ela e as
+    // mensagens se movem; a barra "Diga oi..." acima permanece no lugar.
+    if (showUi && chatOpen) Row(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .offset(y = -keyboardOffset)
+            .height(44.dp)
+            .background(Color.White)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
                 chatFocusRequester.let { fr ->
                     LaunchedEffect(chatOpen) {
                         if (chatOpen) {
@@ -2792,9 +2817,6 @@ fun StreamRoomScreen(
                         tint = Color(0xFFA3A3A3), modifier = Modifier.size(16.dp))
                 }
             }
-        }
-    }
-
     }
 
     // ── Sub-seção: PinnedGiftsLayer ──
@@ -2888,7 +2910,7 @@ fun StreamRoomScreen(
     //    "fixed inset-0 flex items-end justify-center pb-64px"): a faixa fica
     //    colada ACIMA da barra de digitação — não no meio nem no topo da tela.
     joinEffect?.let { (name, avatar, lvl) ->
-        val entryBottom = (if (chatOpen) 42.dp else 60.dp) + keyboardOffset
+        val entryBottom = (if (chatOpen) 48.dp + keyboardOffset else 64.dp)
         Box(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -3079,7 +3101,7 @@ fun StreamRoomScreen(
             showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS)
         },
         onHelp = {
-            showToast("Central de ajuda: livego.store/ajuda", ToastType.INFO)
+            showToast("Central de ajuda: livego.lat/ajuda", ToastType.INFO)
         },
     )
     com.livego.app.ui.screens.TranslationSettingsModal(

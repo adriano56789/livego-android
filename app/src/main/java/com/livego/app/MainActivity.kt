@@ -62,6 +62,9 @@ class MainActivity : ComponentActivity() {
                             if (!user.id.isNullOrBlank()) {
                                 AuthStore.updateUser(user)
                             }
+                        }.onFailure {
+                            // Token inválido: força novo login.
+                            AuthStore.logout()
                         }
                     }
                 }

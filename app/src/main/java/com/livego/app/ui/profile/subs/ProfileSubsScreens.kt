@@ -975,7 +975,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 saving = true
                 scope.launch {
                     try {
-                        ApiClient.api.updateMe(mapOf("name" to name, "bio" to bio))
+                        ApiClient.api.updateUser(me?.id ?: "", mapOf("name" to name, "bio" to bio))
                         msg = "Perfil atualizado!"
                     } catch (_: Exception) {
                         msg = "Erro ao salvar"

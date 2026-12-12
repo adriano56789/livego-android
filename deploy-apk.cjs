@@ -11,10 +11,11 @@ const PASSWORD = (deploySrc.match(/const PASSWORD = '([^']+)'/) || [])[1];
 if (!HOST || !PASSWORD) { console.error('FALHA: credenciais'); process.exit(1); }
 
 const DIR = 'C:/Users/adria/keystore-livego';
-const REMOTE = '/var/www/livego.store/download';
+const REMOTE = '/var/www/livego.lat/download';
+const VERSION = '2.0.14';
 const FILES = [
-  ['app-2.0.10.apk', 'app-2.0.10.apk'],
-  ['app-2.0.10.apk.gz', 'app.apk.gz'],
+  [`app-${VERSION}.apk`, `app-${VERSION}.apk`],
+  [`app-${VERSION}.apk.gz`, 'app.apk.gz'],
   ['app-version.json', 'app-version.json'],
   ['app-version.json.gz', 'app-version.json.gz'],
 ];
@@ -46,16 +47,16 @@ conn.on('ready', () => {
       for (const [l, r] of FILES) await put(l, r);
       // app.apk = mesma cópia da versão nova (para não subir 2x)
       console.log('[3] app.apk -> copia local da versão nova...');
-      const out = await sh(`cp ${REMOTE}/app-2.0.10.apk ${REMOTE}/app.apk && ls -la ${REMOTE}/`);
+      const out = await sh(`cp ${REMOTE}/app-${VERSION}.apk ${REMOTE}/app.apk && ls -la ${REMOTE}/`);
       console.log(out);
       console.log('[4] Verificação HTTP...');
       const http = await sh(
-        `curl -skI https://livego.store/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
-        `curl -sk https://livego.store/download/app-version.json && echo && ` +
+        `curl -skI https://livego.lat/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
+        `curl -sk https://livego.lat/download/app-version.json && echo && ` +
         `md5sum ${REMOTE}/app.apk`
       );
       console.log(http);
-      console.log('MD5 local :', crypto.createHash('md5').update(fs.readFileSync(path.join(DIR, 'app-2.0.10.apk'))).digest('hex'));
+      console.log('MD5 local :', crypto.createHash('md5').update(fs.readFileSync(path.join(DIR, `app-${VERSION}.apk`))).digest('hex'));
       console.log('\n✅ Deploy concluído.');
       conn.end();
     } catch (e) { console.error('FALHA:', e.message); conn.end(); process.exit(1); }

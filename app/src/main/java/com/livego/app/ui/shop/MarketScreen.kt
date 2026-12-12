@@ -48,7 +48,7 @@ import java.time.Instant
 import kotlin.math.ceil
 
 // ══════════════════════════════════════════════════════════════════
-// Loja (MarketScreen web — livego.store/profile/market)
+// Loja (MarketScreen web — livego.lat/profile/market)
 // Header "Loja" + Mochila, preview do avatar com quadro, abas
 // Quadro de avatar / Carro / Bolha / Anel, grid 3×3 de quadros,
 // cards de bolhas (ShopCard), footer com saldo + ação, modais

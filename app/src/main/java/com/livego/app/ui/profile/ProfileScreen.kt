@@ -40,7 +40,7 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
- * Perfil — réplica fiel do ProfileScreen web (livego.store/profile):
+ * Perfil — réplica fiel do ProfileScreen web (livego.lat/profile):
  * avatar XL com moldura/badges, nome + VIP, idade + nível,
  * Identificação + cidade, stats, Ganhos/Carteira em glass,
  * menu Loja VIP → Configurações.

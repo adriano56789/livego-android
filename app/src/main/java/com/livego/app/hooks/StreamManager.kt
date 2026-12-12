@@ -181,37 +181,28 @@ class StreamManager(
         )
         localData.putAll(data)
 
-        // salva local sempre
-        val updated = target.copy(
-            name = localData["name"]?.toString() ?: target.name,
-            message = localData["message"]?.toString() ?: target.message,
-            tags = (localData["tags"] as? List<*>)?.map { it.toString() } ?: target.tags,
-        )
-        _state.value = _state.value.copy(draftStream = updated)
-
-        // persiste com retryOnce; se falhar avisa (web: toast de erro)
-        if (target.id.isNotEmpty()) {
-            var persisted = false
-            try {
-                val res = retryOnce {
-                    ApiClient.api.saveStream(target.id, localData)
-                }
-                if (res["success"] as? Boolean == true) {
-                    val stream = res["stream"] as? Map<*, *>
-                    if (stream != null) {
-                        _state.value = _state.value.copy(
-                            draftStream = draftFromMap(stream as Map<String, Any?>)
-                        )
-                        persisted = true
-                    }
-                }
-            } catch (_: Exception) {}
-            if (!persisted) {
-                addToast(ToastType.Error, "Detalhes mantidos só no aparelho — o servidor não respondeu (verifique sua internet).")
-                return
-            }
+        // Persiste diretamente no endpoint (sem estado local prévio).
+        if (target.id.isEmpty()) {
+            addToast(ToastType.Error, "Nenhum stream encontrado para salvar.")
+            return
         }
-        addToast(ToastType.Success, "Detalhes da live salvos!")
+        try {
+            val res = retryOnce {
+                ApiClient.api.saveStream(target.id, localData)
+            }
+            if (res["success"] as? Boolean != true) {
+                throw Exception(res["error"]?.toString() ?: "API failed to save stream")
+            }
+            val stream = res["stream"] as? Map<*, *>
+            if (stream != null) {
+                _state.value = _state.value.copy(
+                    draftStream = draftFromMap(stream as Map<String, Any?>)
+                )
+            }
+            addToast(ToastType.Success, "Detalhes da live salvos!")
+        } catch (e: Exception) {
+            addToast(ToastType.Error, e.message ?: "Detalhes mantidos só no aparelho — o servidor não respondeu (verifique sua internet).")
+        }
     }
 
     // ── uploadCover ──────────────────────────────────────────────────

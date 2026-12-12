@@ -525,7 +525,7 @@ fun InstallAppBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "Baixe o app LiveGO: https://livego.store")
+                    putExtra(Intent.EXTRA_TEXT, "Baixe o app LiveGO: https://livego.lat")
                 }
                 context.startActivity(Intent.createChooser(send, "Compartilhar"))
             },

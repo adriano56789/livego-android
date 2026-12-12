@@ -141,6 +141,19 @@ fun VoiceRoomScreen(
         animationSpec = tween(250),
         label = "voiceChatKeyboardOffset",
     )
+    // Teclado recolhido pelo sistema: a barra branca desce e some — a barra
+    // FIXA "Diga oi..." volta a aparecer no rodapé, sem mexer no palco.
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imePx, chatOpen) {
+        if (imePx > 0) {
+            imeWasVisible = true
+        } else if (chatOpen && imeWasVisible) {
+            chatOpen = false
+            chatInput = ""
+            imeWasVisible = false
+        }
+        if (!chatOpen) imeWasVisible = false
+    }
     val chatFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     var unreadChat by remember { mutableIntStateOf(0) }
@@ -334,7 +347,7 @@ fun VoiceRoomScreen(
         try {
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(android.content.Intent.EXTRA_TEXT, "livego.store/voice/$roomId")
+                putExtra(android.content.Intent.EXTRA_TEXT, "livego.lat/voice/$roomId")
             }
             context.startActivity(
                 android.content.Intent.createChooser(send, "Compartilhar sala")
@@ -1648,8 +1661,10 @@ fun VoiceRoomScreen(
 
         // ═══ PALCO ═══
         if (!loading && !isLocked) {
+            // Ancorado no TOPO (como no web): os avatares ficam sempre acima
+            // do chat/barra branca, mesmo com o teclado aberto.
             Column(
-                Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 140.dp, bottom = 220.dp),
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 140.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Chave de status
@@ -1670,13 +1685,13 @@ fun VoiceRoomScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.widthIn(max = 150.dp))
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (chatOpen) 6.dp else 10.dp))
 
                 // Host
                 hostSlot?.let { hs ->
                     VrSlotAvatar(
                         slot = hs,
-                        sizeDp = 58,
+                        sizeDp = if (chatOpen) 50 else 58,
                         isHost = true,
                         isCurrentUser = hs.userId == uid,
                         onClick = {},
@@ -1689,16 +1704,16 @@ fun VoiceRoomScreen(
                             .border(1.dp, HostCyan.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
                             .padding(horizontal = 8.dp, vertical = 2.dp))
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(if (chatOpen) 8.dp else 14.dp))
 
                 // Grade de assentos (4 colunas)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(if (chatOpen) 6.dp else 10.dp)) {
                     participantSlots.chunked(4).forEach { rowSlots ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(if (chatOpen) 10.dp else 12.dp)) {
                             rowSlots.forEach { slot ->
                                 VrSlotAvatar(
                                     slot = slot,
-                                    sizeDp = 46,
+                                    sizeDp = if (chatOpen) 40 else 46,
                                     isHost = false,
                                     isCurrentUser = slot.userId == uid,
                                     onClick = {
@@ -1709,7 +1724,7 @@ fun VoiceRoomScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (chatOpen) 6.dp else 10.dp))
                 Text(
                     "$onStage/${maxSlots + 1} no palco · $roomViewers ouvindo",
                     color = Color.White.copy(alpha = 0.35f), fontSize = 9.sp,
@@ -1720,10 +1735,12 @@ fun VoiceRoomScreen(
         }
 
         // ═══ CHAT ═══
+        // A barra "Diga oi..." fica FIXA no rodapé. Ao abrir o teclado, só as
+        // mensagens sobem e a barra branca sobe colada ACIMA do teclado.
         if (showUi) Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(horizontal = 8.dp)
-                .padding(bottom = keyboardOffset),
+                .padding(bottom = if (chatOpen) keyboardOffset + 44.dp else 64.dp),
         ) {
             LaunchedEffect(chatOpen) {
                 if (chatOpen) {
@@ -1814,11 +1831,12 @@ fun VoiceRoomScreen(
                 }
             }
             Spacer(Modifier.height(4.dp))
+        }
 
-            // Barra de chat (mesma da live)
-            if (!chatOpen) {
-                Row(Modifier.fillMaxWidth().height(64.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
+        // Barra FIXA "Diga oi..." — não sobe nem desce; só ativa o input.
+        if (showUi) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .height(64.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier.weight(1f).height(40.dp)
                             .clip(RoundedCornerShape(999.dp))
@@ -1888,11 +1906,14 @@ fun VoiceRoomScreen(
                         }
                     }
                 }
-            } else {
-                Row(Modifier.fillMaxWidth().height(44.dp)
-                    .clip(RoundedCornerShape(999.dp)).background(Color.White)
-                    .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
+
+        // Barra BRANCA do input — sobe/desce colada no teclado.
+        if (showUi && chatOpen) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .offset(y = -keyboardOffset).height(44.dp)
+                .clip(RoundedCornerShape(999.dp)).background(Color.White)
+                .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
                         onValueChange = { chatInput = it.take(300) },
@@ -1927,8 +1948,6 @@ fun VoiceRoomScreen(
                             modifier = Modifier.size(18.dp))
                     }
                 }
-            }
-        }
 
         // ═══ FOOTER VOZ — microfone (só no palco, oculto com teclado) ═══
         if (canSpeak && !chatOpen && !streamEnded) {
@@ -2036,7 +2055,7 @@ fun VoiceRoomScreen(
         // JoinEffectOverlay `fixed inset-0 flex items-end pb-64px`), nunca no
         // topo/meio da tela.
         joinEffect?.let { (name, avatar, lvl) ->
-            val entryBottom = (if (chatOpen) 42.dp else 60.dp) + keyboardOffset
+            val entryBottom = (if (chatOpen) 48.dp + keyboardOffset else 64.dp)
             Box(
                 Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -2126,7 +2145,7 @@ fun VoiceRoomScreen(
             onSwitchCamera = { showToast("Câmera indisponível na sala de voz", ToastType.INFO) },
             onToast = { msg, type -> showToast(msg, type) },
             onReport = { showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS) },
-            onHelp = { showToast("Central de ajuda: livego.store/ajuda", ToastType.INFO) },
+            onHelp = { showToast("Central de ajuda: livego.lat/ajuda", ToastType.INFO) },
         )
 
         GiftModal(

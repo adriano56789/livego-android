@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -40,10 +41,16 @@ fun rememberKeyboardInset(): State<Int> {
     val context = LocalContext.current
     val view = LocalView.current
     val state = remember { mutableIntStateOf(0) }
-    val insets = WindowInsets.ime
 
-    // Fallback por global layout: funciona mesmo com adjustNothing, onde
-    // WindowInsets.ime pode reportar 0. Mede a redução da área visível.
+    // Altura REAL do teclado via WindowInsets.ime: sobe E desce (volta a 0
+    // quando o teclado fecha). O valor NÃO pode ficar travado no último
+    // conhecido — era isso que deixava as barras presas no alto para sempre.
+    val insets = WindowInsets.ime
+    val imePx = with(density) { insets.getBottom(this).toInt() }
+    val currentImePx by rememberUpdatedState(imePx)
+
+    // Fallback por global layout (cobre aparelhos que reportam ime = 0 com
+    // adjustNothing). Também devolve 0 quando o teclado fecha.
     DisposableEffect(view) {
         val root = view.rootView
         val maxVisible = intArrayOf(0)
@@ -53,9 +60,8 @@ fun rememberKeyboardInset(): State<Int> {
             val visible = rect.height()
             if (visible > maxVisible[0]) maxVisible[0] = visible
             val globalKb = (maxVisible[0] - visible).coerceAtLeast(0)
-            val insetKb = with(density) { insets.getBottom(this).toInt() }
-            val kb = maxOf(insetKb, globalKb)
-            state.intValue = kb
+            val kb = maxOf(currentImePx, globalKb)
+            if (kb != state.intValue) state.intValue = kb
             if (kb > 0) KeyboardMemory.remember(context, kb)
         }
         root.viewTreeObserver.addOnGlobalLayoutListener(listener)
@@ -64,16 +70,11 @@ fun rememberKeyboardInset(): State<Int> {
         onDispose { root.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
     }
 
-    // também reage a mudanças do WindowInsets.ime (quando disponível)
-    androidx.compose.runtime.LaunchedEffect(insets) {
-        val insetKb = with(density) { insets.getBottom(density).toInt() }
-        if (insetKb > state.intValue) state.intValue = insetKb
-    }
-
-    // persistência: se nada detectado, usa último conhecido
-    if (state.intValue == 0) {
-        val last = KeyboardMemory.getLastKnown(context)
-        if (last > 0) state.intValue = last
+    // WindowInsets.ime é o ground truth: aplica tanto a abertura quanto o
+    // fechamento (0) imediatamente, sem esperar o próximo layout global.
+    androidx.compose.runtime.LaunchedEffect(imePx) {
+        if (imePx > 0) KeyboardMemory.remember(context, imePx)
+        if (imePx != state.intValue) state.intValue = imePx
     }
 
     return rememberUpdatedState(state.intValue)

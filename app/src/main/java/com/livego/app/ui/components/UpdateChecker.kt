@@ -103,16 +103,9 @@ fun UpdateChecker() {
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
 
-    // O aviso de atualização também é transitório: se o usuário não agir,
-    // ele fecha sozinho ("Depois") para não ficar preso bloqueando o app.
-    LaunchedEffect(remote, downloading, dismissed) {
-        val r = remote ?: return@LaunchedEffect
-        if (dismissed || downloading || r.versionCode <= BuildConfig.VERSION_CODE) {
-            return@LaunchedEffect
-        }
-        delay(15_000)
-        if (!downloading) dismissed = true
-    }
+    // O aviso de atualização permanece visível dentro da sala até o
+    // usuário agir (atualizar ou clicar em "Depois"), para que a pessoa
+    // possa atualizar direto ali sem precisar procurar o APK.
 
     val info = remote ?: return
     if (dismissed || info.versionCode <= BuildConfig.VERSION_CODE) return
@@ -155,7 +148,7 @@ fun UpdateChecker() {
                 Button(
                     onClick = {
                         val url = info.apkUrl.ifBlank {
-                            "https://livego.store/download/app.apk"
+                            "https://livego.lat/download/app.apk"
                         }
                         downloadId = startDownload(context, url)
                         if (downloadId == null) {
@@ -254,7 +247,7 @@ private data class RemoteVersion(
 
 private fun fetchVersion(): RemoteVersion? {
     return try {
-        val conn = URL("https://livego.store/download/app-version.json")
+        val conn = URL("https://livego.lat/download/app-version.json")
             .openConnection() as HttpURLConnection
         conn.connectTimeout = 8000
         conn.readTimeout = 8000

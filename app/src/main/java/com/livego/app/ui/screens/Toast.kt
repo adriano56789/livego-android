@@ -69,7 +69,7 @@ fun WebToast(
                         contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
-                            model = "https://livego.store/android-chrome-192x192.png", contentDescription = null,
+                            model = "https://livego.lat/android-chrome-192x192.png", contentDescription = null,
                             modifier = Modifier.size(28.dp).clip(RoundedCornerShape(4.dp))
                         )
                     }

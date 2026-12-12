@@ -456,7 +456,7 @@ fun AgeVerifyScreen(onVerified: () -> Unit, onBack: () -> Unit = {}) {
                 loading = true
                 scope.launch {
                     try {
-                        ApiClient.api.updateMe(mapOf(
+                        ApiClient.api.updateUser(AuthStore.currentUser?.id ?: "", mapOf(
                             "birthDate" to "%04d-%02d-%02d".format(y, m, d),
                             "ageVerified" to true,
                         ))

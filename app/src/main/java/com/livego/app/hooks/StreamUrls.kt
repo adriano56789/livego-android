@@ -48,25 +48,15 @@ class StreamUrlsState {
             val ok = res["success"] as? Boolean ?: false
             @Suppress("UNCHECKED_CAST")
             val updated = res["stream"] as? Map<String, Any?>
-            if (ok && updated != null) {
-                addToast(ToastType.Success, (res["message"] as? String) ?: "URLs salvas com sucesso!")
-                isEditingUrls.value = false
-                updated
-            } else {
-                throw Exception("API failed to save URLs")
+            if (!ok || updated == null) {
+                throw Exception(res["error"]?.toString() ?: "API failed to save URLs")
             }
+            addToast(ToastType.Success, (res["message"] as? String) ?: "URLs salvas com sucesso!")
+            isEditingUrls.value = false
+            updated
         } catch (e: Exception) {
-            if (stream != null) {
-                val merged = stream.toMutableMap().apply {
-                    putAll(urlsData)
-                }
-                addToast(ToastType.Success, "URLs atualizadas localmente!")
-                isEditingUrls.value = false
-                merged
-            } else {
-                addToast(ToastType.Error, "Falha ao salvar URLs.")
-                null
-            }
+            addToast(ToastType.Error, e.message ?: "Falha ao salvar URLs.")
+            null
         }
     }
 

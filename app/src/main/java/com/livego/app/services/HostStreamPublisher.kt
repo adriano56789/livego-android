@@ -26,15 +26,29 @@ class HostStreamPublisher(
         renderer: SurfaceViewRenderer,
         facingMode: FacingMode,
     ): PublishEngine.LocalMedia {
-        PeerConnectionFactory.initialize(
-            PeerConnectionFactory.InitializationOptions.builder(context)
-                .setEnableInternalTracer(false)
-                .createInitializationOptions()
-        )
+        try {
+            PeerConnectionFactory.initialize(
+                PeerConnectionFactory.InitializationOptions.builder(context)
+                    .setEnableInternalTracer(false)
+                    .createInitializationOptions()
+            )
+        } catch (_: Exception) {
+            // Já inicializado em captura anterior — seguir com a factory existente.
+        }
+        val audioDeviceModule = try {
+            org.webrtc.audio.JavaAudioDeviceModule.builder(context)
+                .setUseHardwareAcousticEchoCanceler(true)
+                .setUseHardwareNoiseSuppressor(true)
+                .createAudioDeviceModule()
+        } catch (e: Exception) {
+            Log.w("HostPublisher", "ADM falhou: ${e.message}")
+            null
+        }
         val rtcFactory = PeerConnectionFactory.builder()
             .setOptions(PeerConnectionFactory.Options().apply { networkIgnoreMask = 0 })
             .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
             .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
+            .apply { if (audioDeviceModule != null) setAudioDeviceModule(audioDeviceModule) }
             .createPeerConnectionFactory()
 
         var textureHelper: SurfaceTextureHelper? = null
@@ -56,6 +70,7 @@ class HostStreamPublisher(
                 try { audioTrack?.dispose() } catch (_: Exception) {}
                 try { videoSource?.dispose() } catch (_: Exception) {}
                 try { audioSource?.dispose() } catch (_: Exception) {}
+                try { audioDeviceModule?.release() } catch (_: Exception) {}
                 try { rtcFactory.dispose() } catch (_: Exception) {}
             }
         }

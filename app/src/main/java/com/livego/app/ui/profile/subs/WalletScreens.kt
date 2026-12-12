@@ -959,7 +959,7 @@ fun ConfigureWithdrawalScreen(onBack: () -> Unit) {
                     try {
                         val details = if (method == "pix") mapOf("pixKey" to pixKey)
                         else mapOf("bankName" to bankName, "agency" to bankAgency, "account" to bankAccount)
-                        ApiClient.api.updateMe(mapOf("withdrawalMethod" to mapOf("method" to method, "details" to details)))
+                        ApiClient.api.updateUser(AuthStore.currentUser?.id ?: "", mapOf("withdrawalMethod" to mapOf("method" to method, "details" to details)))
                         msg = "Método salvo!"
                     } catch (_: Exception) {
                         msg = "Erro ao salvar"

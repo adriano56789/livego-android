@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.TextStyle
@@ -123,17 +124,46 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1) }
     val inputFocusRequester = remember { FocusRequester() }
+    // Composer aberto = teclado + barra de input acima dele. Fechado = barra
+    // "Diga oi..." FIXA no rodapé (nunca sobe nem desce).
+    var composerOpen by remember { mutableStateOf(false) }
     // Teclado: a barra de digitação acompanha o teclado (referência chat-keyboard-sandbox).
-    // adjustNothing no manifest → o IME não redimensiona a janela; subimos só o footer.
+    // adjustNothing no manifest → o IME não redimensiona a janela; subimos só o compositor.
     val imePx by rememberKeyboardInset()
     val imeHeight = with(LocalDensity.current) { imePx.toDp() }
     val keyboardOffset by animateDpAsState(
-        targetValue = imeHeight,
+        targetValue = if (composerOpen) imeHeight else 0.dp,
         animationSpec = tween(250),
         label = "privateChatKeyboardOffset",
     )
+    // Teclado recolhido pelo sistema → volta para a barra fixa.
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imePx, composerOpen) {
+        if (imePx > 0) {
+            imeWasVisible = true
+        } else if (composerOpen && imeWasVisible) {
+            composerOpen = false
+            imeWasVisible = false
+        }
+        if (!composerOpen) imeWasVisible = false
+    }
+    // Abre o teclado e mantém a última mensagem visível acima da barra.
+    LaunchedEffect(composerOpen) {
+        if (composerOpen) {
+            kotlinx.coroutines.delay(80)
+            runCatching { inputFocusRequester.requestFocus() }
+            if (messages.isNotEmpty()) {
+                runCatching { listState.animateScrollToItem(messages.size - 1) }
+            }
+        }
+    }
+    // Altura real do compositor (com previews) para as mensagens não ficarem atrás.
+    var composerHeightPx by remember { mutableIntStateOf(0) }
+    val composerHeight = with(LocalDensity.current) { composerHeightPx.toDp() }
+    val closedBarHeight = 76.dp
 
-    Column(modifier = modifier.fillMaxSize().background(Color(0xFF131317))) {
+    Box(modifier = modifier.fillMaxSize().background(Color(0xFF131317))) {
+    Column(Modifier.fillMaxSize()) {
         // header glass 72dp
         Box(
             modifier = Modifier
@@ -197,8 +227,12 @@ fun ChatScreen(
             }
         }
 
-        // área de mensagens
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // área de mensagens — encolhe para a barra fixa (fechado) ou para o
+        // compositor acima do teclado (aberto). Só as mensagens se movem.
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .padding(bottom = if (composerOpen) keyboardOffset + composerHeight else closedBarHeight)
+        ) {
             if (isLoading && messages.isEmpty()) {
                 androidx.compose.material3.CircularProgressIndicator(
                     color = Color(0xFFD21FFF),
@@ -282,11 +316,24 @@ fun ChatScreen(
             }
         }
 
-        // footer ? barra "Diga oi..." (id?ntica ao web ChatScreen.tsx)
+    }
+
+    // Barra FIXA "Diga oi..." — nunca sobe nem desce; só ativa o input.
+    if (!composerOpen) {
+        PrivateChatClosedBar(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            onClick = { composerOpen = true },
+        )
+    }
+
+    // Compositor — sobe colado no teclado. Só ele e as mensagens se movem.
+    if (composerOpen) {
         Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(bottom = keyboardOffset)
+                .offset(y = -keyboardOffset)
+                .onSizeChanged { composerHeightPx = it.height }
                 .background(Color(0xFF1B191E).copy(alpha = 0.95f))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -390,6 +437,52 @@ fun ChatScreen(
                         tint = Color.White
                     )
                 }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun PrivateChatClosedBar(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color(0xFF1B191E).copy(alpha = 0.95f))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .clickable { onClick() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(24.dp))
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                GalleryIcon(Modifier.size(20.dp), tint = Color(0xFF888691))
+            }
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp)) {
+                Text("Diga oi...", color = Color(0xFF5A5860), fontSize = 19.sp)
+            }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFD75C4C)),
+                contentAlignment = Alignment.Center,
+            ) {
+                SendIcon(
+                    Modifier.size(16.dp).graphicsLayer(rotationZ = -12f, translationX = 2f),
+                    tint = Color.White,
+                )
             }
         }
     }

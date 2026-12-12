@@ -1141,6 +1141,22 @@ interface LiveGoApi {
     @POST("api/effects/purchase/{id}") suspend fun purchaseEffect(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
     @GET("api/cards/{id}") suspend fun getCard(@Path("id") id: String): Map<String, Any?>
     @DELETE("api/cards/{id}") suspend fun deleteCard(@Path("id") id: String): Map<String, Any?>
+
+    // ── Beauty panel ──────────────────────────────────────────────
+    @GET("api/tabs") suspend fun beautyTabs(): List<Map<String, Any?>>
+    @GET("api/skin-presets") suspend fun beautySkinPresets(): List<Map<String, Any?>>
+    @GET("api/beleza-tools") suspend fun beautyBelezaTools(): List<Map<String, Any?>>
+    @GET("api/corpo-tools") suspend fun beautyCorpoTools(): List<Map<String, Any?>>
+    @GET("api/filters") suspend fun beautyFilters(): List<Map<String, Any?>>
+    @GET("api/modelos") suspend fun beautyModelos(): List<Map<String, Any?>>
+    @GET("api/makeup/subcategories") suspend fun beautyMakeupSubs(): List<Map<String, Any?>>
+    @GET("api/makeup/options/{sub}") suspend fun beautyMakeupOptions(@Path("sub") sub: String): List<Map<String, Any?>>
+    @GET("api/efeitos") suspend fun beautyEfeitos(): List<Map<String, Any?>>
+    @GET("api/state") suspend fun beautyGetState(): Map<String, Any?>
+    @POST("api/state") suspend fun beautySaveState(@Body body: Any): Map<String, Any?>
+    @POST("api/compute") suspend fun beautyCompute(@Body body: Any): Map<String, Any?>
+    @POST("api/revert") suspend fun beautyRevert(@Body body: Any): Map<String, Any?>
+    @GET("api/default-state") suspend fun beautyDefaultState(): Map<String, Any?>
 }
 
 // ── Token store (SharedPreferences — equivalente ao localStorage) ──
@@ -1177,6 +1193,12 @@ object AuthStore {
 
     fun restore(context: Context) {
         TokenStore.init(context)
+        // Sem token válido não restaura usuário em cache: evita chamadas 401
+        // com sessão órfã de versões antigas (força novo login).
+        if (TokenStore.token.isNullOrBlank()) {
+            TokenStore.clear()
+            return
+        }
         TokenStore.cachedUserJson?.let {
             try {
                 val u = gson.fromJson(it, User::class.java)
@@ -1208,7 +1230,12 @@ object ApiClient {
         val req = chain.request().newBuilder().apply {
             TokenStore.token?.let { header("Authorization", "Bearer $it") }
         }.build()
-        chain.proceed(req)
+        val resp = chain.proceed(req)
+        // Sessão inválida/expirada: limpa o estado para forçar novo login.
+        if (resp.code == 401) {
+            AuthStore.logout()
+        }
+        resp
     }
 
     private val client = OkHttpClient.Builder()

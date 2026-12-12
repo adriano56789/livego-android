@@ -5,8 +5,8 @@ package com.livego.app.core
  * REST, Socket e SRS WebRTC usam a origem da API; o nginx encaminha WHEP/WHIP ao SRS.
  */
 object Env {
-    const val API_BASE_URL = "https://livego.store"
-    const val WS_URL = "https://livego.store"
+    const val API_BASE_URL = "https://livego.lat"
+    const val WS_URL = "https://livego.lat"
     const val SRS_RTC_BASE_URL = API_BASE_URL
 
     fun whepPlayUrl(streamId: String): String {
