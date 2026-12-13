@@ -89,6 +89,7 @@ import com.livego.app.ui.screens.live.EntryChatMessage
 import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.screens.live.OnlineUserItem
 import com.livego.app.ui.screens.live.OnlineUsersModal
+import com.livego.app.ui.screens.live.BeautyEffectsPanel
 import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.ToolIcons
 import com.livego.app.ui.components.*
@@ -473,11 +474,10 @@ fun StreamRoomScreen(
     }
 
     // ── Player WebRTC ──────────────────────────────────────────────
-    val renderer = remember { SurfaceViewRenderer(context) }
-    val eglBase = remember { EglBase.create() }
-    val player = remember { WhepPlayer(context) }
-    var rendererReady by remember { mutableStateOf(false) }
-    val frameListenerInstalled = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val previewView = remember { mutableStateOf<com.haishinkit.view.HkSurfaceView?>(null) }
+    var hostPublishPreviewReady by remember { mutableStateOf(false) }
+    val viewerView = remember { mutableStateOf<com.haishinkit.view.HkSurfaceView?>(null) }
+    val player = remember { com.livego.app.services.HaishinWhepPlayer(context) }
     var hostMediaPermissionsGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
@@ -494,28 +494,14 @@ fun StreamRoomScreen(
             hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
         }
     }
-    LaunchedEffect(Unit) {
-        renderer.init(eglBase.eglBaseContext, null)
-        renderer.setEnableHardwareScaler(true)
-        renderer.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-        rendererReady = true
-    }
-    DisposableEffect(Unit) {
-        onDispose { eglBase.release() }
-    }
+    DisposableEffect(Unit) { onDispose { } }
 
     fun showToast(msg: String, type: ToastType = ToastType.INFO) {
         toast = ToastData(msg, type)
     }
 
     fun watchForFirstVideoFrame() {
-        if (!frameListenerInstalled.compareAndSet(false, true)) return
-        renderer.addFrameListener({ frame ->
-            if (frame != null) scope.launch {
-                isVideoPlaying = true
-                playError = null
-            }
-        }, 0.1f)
+        // HaishinKit: preview handled by HkSurfaceView; mark playing after connect.
     }
 
     fun startViewerPlayback() {
@@ -527,7 +513,19 @@ fun StreamRoomScreen(
             ?: streamInfo?.id?.takeIf { it.isNotBlank() }
             ?: streamId
         val attemptId = ++playbackAttemptId
-        player.play(Env.whepPlayUrl(playbackId), playbackId)
+        scope.launch {
+            try {
+                val iceConfig = com.livego.app.services.IceConfig(
+                    stunUrls = listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"),
+                    turnServers = emptyList(),
+                )
+                player.start(Env.whepPlayUrl(playbackId), iceConfig, viewerView.value)
+                isVideoPlaying = true
+            } catch (e: Exception) {
+                playError = e.message ?: "Falha ao reproduzir."
+                isVideoPlaying = false
+            }
+        }
         scope.launch {
             delay(15_000)
             if (playbackAttemptId == attemptId && !isVideoPlaying && playError == null) {
@@ -725,7 +723,6 @@ fun StreamRoomScreen(
                 else "Áudio da live ativado",
                 ToastType.INFO,
             )
-            player.setAudioMuted(soundMuted)
             return
         }
         val newMuted = !soundMuted
@@ -1599,13 +1596,6 @@ fun StreamRoomScreen(
             }
         })
 
-        // Player
-        player.setCallbacks(
-            scope = scope,
-            videoSink = renderer,
-            onRemoteStream = {},
-            onFailed = { err -> playError = err; isVideoPlaying = false },
-        )
         val isHost = isCurrentHost()
         if (!isHost) {
             playViewerWithRetry()
@@ -1617,7 +1607,7 @@ fun StreamRoomScreen(
         } finally {
             listeners.forEach { (ev, l) -> SocketManager.off(ev, l) }
             SocketManager.leaveStream(streamId, user?.id ?: "")
-            player.release()
+            player.stop()
         }
     }
 
@@ -1626,12 +1616,12 @@ fun StreamRoomScreen(
         streamInfo?.streamKey,
         streamInfo?.id,
         user?.id,
-        rendererReady,
+        hostPublishPreviewReady,
         streamInfoLoaded,
         hostMediaPermissionsGranted,
         hostPublishRetry,
     ) {
-        if (!isBroadcaster || !rendererReady || !streamInfoLoaded) return@LaunchedEffect
+        if (!isBroadcaster || !hostPublishPreviewReady || !streamInfoLoaded) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
             hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
             hostMediaPermissionLauncher.launch(
@@ -1657,32 +1647,32 @@ fun StreamRoomScreen(
         var lastPublishError: String? = null
         for (attempt in retryDelaysMs.indices) {
             if (attempt > 0) delay(retryDelaysMs[attempt])
-            val cameraCapture = HostStreamPublisher(context, eglBase.eglBaseContext)
-            val publisher = StreamPublishService(
-                scope = scope,
-                appContext = context,
-                captureStream = { facingMode -> cameraCapture.capture(renderer, facingMode) },
-                releaseStream = { media -> media?.close?.invoke() },
-            )
-            StreamPublisherRef.current = publisher
-            try {
-                android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
-                publisher.startPublish(streamKey, renderer, user?.id)
-                if (!publishAnnounced) {
-                    hostPublishReady(streamId)
-                    publishAnnounced = true
-                }
-                awaitCancellation()
-            } catch (e: CancellationException) {
-                publisher.stopPublish()
-                throw e
-            } catch (e: Exception) {
-                if (StreamPublisherRef.current === publisher) StreamPublisherRef.current = null
-                lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
-                android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
-                publisher.stopPublish()
-                isVideoPlaying = false
+            val iceConfig = com.livego.app.services.IceConfig(
+            stunUrls = listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"),
+            turnServers = emptyList(),
+        )
+        val engine = com.livego.app.services.HaishinWhipPublisher(context, previewView.value)
+        StreamPublisherRef.current = engine
+        try {
+            android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
+            engine.start(com.livego.app.core.Env.whipPublishUrl(streamKey), iceConfig)
+            isVideoPlaying = true
+            if (!publishAnnounced) {
+                hostPublishReady(streamId)
+                publishAnnounced = true
             }
+            awaitCancellation()
+        } catch (e: CancellationException) {
+            if (StreamPublisherRef.current === engine) StreamPublisherRef.current = null
+            engine.stop()
+            throw e
+        } catch (e: Exception) {
+            if (StreamPublisherRef.current === engine) StreamPublisherRef.current = null
+            lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+            android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
+            engine.stop()
+            isVideoPlaying = false
+        }
         }
         hostPublishError = lastPublishError ?: "Não foi possível iniciar a transmissão."
     }
@@ -1720,7 +1710,27 @@ fun StreamRoomScreen(
                 }
             },
     ) {
-        AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
+        if (isBroadcaster) {
+            AndroidView(
+                factory = { ctx ->
+                    com.haishinkit.view.HkSurfaceView(ctx).also { v ->
+                        previewView.value = v
+                        StreamPublisherRef.current?.setPreviewView(v)
+                        hostPublishPreviewReady = true
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            AndroidView(
+                factory = { ctx ->
+                    com.haishinkit.view.HkSurfaceView(ctx).also { v ->
+                        viewerView.value = v
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         // Loading enquanto o vídeo não toca
         if (!isBroadcaster && !isVideoPlaying && !streamEnded) {
@@ -3123,19 +3133,22 @@ fun StreamRoomScreen(
         },
     )
 
-    BeautyEffectsPanel(
-        visible = showBeauty,
-        onClose = { showBeauty = false },
-        onApplyBeauty = { key, value ->
-            scope.launch {
-                try {
-                    user?.id?.let {
-                        ApiClient.api.updateBeautySettings(it, mapOf(key to value))
-                    }
-                } catch (_: Exception) {}
-            }
-        },
-    )
+    if (showBeauty) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { showBeauty = false }
+            )
+            com.livego.app.ui.screens.live.BeautyEffectsPanel(
+                onClose = { showBeauty = false },
+                onParamsChange = { params ->
+                    StreamPublisherRef.current?.applyBeauty(params)
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
 
     RouletteModal(
         visible = showRoulette,
@@ -4081,7 +4094,7 @@ internal const val MAX_PINNED_GIFTS = 5
 
 /** Publisher ativo da sala (host) — usado pelo botão "Trocar Câm". */
 internal object StreamPublisherRef {
-    var current: StreamPublishService? = null
+    var current: com.livego.app.services.HaishinWhipPublisher? = null
 }
 
 internal data class ToolItem(

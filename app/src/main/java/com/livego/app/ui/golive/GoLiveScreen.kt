@@ -45,6 +45,7 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.Streamer
 import com.livego.app.ui.screens.live.BeautyEffectsPanel
+import com.livego.app.ui.screens.live.BeautyPanelFromModels
 import com.livego.app.ui.theme.*
 import com.google.gson.Gson
 import kotlinx.coroutines.delay
@@ -831,7 +832,7 @@ fun GoLiveScreen(
                         .background(Color.Black.copy(alpha = 0.5f))
                         .clickable { showBeautyPanel = false }
                 )
-                BeautyEffectsPanel(
+                com.livego.app.ui.screens.live.BeautyEffectsPanel(
                     onClose = { showBeautyPanel = false },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )

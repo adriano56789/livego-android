@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -242,33 +243,37 @@ class PublishEngine(
                     request.header("Authorization", "Bearer $it")
                 }
                 val req = request.build()
-                call.newCall(req).execute().use { resp ->
-                    val text = resp.body?.string().orEmpty()
-                    if (!resp.isSuccessful) {
-                        val retriable = resp.code >= 500
-                        throw WhipException(
-                            "WHIP rejeitou a publicação (HTTP ${resp.code})${if (text.isNotEmpty()) ": ${text.take(200)}" else ""}",
-                            retriable,
-                        )
+                val resultText = withContext(Dispatchers.IO) {
+                    call.newCall(req).execute().use { resp ->
+                        val text = resp.body?.string().orEmpty()
+                        if (!resp.isSuccessful) {
+                            val retriable = resp.code >= 500
+                            throw WhipException(
+                                "WHIP rejeitou a publicação (HTTP ${resp.code})${if (text.isNotEmpty()) ": ${text.take(200)}" else ""}",
+                                retriable,
+                            )
+                        }
+                        if (!text.trimStart().startsWith("v=")) {
+                            val codeMatch = Regex("\"code\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)
+                            throw WhipException(
+                                "WHIP respondeu erro em vez de SDP (código SRS ${codeMatch ?: "desconhecido"}): ${text.take(200)}",
+                                true,
+                            )
+                        }
+                        val location = resp.header("Location")
+                        if (location != null) {
+                            whipResourceUrl = toWhipResourceUrl(location) ?: location
+                        }
+                        text
                     }
-                    if (!text.trimStart().startsWith("v=")) {
-                        val codeMatch = Regex("\"code\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)
-                        throw WhipException(
-                            "WHIP respondeu erro em vez de SDP (código SRS ${codeMatch ?: "desconhecido"}): ${text.take(200)}",
-                            true,
-                        )
-                    }
-                    val location = resp.header("Location")
-                    if (location != null) {
-                        whipResourceUrl = toWhipResourceUrl(location) ?: location
-                    }
-                    return text
                 }
+                return resultText
             } catch (e: WhipException) {
                 if (!e.retriable) throw e
                 lastErr = e
             } catch (e: Exception) {
-                lastErr = Exception("Falha de rede ao publicar via WHIP: ${e.message}")
+                android.util.Log.e("PublishEngine", "WHIP falhou: ${e::class.simpleName}: ${e.message}", e)
+                lastErr = Exception("Falha de rede ao publicar via WHIP: ${e::class.simpleName}: ${e.message}", e)
             }
         }
         throw lastErr ?: Exception("WHIP falhou após retentativas")

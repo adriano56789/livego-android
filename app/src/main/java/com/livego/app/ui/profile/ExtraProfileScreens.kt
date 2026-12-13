@@ -133,7 +133,7 @@ fun FrameScreen(
                         isOwned -> TextButton(onClick = {
                             scope.launch {
                                 try {
-                                    ApiClient.api.equipFrame(userId, bodyToMap(JSONObject().put("frameId", fid)))
+                                    ApiClient.api.equipFrameBackend(fid, bodyToMap(JSONObject().put("userId", userId)))
                                     equippedId = fid
                                 } catch (_: Exception) { }
                             }
@@ -147,8 +147,8 @@ fun FrameScreen(
                                 scope.launch {
                                     try {
                                         // Web envia {frameId, price:100, duration:3} — backend ignora duration
-                                        ApiClient.api.buyFrame(userId, bodyToMap(JSONObject().apply {
-                                            put("frameId", fid); put("price", priceInt); put("duration", 3)
+                                        ApiClient.api.purchaseFrameBackend(fid, bodyToMap(JSONObject().apply {
+                                            put("userId", userId)
                                         }))
                                         diamonds -= priceInt
                                         load()

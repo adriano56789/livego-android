@@ -3,6 +3,7 @@ const { Client } = require('C:/Users/adria/OneDrive/Documentos/Área de Trabalho
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { gzipSync } = require('zlib');
 
 const FRONT_DEPLOY = 'C:/Users/adria/OneDrive/Documentos/Área de Trabalho/front-end-1/scripts/deploy.cjs';
 const deploySrc = fs.readFileSync(FRONT_DEPLOY, 'utf8');
@@ -10,28 +11,49 @@ const HOST = (deploySrc.match(/const HOST = '([^']+)'/) || [])[1];
 const PASSWORD = (deploySrc.match(/const PASSWORD = '([^']+)'/) || [])[1];
 if (!HOST || !PASSWORD) { console.error('FALHA: credenciais'); process.exit(1); }
 
-const DIR = 'C:/Users/adria/keystore-livego';
+const DIR = 'C:/Users/adria/OneDrive/Documentos/Área de Trabalho/livego-android/app/build/outputs/apk/release';
 const REMOTE = '/var/www/livego.lat/download';
-const VERSION = '2.0.14';
-const FILES = [
-  [`app-${VERSION}.apk`, `app-${VERSION}.apk`],
-  [`app-${VERSION}.apk.gz`, 'app.apk.gz'],
-  ['app-version.json', 'app-version.json'],
-  ['app-version.json.gz', 'app-version.json.gz'],
-];
+// O build sai como app-release.apk; copia para o nome por versão.
+const APK_SRC = path.join(DIR, 'app-release.apk');
+if (!fs.existsSync(APK_SRC)) { console.error('FALHA: ' + APK_SRC); process.exit(1); }
+
+const VERSION = process.argv[2] || '2.0.17';
+const NAME = process.argv[3] || 'LiveGo';
+const NOTES = process.argv[4] || 'Atualização publicada pela VPS.';
+const VERSION_CODE = Number(process.argv[5] || 0);
+if (!VERSION_CODE) { console.error('FALHA: informe o versionCode (5º argumento)'); process.exit(1); }
+
+const apkName = `app-${VERSION}.apk`;
+const copyTarget = path.join(DIR, apkName);
+fs.copyFileSync(APK_SRC, copyTarget);
+const md5 = crypto.createHash('md5').update(fs.readFileSync(copyTarget)).digest('hex');
+const sha256 = crypto.createHash('sha256').update(fs.readFileSync(copyTarget)).digest('hex');
+const size = fs.statSync(copyTarget).size;
+const versionJson = {
+  versionCode: VERSION_CODE,
+  versionName: VERSION,
+  apkUrl: `https://livego.lat/download/${apkName}`,
+  md5,
+  sha256,
+  size,
+  mandatory: false,
+  releaseNotes: NOTES,
+};
+const versionJsonText = JSON.stringify(versionJson) + '\n';
+const versionGz = Buffer.from(gzipSync(versionJsonText));
 
 const conn = new Client();
 conn.on('ready', () => {
   conn.sftp(async (err, sftp) => {
     if (err) { console.error('SFTP:', err.message); process.exit(1); }
-    const put = (l, r) => new Promise((res, rej) => {
-      const rs = fs.createReadStream(path.join(DIR, l));
+    const put = (data, r) => new Promise((res, rej) => {
       const ws = sftp.createWriteStream(`${REMOTE}/${r}`);
       let bytes = 0;
-      rs.on('data', d => bytes += d.length);
-      ws.on('close', () => { console.log(`   ✔ ${r} (${(bytes/1048576).toFixed(1)} MB)`); res(); });
+      ws.on('data', d => bytes += d.length);
+      ws.on('close', () => { console.log(`   ok ${r} (${(bytes/1048576).toFixed(1)} MB)`); res(); });
       ws.on('error', rej);
-      rs.pipe(ws);
+      if (Buffer.isBuffer(data)) ws.end(data);
+      else fs.createReadStream(data).pipe(ws);
     });
     const sh = (cmd) => new Promise((resolve, reject) => {
       conn.exec(cmd, (e, s) => {
@@ -43,12 +65,13 @@ conn.on('ready', () => {
       });
     });
     try {
-      console.log('[SSH] Conectado. Upload para', REMOTE);
-      for (const [l, r] of FILES) await put(l, r);
-      // app.apk = mesma cópia da versão nova (para não subir 2x)
-      console.log('[3] app.apk -> copia local da versão nova...');
-      const out = await sh(`cp ${REMOTE}/app-${VERSION}.apk ${REMOTE}/app.apk && ls -la ${REMOTE}/`);
-      console.log(out);
+      console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
+      await put(copyTarget, apkName);
+      await put(versionGz, 'app-version.json.gz');
+      await put(Buffer.from(versionJsonText), 'app-version.json');
+      console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz && gunzip -c ${REMOTE}/app-version.json.gz && echo`));
+      console.log('[3] app.apk -> copia da versao nova (server-side)...');
+      console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk`));
       console.log('[4] Verificação HTTP...');
       const http = await sh(
         `curl -skI https://livego.lat/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
@@ -56,8 +79,9 @@ conn.on('ready', () => {
         `md5sum ${REMOTE}/app.apk`
       );
       console.log(http);
-      console.log('MD5 local :', crypto.createHash('md5').update(fs.readFileSync(path.join(DIR, `app-${VERSION}.apk`))).digest('hex'));
-      console.log('\n✅ Deploy concluído.');
+      console.log(`MD5 local : ${md5}`);
+      console.log(`SHA256 local: ${sha256}`);
+      console.log(`Versão: ${VERSION} (versionCode ${VERSION_CODE}) -> apk ${apkName}`);
       conn.end();
     } catch (e) { console.error('FALHA:', e.message); conn.end(); process.exit(1); }
   });

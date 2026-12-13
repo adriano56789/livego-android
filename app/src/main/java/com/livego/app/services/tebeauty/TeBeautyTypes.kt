@@ -174,6 +174,8 @@ fun displayName(p: TeUIProperty?): String {
 /** Caminho público do ícone (assets em /beauty_panel/...). */
 fun iconUrl(icon: String?): String {
     if (icon.isNullOrEmpty()) return ""
-    if (icon.startsWith("http") || icon.startsWith("/")) return icon
-    return "/$icon"
+    if (icon.startsWith("http")) return icon
+    if (icon.startsWith("file:")) return icon
+    val path = icon.removePrefix("/")
+    return "file:///android_asset/$path"
 }

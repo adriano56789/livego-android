@@ -20,14 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-/** Item do painel TE (propriedade de embelezamento). */
-data class TeUIProperty(
-    val name: String = "",
-    val iconUrl: String = "",
-    val selected: Boolean = false,
-    val sdkParam: String? = null,
-)
+import com.livego.app.services.tebeauty.TeUIProperty
+import com.livego.app.services.tebeauty.displayName
+import com.livego.app.services.tebeauty.UIState
+import com.livego.app.services.tebeauty.iconUrl
 
 /** Réplica de components/live/TeBeautyPanel.tsx — painel de embelezamento estilo TEBeautyDemo. */
 @Composable
@@ -153,17 +149,17 @@ fun TeBeautyPanel(
                     ) {
                         Box(
                             Modifier.size(52.dp).clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, if (p.selected) Color.White.copy(alpha = 0.9f) else Color.Transparent, RoundedCornerShape(10.dp)),
+                                .border(1.dp, if (p.uiState != UIState.INIT) Color.White.copy(alpha = 0.9f) else Color.Transparent, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (p.iconUrl.isNotEmpty()) {
-                                coil.compose.AsyncImage(model = p.iconUrl, contentDescription = p.name, modifier = Modifier.size(48.dp), alpha = if (p.sdkParam == null && p.selected.not()) 0.5f else 1f)
+                            if (iconUrl(p.icon).isNotEmpty()) {
+                                coil.compose.AsyncImage(model = iconUrl(p.icon), contentDescription = displayName(p), modifier = Modifier.size(48.dp), alpha = if (p.sdkParam == null && p.uiState == UIState.INIT) 0.5f else 1f)
                             } else {
                                 Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
                             }
                         }
-                        Text(p.name, color = if (p.selected) Color.White else Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp).widthIn(max = 56.dp))
-                        Box(Modifier.padding(top = 2.dp).size(3.dp).clip(CircleShape).background(if (p.selected) Color.White else Color.Transparent))
+                        Text(displayName(p), color = if (p.uiState != UIState.INIT) Color.White else Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp).widthIn(max = 56.dp))
+                        Box(Modifier.padding(top = 2.dp).size(3.dp).clip(CircleShape).background(if (p.uiState != UIState.INIT) Color.White else Color.Transparent))
                     }
                 }
             }

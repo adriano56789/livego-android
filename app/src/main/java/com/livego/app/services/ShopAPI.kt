@@ -201,18 +201,18 @@ object ShopAPI {
     /** purchase — ⏳ quadro vale EXATAMENTE 3 dias (backend ignora duração). */
     suspend fun framesPurchase(frameId: String, userId: String): Pair<Boolean, Int> {
         return try {
-            val res = ApiClient.api.buyFrame(userId, mapOf(
-                "frameId" to frameId, "price" to 100, "durationDays" to 3,
+            val res = ApiClient.api.purchaseFrameBackend(frameId, mapOf(
+                "userId" to userId,
             ))
             val ok = res["success"] as? Boolean ?: false
-            val diamonds = ((res["user"] as? Map<*, *>)?.get("diamonds") as? Number)?.toInt() ?: 0
+            val diamonds = (res["userDiamonds"] as? Number)?.toInt() ?: ((res["user"] as? Map<*, *>)?.get("diamonds") as? Number)?.toInt() ?: 0
             Pair(ok, diamonds)
         } catch (_: Exception) { Pair(false, 0) }
     }
 
     suspend fun framesEquip(frameId: String?, userId: String): Boolean {
         return try {
-            val res = ApiClient.api.equipFrame(userId, mapOf("frameId" to frameId))
+            val res = ApiClient.api.equipFrameBackend(frameId ?: "", mapOf("userId" to userId))
             res["success"] as? Boolean ?: false
         } catch (_: Exception) { false }
     }

@@ -12,6 +12,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
         maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
     }
 }

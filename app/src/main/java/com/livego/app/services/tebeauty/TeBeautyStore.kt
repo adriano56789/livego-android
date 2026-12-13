@@ -33,6 +33,7 @@ class TeBeautyStore(private val context: Context) {
     var seekTarget: TeUIProperty? = null; private set
     var makeupMode: String = "makeup"; private set // 'makeup' | 'filter'
     var showSeek = false; private set
+    var seekValue: Float = 0f; private set
     var compareUntil = 0L; private set
     var version = 0; private set
 
@@ -75,6 +76,7 @@ class TeBeautyStore(private val context: Context) {
             )
         } else PanelView.Main
         seekTarget = null
+        seekValue = 0f
         showSeek = computeSeekVisibility(null)
         emit()
     }
@@ -97,6 +99,7 @@ class TeBeautyStore(private val context: Context) {
         if (p.uiCategory == UiCategory.LIGHT_MAKEUP_ITEM) {
             eng.onItemClick(p)
             seekTarget = p
+            seekValue = p.sdkParam?.effectValue ?: 0f
             showSeek = computeSeekVisibility(p)
             emit()
             return
@@ -106,6 +109,7 @@ class TeBeautyStore(private val context: Context) {
         ) {
             view = PanelView.Children(displayName(p), p.propertyList!!)
             seekTarget = p
+            seekValue = p.sdkParam?.effectValue ?: 0f
             showSeek = computeSeekVisibility(p)
             emit()
             return
@@ -114,6 +118,7 @@ class TeBeautyStore(private val context: Context) {
         if (!list.isNullOrEmpty()) {
             view = PanelView.Children(displayName(p), list)
             seekTarget = null
+            seekValue = 0f
             showSeek = false
         } else {
             afterApply(p)
@@ -126,12 +131,14 @@ class TeBeautyStore(private val context: Context) {
         if (p.uiCategory == UiCategory.BEAUTY_TEMPLATE) {
             pushTemplateParams(p)
             seekTarget = null
+            seekValue = 0f
             showSeek = false
             return
         }
         if (isNone) {
             engine?.closeEffectItems(p)
             seekTarget = null
+            seekValue = 0f
             showSeek = false
         }
     }
@@ -148,6 +155,15 @@ class TeBeautyStore(private val context: Context) {
         // slider visível quando item tem sdkParam com effectValue range
         return p?.sdkParam?.effectName != null &&
             effectValueRange(p.sdkParam).max > effectValueRange(p.sdkParam).min
+    }
+
+    // ── seek (slider) ─────────────────────────────────────────────────
+    fun seekTo(value: Float) {
+        val p = seekTarget ?: return
+        val param = p.sdkParam ?: return
+        seekValue = value
+        engine?.updateParams(listOf(param.copy(effectValue = value)))
+        emit()
     }
 
     // ── compare (olho mágico 5s) ──────────────────────────────────────

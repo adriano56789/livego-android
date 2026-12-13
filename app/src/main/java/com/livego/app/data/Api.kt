@@ -757,6 +757,12 @@ interface LiveGoApi {
 
     @POST("api/users/{id}/frames/buy")
     suspend fun buyFrame(@Path("id") id: String, @Body body: Any): Map<String, Any?>
+    @POST("api/frames/{frameId}/purchase")
+    suspend fun purchaseFrameBackend(@Path("frameId") frameId: String, @Body body: Any): Map<String, Any?>
+    @POST("api/frames/{frameId}/equip")
+    suspend fun equipFrameBackend(@Path("frameId") frameId: String, @Body body: Any): Map<String, Any?>
+    @POST("api/frames/unequip")
+    suspend fun unequipFrameBackend(@Body body: Any): Map<String, Any?>
 
     @POST("api/users/{id}/frames/equip")
     suspend fun equipFrame(@Path("id") id: String, @Body body: Any): Map<String, Any?>

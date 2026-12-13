@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.livego.app"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.livego.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 54
-        versionName = "2.0.14"
+        versionCode = 58
+        versionName = "2.0.18"
 
         ndk {
             // arm64-v8a: celulares | x86_64: emuladores BlueStacks/Android Studio
@@ -79,8 +79,6 @@ android {
                 "assets/LightCore/**",
                 "assets/LightHandPlugin/**",
                 "assets/LightBodyPlugin/**",
-                "assets/beauty_panel/**",
-                "assets/lut/**",
             )
         }
     }
@@ -126,6 +124,11 @@ dependencies {
 
     // WebRTC (playback WHEP / publish WHIP do SRS)
     implementation("io.github.webrtc-sdk:android:150.7871.01")
+
+    // HaishinKit (publish WHIP via StreamSession — só haishinkit + rtc)
+    implementation("com.github.HaishinKit.HaishinKit~kt:haishinkit:0.21.2")
+    implementation("com.github.HaishinKit.HaishinKit~kt:rtc:0.21.2")
+    implementation("com.github.HaishinKit.HaishinKit~kt:rnnoise:0.21.2")
 
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.github.bumptech.glide:glide:4.16.0")

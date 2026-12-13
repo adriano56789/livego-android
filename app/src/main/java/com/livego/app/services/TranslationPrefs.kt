@@ -109,10 +109,12 @@ object TranslationPrefsStore {
                 delay(800)
                 try {
                     ApiClient.api.updateTranslationSettings(uid, mapOf(
-                        "subtitles" to next.subtitles,
-                        "chat" to next.chat,
-                        "lang" to next.lang,
-                        "sourceLang" to next.sourceLang,
+                        "settings" to mapOf(
+                            "subtitles" to next.subtitles,
+                            "chat" to next.chat,
+                            "lang" to next.lang,
+                            "sourceLang" to next.sourceLang,
+                        )
                     ))
                 } catch (_: Exception) {}
             }

@@ -385,9 +385,9 @@ fun MarketScreen(
         scope.launch {
             try {
                 if (frameId != null) {
-                    ApiClient.api.equipFrame(uid, bodyToMap(JSONObject().put("frameId", frameId)))
+                    ApiClient.api.equipFrameBackend(frameId ?: "", bodyToMap(JSONObject().put("userId", uid)))
                 } else {
-                    ApiClient.api.unequipFrame(uid)
+                    ApiClient.api.unequipFrameBackend(bodyToMap(JSONObject().put("userId", uid)))
                 }
                 activeFrameId = frameId
                 showToast(if (frameId != null) "Moldura equipada!" else "Moldura desequipada.")

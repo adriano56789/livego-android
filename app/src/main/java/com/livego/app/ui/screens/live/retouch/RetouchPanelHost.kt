@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.livego.app.services.beauty.BeautyPanelMapper
+import com.livego.app.services.beauty.BeautyParams
 
 /**
  * Réplica de components/live/retouch/RetouchPanelHost.tsx — hospedeiro do painel
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.sp
 fun RetouchPanelHost(
     portraitImageUrl: String = "",
     onClose: () -> Unit = {},
+    onParamsChange: (BeautyParams) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var activeTab by remember { mutableStateOf("beleza") }
@@ -99,6 +102,21 @@ fun RetouchPanelHost(
         else -> (TABS.firstOrNull { it.first == activeTab }?.second ?: "Beleza") to skinIntensity
     }
     val displaySliderVal = if (isComparingBefore) 0 else sliderMeta.second
+
+    // Estado do painel → parâmetros do shader do HaishinKit.
+    val beautyParams = BeautyPanelMapper.map(
+        preset = selectedPreset,
+        skinIntensity = skinIntensity,
+        belezaLevels = belezaLevels,
+        filter = selectedFilter,
+        filterIntensity = filterIntensity,
+        makeupSelections = makeupSelections,
+        makeupIntensities = makeupIntensities,
+        corpoLevels = corpoLevels,
+        formatoLevels = formatoLevels,
+        isBefore = isComparingBefore,
+    )
+    LaunchedEffect(beautyParams) { onParamsChange(beautyParams) }
 
     // handler do slider (mesma lógica handleSliderChange do web)
     val handleSlider: (Int) -> Unit = { raw ->
