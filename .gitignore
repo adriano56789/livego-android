@@ -19,3 +19,8 @@ local.properties
 # IDE
 .idea/
 *.iml
+
+# JVM crash logs / core dumps
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
