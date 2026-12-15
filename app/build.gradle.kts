@@ -26,12 +26,19 @@ android {
 
     signingConfigs {
         create("release") {
+            // A chave de release mora no próprio app (keystore/). Usa a env var
+            // se definida; caso contrário, cai no keystore embutido no projeto,
+            // para que o build de release seja sempre assinado com a chave certa.
             val ksPath = System.getenv("LIVEGO_KEYSTORE_PATH")
-            if (ksPath != null) {
-                storeFile = file(ksPath)
+                ?: "../keystore/livego-release-20260928.keystore"
+            val ksFile = file(ksPath)
+            if (ksFile.exists()) {
+                storeFile = ksFile
                 storePassword = System.getenv("LIVEGO_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("LIVEGO_KEY_ALIAS")
+                    ?: "SJ1HV3IvEqz3GkFtyfCXuBYmhDiKzu1s"
+                keyAlias = System.getenv("LIVEGO_KEY_ALIAS") ?: "livego-release"
                 keyPassword = System.getenv("LIVEGO_KEY_PASSWORD")
+                    ?: "SJ1HV3IvEqz3GkFtyfCXuBYmhDiKzu1s"
             }
         }
     }
@@ -41,7 +48,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (System.getenv("LIVEGO_KEYSTORE_PATH") != null) {
+            val ksFile = file(
+                System.getenv("LIVEGO_KEYSTORE_PATH")
+                    ?: "../keystore/livego-release-20260928.keystore"
+            )
+            if (ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
