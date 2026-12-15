@@ -80,6 +80,7 @@ import com.livego.app.player.SdpObserverAdapter
 import com.livego.app.player.WhepPlayer
 import com.livego.app.services.FacingMode
 import com.livego.app.services.HostStreamPublisher
+import com.livego.app.services.LiveGoDebug
 import com.livego.app.services.LT_LANG
 import com.livego.app.services.StreamPublishService
 import com.livego.app.services.translateText
@@ -1655,7 +1656,10 @@ fun StreamRoomScreen(
         StreamPublisherRef.current = engine
         try {
             android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
+            LiveGoDebug.log("PUBLISH", "tentativa ${attempt + 1} iniciada")
+            LiveGoDebug.log("PUBLISH", "URL=${com.livego.app.core.Env.whipPublishUrl(streamKey)}")
             engine.start(com.livego.app.core.Env.whipPublishUrl(streamKey), iceConfig)
+            LiveGoDebug.log("PUBLISH", "engine.start() retornou OK (conectado)")
             isVideoPlaying = true
             if (!publishAnnounced) {
                 hostPublishReady(streamId)
@@ -1668,7 +1672,8 @@ fun StreamRoomScreen(
             throw e
         } catch (e: Exception) {
             if (StreamPublisherRef.current === engine) StreamPublisherRef.current = null
-            lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+                        lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+            LiveGoDebug.error("PUBLISH", "Falha na tentativa ${attempt + 1}: $lastPublishError", e)
             android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
             engine.stop()
             isVideoPlaying = false

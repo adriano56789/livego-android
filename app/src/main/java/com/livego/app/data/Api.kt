@@ -64,6 +64,21 @@ interface LiveGoApi {
     @POST("api/streams/{id}/publish")
     suspend fun publishStream(@Path("id") id: String): Map<String, Any?>
 
+    @POST("api/streams/{id}/publish-token")
+    suspend fun publishToken(@Path("id") id: String): Map<String, Any?>
+
+    @POST("api/streams/prepare")
+    suspend fun prepareStream(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @POST("api/streams/end-all")
+    suspend fun endAllStreams(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @POST("api/streams/{id}/start")
+    suspend fun startStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @POST("api/streams/{id}/heartbeat")
+    suspend fun streamHeartbeat(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
     @POST("api/live-message")
     suspend fun sendLiveMessage(@Body body: Any): Map<String, Any?>
 
@@ -104,6 +119,26 @@ interface LiveGoApi {
 
     @POST("api/live/end")
     suspend fun endLive(@Body body: Any): Map<String, Any?>
+
+    // SRS/live lifecycle (web parity) — backend já implementado em LiveRoutes.kt / router Application.kt
+    @POST("api/live/start")
+    suspend fun startLive(@Body body: Any): Map<String, Any?>
+
+    @POST("api/live/beat")
+    suspend fun liveBeat(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @POST("api/live/clear")
+    suspend fun clearLive(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @POST("api/live/monitoring/success")
+    suspend fun liveMonitoringSuccess(@Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @GET("api/live/info")
+    suspend fun getLiveInfo(
+        @Query("liveId") liveId: String? = null,
+        @Query("streamId") streamId: String? = null,
+        @Query("likeNum") likeNum: String? = null,
+    ): Map<String, Any?>
 
     @GET("api/history/streams")
     suspend fun getLiveHistory(@Query("userId") userId: String): Map<String, Any?>
@@ -499,6 +534,30 @@ interface LiveGoApi {
 
     @GET("api/lives/{id}/stream")
     suspend fun getLiveStream(@Path("id") id: String): Map<String, Any?>
+
+    @POST("api/streams/{id}/join")
+    suspend fun joinStream(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
+
+    @GET("api/streams/{id}/balance")
+    suspend fun getStreamBalance(@Path("id") id: String): Map<String, Any?>
+
+    @GET("api/live/nearby")
+    suspend fun getLiveNearby(): Map<String, Any?>
+
+    @GET("api/live/following")
+    suspend fun getLiveFollowing(): Map<String, Any?>
+
+    @GET("api/live/new")
+    suspend fun getLiveNew(): Map<String, Any?>
+
+    @GET("api/streams/live")
+    suspend fun getStreamsLive(): Map<String, Any?>
+
+    @GET("api/v1/streams")
+    suspend fun getV1Streams(
+        @Query("status") status: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): Map<String, Any?>
 
     @POST("api/lives/{id}/end")
     suspend fun endLiveById(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
