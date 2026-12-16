@@ -127,8 +127,9 @@ fun ChatScreen(
     // Composer aberto = teclado + barra de input acima dele. Fechado = barra
     // "Diga oi..." FIXA no rodapé (nunca sobe nem desce).
     var composerOpen by remember { mutableStateOf(false) }
-    // Teclado: a barra de digitação acompanha o teclado (referência chat-keyboard-sandbox).
-    // adjustNothing no manifest → o IME não redimensiona a janela; subimos só o compositor.
+    // Teclado: com adjustResize a janela encolhe e o compositor já fica acima do
+    // IME (keyboardOffset = 0). Em devices que ignoram adjustResize, o hook
+    // devolve a altura real e o offset manual entra como fallback.
     val imePx by rememberKeyboardInset()
     val imeHeight = with(LocalDensity.current) { imePx.toDp() }
     val keyboardOffset by animateDpAsState(

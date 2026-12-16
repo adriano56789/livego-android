@@ -274,7 +274,14 @@ fun StreamRoom(
                 if (isChatOpen) {
                     // input aberto
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFFF5F5F5)).padding(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .imePadding()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFFF5F5F5))
+                            .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(36.dp).clip(CircleShape), contentAlignment = Alignment.Center) {

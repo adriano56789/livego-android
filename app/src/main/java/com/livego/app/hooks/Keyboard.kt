@@ -6,18 +6,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 private const val LS_KEY = "lastKnownKeyboardHeight"
@@ -35,22 +36,30 @@ object KeyboardMemory {
     }
 }
 
+/**
+ * Altura do teclado em px.
+ *
+ * Regra importante com android:windowSoftInputMode="adjustResize":
+ * - quando o sistema redimensiona a janela, as barras ancoradas no bottom já
+ *   ficam acima do teclado. O offset manual DEVE ser 0, senão ajusta duas vezes.
+ * - em aparelhos que ignoram adjustResize (janela não encolhe), usamos
+ *   WindowInsets.ime + medição por global layout para subir a barra.
+ *
+ * Assim serve tanto para sala ao vivo, sala de voz, PK, chat privado quanto
+ * para o modal de chat privado dentro da live.
+ */
 @Composable
 fun rememberKeyboardInset(): State<Int> {
     val density = LocalDensity.current
     val context = LocalContext.current
     val view = LocalView.current
     val state = remember { mutableIntStateOf(0) }
+    val resizedBySystem = remember { mutableStateOf(false) }
 
-    // Altura REAL do teclado via WindowInsets.ime: sobe E desce (volta a 0
-    // quando o teclado fecha). O valor NÃO pode ficar travado no último
-    // conhecido — era isso que deixava as barras presas no alto para sempre.
     val insets = WindowInsets.ime
     val imePx = with(density) { insets.getBottom(this).toInt() }
     val currentImePx by rememberUpdatedState(imePx)
 
-    // Fallback por global layout (cobre aparelhos que reportam ime = 0 com
-    // adjustNothing). Também devolve 0 quando o teclado fecha.
     DisposableEffect(view) {
         val root = view.rootView
         val maxVisible = intArrayOf(0)
@@ -58,23 +67,30 @@ fun rememberKeyboardInset(): State<Int> {
             val rect = Rect()
             root.getWindowVisibleDisplayFrame(rect)
             val visible = rect.height()
+            val rootH = root.height
             if (visible > maxVisible[0]) maxVisible[0] = visible
-            val globalKb = (maxVisible[0] - visible).coerceAtLeast(0)
-            val kb = maxOf(currentImePx, globalKb)
+
+            // adjustResize: rootView encolhe junto com a área visível.
+            // adjustNothing: rootView mantém a altura cheia e só a área visível diminui.
+            val resized = rootH > 0 && kotlin.math.abs(rootH - visible) < (rootH * 0.12f)
+            resizedBySystem.value = resized
+
+            val globalKb = if (resized) 0 else (maxVisible[0] - visible).coerceAtLeast(0)
+            val kb = if (resized) 0 else maxOf(currentImePx, globalKb)
             if (kb != state.intValue) state.intValue = kb
             if (kb > 0) KeyboardMemory.remember(context, kb)
         }
         root.viewTreeObserver.addOnGlobalLayoutListener(listener)
-        // dispara uma vez
         listener.onGlobalLayout()
         onDispose { root.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
     }
 
-    // WindowInsets.ime é o ground truth: aplica tanto a abertura quanto o
-    // fechamento (0) imediatamente, sem esperar o próximo layout global.
-    androidx.compose.runtime.LaunchedEffect(imePx) {
+    // WindowInsets.ime é a fonte imediata (abre E fecha), mas só é aplicada
+    // quando o sistema NÃO redimensionou a janela.
+    LaunchedEffect(imePx, resizedBySystem.value) {
         if (imePx > 0) KeyboardMemory.remember(context, imePx)
-        if (imePx != state.intValue) state.intValue = imePx
+        val kb = if (resizedBySystem.value) 0 else imePx
+        if (kb != state.intValue) state.intValue = kb
     }
 
     return rememberUpdatedState(state.intValue)
@@ -96,4 +112,4 @@ fun rememberKeyboardRise(): KeyboardRise {
     return remember { KeyboardRise(fr, fm) }
 }
 
-fun Modifier.chatInputFocus(fr: androidx.compose.ui.focus.FocusRequester): Modifier = this.focusRequester(fr)
+fun Modifier.chatInputFocus(fr: androidx.compose.ui.focus.FocusRequester): Modifier = this.focusRequester(fr)

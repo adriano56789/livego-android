@@ -624,7 +624,14 @@ fun ChatKeyboardBar(
     modifier: Modifier = Modifier,
 ) {
     var showEmoji by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().background(BgSurface)) {
+    // Modal (Dialog) tem janela própria: o adjustResize da Activity não cobre
+    // essa janela, então o padding do IME é aplicado direto na barra.
+    Column(
+        modifier.fillMaxWidth()
+            .imePadding()
+            .navigationBarsPadding()
+            .background(BgSurface),
+    ) {
         if (showEmoji) {
             EmojiPicker(onSelect = { emoji ->
                 onValueChange(value + emoji)
