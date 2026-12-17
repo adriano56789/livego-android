@@ -1,0 +1,385 @@
+server {
+ listen 1990 ssl http2;
+ listen [::]:1990 ssl http2;
+ server_name rtc.livego.store;
+
+ ssl_certificate /etc/letsencrypt/live/rtc.livego.store-0001/fullchain.pem;
+ ssl_certificate_key /etc/letsencrypt/live/rtc.livego.store-0001/privkey.pem;
+
+ add_header Strict-Transport-Security 'max-age=63072000; includeSubDomains; preload' always;
+ add_header X-Content-Type-Options 'nosniff' always;
+ add_header X-Frame-Options 'DENY' always;
+
+ location / {
+ proxy_pass http://srv1745305.hstgr.cloud:1985;
+ proxy_set_header Host \System.Management.Automation.Internal.Host.InternalHost;
+ proxy_set_header X-Real-IP \;
+ proxy_set_header X-Forwarded-For \;
+ proxy_set_header X-Forwarded-Proto \;
+ }
+}
+
+server {
+ listen 8088 ssl http2;
+ listen [::]:8088 ssl http2;
+ server_name rtc.livego.store;
+
+ ssl_certificate /etc/letsencrypt/live/rtc.livego.store-0001/fullchain.pem;
+ ssl_certificate_key /etc/letsencrypt/live/rtc.livego.store-0001/privkey.pem;
+
+ add_header Strict-Transport-Security 'max-age=63072000; includeSubDomains; preload' always;
+ add_header X-Content-Type-Options 'nosniff' always;
+ add_header X-Frame-Options 'DENY' always;
+
+ location / {
+ proxy_pass http://srv1745305.hstgr.cloud:8080;
+ proxy_set_header Host \System.Management.Automation.Internal.Host.InternalHost;
+ proxy_set_header X-Real-IP \;
+ proxy_set_header X-Forwarded-For \;
+ proxy_set_header X-Forwarded-Proto \;
+ }
+}
+# livego.lat - site de download do app nativo + APIs do aplicativo
+# O front-end web (SPA/live/chat) foi removido. Este host serve apenas:
+#   - p gina de download do APK
+#   - assets usados pelo app nativo (anima‡äes, presentes, sons, frames, uploads)
+#   - APIs REST/Socket/WebRTC/LiveKit/SRS
+
+map $uri $livego_anim_cache {
+    default "public, max-age=31536000, immutable";
+    ~\.json$ "public, max-age=600, must-revalidate";
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name livego.lat www.livego.lat;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name livego.lat www.livego.lat;
+
+    ssl_certificate /etc/letsencrypt/live/livego.lat/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/livego.lat/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    charset utf-8;
+    server_tokens off;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)" always;
+
+    root /var/www/livego.lat;
+    index index.html;
+
+    client_max_body_size 512m;
+
+    # ÄÄ P gina de download (£nica p gina do site) ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+    location = / {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'" always;
+        try_files /index.html =404;
+    }
+
+    location = /version.json {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Access-Control-Allow-Origin "*" always;
+        default_type application/json;
+        try_files $uri =404;
+    }
+
+    # ÄÄ APK e atualiza‡äes ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+    location = /download/app.apk {
+        root /var/www/livego.lat/download;
+        try_files /app-2.0.19.apk =404;
+        add_header Content-Type application/vnd.android.package-archive;
+        add_header Content-Disposition "attachment; filename=\"app.apk\"";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+
+    location = /download/app-version.json {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Access-Control-Allow-Origin "*" always;
+        default_type application/json;
+        try_files $uri =404;
+    }
+
+    location ^~ /download/ {
+        add_header Access-Control-Allow-Origin "*" always;
+        try_files $uri =404;
+    }
+
+    # ÄÄ Assets usados pelo app nativo ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+    location ^~ /animations/ {
+        root /var/www/livego.lat;
+        try_files $uri =404;
+        add_header Cache-Control $livego_anim_cache always;
+        add_header Access-Control-Allow-Origin * always;
+        add_header Cross-Origin-Resource-Policy "cross-origin" always;
+        types {
+            application/json json;
+            image/webp webp;
+            application/javascript js mjs;
+            video/mp4   mp4;
+            video/webm  webm;
+        }
+    }
+
+    location ~* ^/(gifts|sounds|audio|frames|lut|retouch|beauty_panel|placeholders)/ {
+        try_files $uri =404;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800" always;
+        add_header Access-Control-Allow-Origin "*" always;
+        add_header Cross-Origin-Resource-Policy "cross-origin" always;
+    }
+
+    location ~* ^/(favicon\.ico|favicon\.svg|favicon-16x16\.png|favicon-32x32\.png|apple-touch-icon\.png|android-chrome-192x192\.png|android-chrome-512x512\.png)$ {
+        try_files $uri =404;
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000" always;
+    }
+
+    # ÄÄ Uploads persistentes (volume do backend) ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+    location /uploads/ {
+        root /app;
+        try_files $uri =404;
+        add_header Cache-Control "public, no-cache, must-revalidate" always;
+        add_header Access-Control-Allow-Origin * always;
+        add_header Cross-Origin-Resource-Policy "cross-origin" always;
+    }
+
+    # ÄÄ APIs do aplicativo ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+    location ~ ^/api/video/http/live/(.*)$ {
+        proxy_pass http://127.0.0.1:8080/live/$1$is_args$args;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_buffering off;
+        proxy_read_timeout 86400s;
+    }
+
+    location ~ ^/live/(.*)$ {
+        proxy_pass http://127.0.0.1:8080/live/$1$is_args$args;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_buffering off;
+        proxy_read_timeout 86400s;
+    }
+
+    location /api/rtc/v1/whip/ {
+        proxy_pass http://127.0.0.1:1985/rtc/v1/whip/;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+
+    location /api/rtc/v1/whep/ {
+        proxy_pass http://127.0.0.1:1985/rtc/v1/whep/;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+        proxy_buffering off;
+    }
+
+    location /livekit {
+        proxy_pass http://127.0.0.1:7880/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }
+
+    location /sig/ {
+        proxy_pass http://127.0.0.1:1989/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }
+
+    location /srs/ {
+        proxy_pass http://127.0.0.1:8080/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }
+
+    location /protobuf/ {
+        try_files $uri =404;
+        add_header Content-Type "text/plain; charset=utf-8" always;
+        expires 1h;
+        add_header Cache-Control "public, max-age=3600";
+    }
+
+    # Servi‡os internos ainda usados por recursos do app (beleza/tradu‡Æo)
+    location ^~ /beauty-sdk/ {
+        proxy_pass http://127.0.0.1:3210/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 10m;
+    }
+
+    location /lt/ {
+        proxy_pass http://127.0.0.1:5050/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+
+    # Qualquer outra rota: 404 (nÆo existe mais SPA)
+    location / {
+        try_files $uri =404;
+    }
+}
+# Configura‡Æo SRS para LiveGo
+# WebRTC (WHIP/WHEP) + Callbacks + Forward dinƒmico
+# Arquitetura "apenas SRS" (sem LiveKit/HLS)
+
+listen              1935;
+max_connections     200;
+srs_log_tank        console;
+daemon              off;
+in_docker           on;
+empty_ip_ok         on;
+pithy_print_ms      10000;
+grace_start_wait    2300;
+grace_final_wait    3200;
+disable_daemon_for_docker on;
+auto_reload_for_docker on;
+
+# HTTP API (para WebRTC signaling e callbacks)
+http_api {
+    enabled         on;
+    listen          1985;
+    crossdomain     on;
+}
+
+# HTTP Server (para FLV/VOD via SRS)
+http_server {
+    enabled         on;
+    listen          8080;
+    dir             ./objs/nginx/html;
+}
+
+# WebRTC
+rtc_server {
+    enabled         on;
+    listen          8000;
+
+    candidate       2.25.192.154;
+    api_as_candidates   off;
+    resolve_api_domain  on;
+    keep_api_domain     off;
+    use_auto_detect_network_ip on;
+    ip_family           ipv4;
+}
+
+vhost __defaultVhost__ {
+    dvr {
+        enabled off;
+        dvr_path ./objs/nginx/html/[app]/[stream].[timestamp].flv;
+        dvr_plan session;
+    }
+    # HLS removido - arquitetura "apenas SRS" (WebRTC WHIP/WHEP).
+    # HTTP FLV removido - sem consumo de FLV no cliente.
+
+    # WebRTC - conversao bidirecional com RTMP.
+    # WHIP/WHEP sÆo habilitados automaticamente pelo RTC.
+    rtc {
+        enabled         on;
+        rtmp_to_rtc     on;
+        rtc_to_rtmp     on;
+    }
+
+    # Dynamic Forward - SRS consulta o backend ao publicar uma live
+    # e recebe destinos RTMP adicionais (via env SRS_FORWARD_DESTINATIONS).
+    # Endpoint: POST /api/srs/forward (backend/src/routes/srsRoutes.ts)
+    forward {
+        enabled on;
+        backend http://127.0.0.1:3001/api/srs/forward;
+    }
+
+    # Callbacks para o backend LiveGo
+    http_hooks {
+        enabled         on;
+        on_publish      http://127.0.0.1:3001/api/srs/publish;
+        on_unpublish    http://127.0.0.1:3001/api/srs/unpublish;
+        on_play         http://127.0.0.1:3001/api/srs/play;
+        on_stop         http://127.0.0.1:3001/api/srs/stop;
+    }
+}
+True
