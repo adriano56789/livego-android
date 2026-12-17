@@ -25,9 +25,10 @@ class HaishinWhepPlayer(private val context: Context) {
             iceServers = iceServers,
             connectionTimeoutMillis = 15_000L,
             httpTimeoutMillis = 15_000,
-// O player pede VP8 primeiro e cai para H264 se o SRS não tiver VP9.
-            // Com VP9 fixo, quem transmite em H264 não tocaria.
-            playbackVideoCodec = RtcVideoCodec.VP8,
+            // O publisher efetivo da sala força H.264. O SRS não transcodifica
+            // H.264 para VP9 durante WHEP; pedir VP9 deixa a oferta sem codec
+            // compatível e o player permanece em Connecting.
+            playbackVideoCodec = RtcVideoCodec.H264,
         )
         val factory = com.haishinkit.rtc.HttpStreamSessionFactory(config)
         com.haishinkit.stream.StreamSession.Builder.Companion.registerFactory(factory)

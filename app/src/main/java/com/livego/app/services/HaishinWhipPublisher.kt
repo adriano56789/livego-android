@@ -211,6 +211,9 @@ class HaishinWhipPublisher(
         val camId = pickCameraId(initialFacing)
 
         val cam = if (camId.isBlank()) Camera2Source(context) else Camera2Source(context, camId)
+        // Começar sempre no menor zoom suportado evita enquadramento fechado
+        // reaproveitado pelo Camera2Source, sem reduzir a resolução capturada.
+        cam.zoomRatio = cam.zoomRatioRange.lower
 
         cameraSource = cam
 
@@ -280,6 +283,7 @@ class HaishinWhipPublisher(
             val newCamId = pickCameraId(newFacing)
 
             val newCam = if (newCamId.isBlank()) Camera2Source(context) else Camera2Source(context, newCamId)
+            newCam.zoomRatio = newCam.zoomRatioRange.lower
 
             m.attachVideo(0, newCam).getOrThrow()
 

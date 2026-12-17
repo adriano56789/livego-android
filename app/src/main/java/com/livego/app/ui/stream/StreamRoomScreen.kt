@@ -268,27 +268,10 @@ fun StreamRoomScreen(
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var chatInput by remember { mutableStateOf("") }
     var chatOpen by remember { mutableStateOf(false) }
-    // Teclado real colado na barra branca (referência chat-keyboard-sandbox).
-    val imePx by rememberKeyboardInset()
-    val imeHeight = with(LocalDensity.current) { imePx.toDp() }
-    val keyboardOffset by animateDpAsState(
-        targetValue = if (chatOpen) imeHeight else 0.dp,
-        animationSpec = tween(250),
-        label = "chatKeyboardOffset",
-    )
-    // Se o teclado for recolhido pelo sistema (voltar), a barra branca desce
-    // e some — a barra FIXA "Diga oi..." volta a aparecer no rodapé.
-    var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imePx, chatOpen) {
-        if (imePx > 0) {
-            imeWasVisible = true
-        } else if (chatOpen && imeWasVisible) {
-            chatOpen = false
-            chatInput = ""
-            imeWasVisible = false
-        }
-        if (!chatOpen) imeWasVisible = false
-    }
+    // A Activity usa adjustResize. Em uma tela nativa, o root Compose já é
+    // redimensionado pelo IME; não aplique um offset manual, pois isso faria
+    // a barra correr duas vezes e perder o foco ao abrir/fechar o teclado.
+    val keyboardOffset = 0.dp
     val focusManager = LocalFocusManager.current
     // Web: swipe horizontal esconde/mostra a UI; teclado aberto força visível
     var isUiVisible by remember { mutableStateOf(true) }
@@ -1719,6 +1702,7 @@ fun StreamRoomScreen(
             AndroidView(
                 factory = { ctx ->
                     com.haishinkit.view.HkSurfaceView(ctx).also { v ->
+                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT
                         previewView.value = v
                         StreamPublisherRef.current?.setPreviewView(v)
                         hostPublishPreviewReady = true
@@ -1730,6 +1714,7 @@ fun StreamRoomScreen(
             AndroidView(
                 factory = { ctx ->
                     com.haishinkit.view.HkSurfaceView(ctx).also { v ->
+                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT
                         viewerView.value = v
                     }
                 },
