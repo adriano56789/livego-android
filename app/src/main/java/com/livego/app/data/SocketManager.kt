@@ -24,6 +24,9 @@ object SocketManager {
             transports = arrayOf("websocket")
             reconnection = true
             auth = mutableMapOf(
+                // O servidor deve validar o token e identificar o usuário por ele.
+                // O campo "userId" existe só para compatibilidade com o web e
+                // NÃO deve ser usado para autorizar a sessão.
                 "token" to (token ?: ""),
                 "userId" to (userId ?: ""),
             )

@@ -2,6 +2,7 @@ package com.livego.app.hooks
 
 import com.livego.app.data.ApiClient
 import com.livego.app.data.SocketManager
+import com.livego.app.data.TokenStore
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +107,8 @@ class GlobalNotifications(
     fun start() {
         if (!enabled || userId.isEmpty()) return
         disposed = false
-        SocketManager.connect(null, userId)
+        // Passa o token real da sessão; userId é só compatibilidade.
+        SocketManager.connect(TokenStore.token, userId)
 
         // setup async — espera a instância do socket existir (web: até 60s)
         socketWaitJob = scope.launch(Dispatchers.IO) {

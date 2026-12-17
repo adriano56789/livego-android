@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    O FileProvider só expõe o subdiretório updates/ do diretório externo do app.
+    Antes ele liberava "." (todos os arquivos) em files, cache e external-files.
+-->
 <paths>
-    <cache-path name="cache" path="." />
-    <files-path name="files" path="." />
-    <external-files-path name="external_files" path="." />
+    <external-files-path name="updates" path="updates/" />
 </paths>

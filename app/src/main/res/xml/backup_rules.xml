@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Restricts Android Auto Backup and device-to-device transfer.
+    The app stores a session token and a cached user profile in
+    SharedPreferences. Neither belongs in a cloud backup.
+-->
+<full-backup-content>
+    <!-- Do not back up any app data. -->
+    <exclude domain="sharedpref" />
+    <exclude domain="file" />
+    <exclude domain="database" />
+    <exclude domain="external" />
+    <exclude domain="root" />
+</full-backup-content>

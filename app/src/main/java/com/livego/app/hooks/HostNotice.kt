@@ -2,6 +2,7 @@ package com.livego.app.hooks
 
 import com.livego.app.data.ApiClient
 import com.livego.app.data.SocketManager
+import com.livego.app.data.TokenStore
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ class UseHostNotice(
         }
 
         // Socket listeners (Emitter.Listener recebe args)
-        SocketManager.connect(null, userId)
+        SocketManager.connect(TokenStore.token, userId)
         val onUpdate = Emitter.Listener { args ->
             val data = args.getOrNull(0) as? JSONObject
             if (data != null) {

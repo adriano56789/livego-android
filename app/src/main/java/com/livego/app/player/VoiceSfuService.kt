@@ -196,7 +196,8 @@ class VoiceSfuService(private val context: Context) {
                     SessionDescription(SessionDescription.Type.ANSWER, result.sdp))
                 whipSessionId = result.sessionId
                 whipResourceUrl = result.resourceUrl
-                Log.d("VoiceSFU", "WHIP publicado $streamKey tentativa=$attempt")
+                // Não loga a chave da transmissão (CWE-532): só tentativa.
+                Log.d("VoiceSFU", "WHIP publicado tentativa=$attempt")
                 return
             } catch (e: Exception) {
                 lastErr = e

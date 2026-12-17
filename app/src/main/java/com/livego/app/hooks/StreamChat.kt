@@ -1,6 +1,7 @@
 package com.livego.app.hooks
 
 import com.livego.app.data.SocketManager
+import com.livego.app.data.TokenStore
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +73,7 @@ class StreamChat(
         knownGiftIds.clear()
         knownEntryIds.clear()
 
-        SocketManager.connect(null, userId)
+        SocketManager.connect(TokenStore.token, userId)
         val sock = SocketManager.socket() ?: return
 
         fun joinRoom() {

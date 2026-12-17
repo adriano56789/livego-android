@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,6 +23,7 @@ import com.livego.app.ui.theme.AccentPurple
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -41,6 +43,7 @@ fun UpdateChecker() {
     var remote by remember { mutableStateOf<RemoteVersion?>(null) }
     var dismissed by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
+    var updateError by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf(0) }
     var downloadId by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
@@ -109,6 +112,12 @@ fun UpdateChecker() {
 
     val info = remote ?: return
     if (dismissed || info.versionCode <= BuildConfig.VERSION_CODE) return
+    // Só aceita atualizações via HTTPS. Um APK em http:// seria baixado sem
+    // proteção de transporte e a assinatura seria a única barreira.
+    if (!info.apkUrl.isBlank() && !info.apkUrl.startsWith("https://")) {
+        updateError = "A URL de download não usa HTTPS. Atualização cancelada."
+        return
+    }
 
     AlertDialog(
         onDismissRequest = { if (!downloading) dismissed = true },
@@ -145,11 +154,16 @@ fun UpdateChecker() {
                     Text("Baixando...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
+                updateError?.let { msg ->
+                    Text(msg, color = Color(0xFFEF4444), fontSize = 12.sp,
+                        modifier = Modifier.padding(bottom = 8.dp))
+                }
                 Button(
                     onClick = {
                         val url = info.apkUrl.ifBlank {
                             "https://livego.lat/download/app.apk"
                         }
+                        check(url.startsWith("https://")) { "URL de download deve ser HTTPS" }
                         downloadId = startDownload(context, url)
                         if (downloadId == null) {
                             // Fallback: abre no navegador se o DownloadManager falhar
@@ -165,7 +179,10 @@ fun UpdateChecker() {
         },
         dismissButton = {
             if (!downloading) {
-                TextButton(onClick = { dismissed = true }) { Text("Depois") }
+                TextButton(onClick = {
+                    dismissed = true
+                    updateError = null
+                }) { Text("Depois") }
             }
         },
     )
@@ -173,8 +190,15 @@ fun UpdateChecker() {
 
 // ── Download / instalação ──────────────────────────────────────────
 
-private fun apkFile(context: Context): File =
-    File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "livego-update.apk")
+private const val TAG = "UpdateChecker"
+
+private val updatesDirName = "updates"
+
+private fun apkFile(context: Context): File {
+    // O FileProvider só libera este subdiretório. O APK fica isolado nele.
+    val dir = File(context.getExternalFilesDir(null), updatesDirName).apply { mkdirs() }
+    return File(dir, "livego-update.apk")
+}
 
 private fun startDownload(context: Context, url: String): Long? {
     return try {
@@ -227,12 +251,9 @@ private fun installApk(context: Context) {
         }
         context.startActivity(intent)
     } catch (_: Exception) {
-        // Se o FileProvider falhar, tenta pelo caminho direto
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { context.startActivity(intent) }
+        // Não abre o arquivo por caminho direto: isso concederia leitura
+        // sem FileProvider e dependeria de permissão de armazenamento.
+        Log.w(TAG, "Falha ao obter URI do FileProvider; instalação cancelada")
     }
 }
 

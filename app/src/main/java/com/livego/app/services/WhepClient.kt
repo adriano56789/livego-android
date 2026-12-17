@@ -112,11 +112,14 @@ object WhepClient {
                 override fun onCreateError(err: String) { cont.resumeWithException(Exception(err)) }
             }, MediaConstraints())
         }
+
+        // Modify SDP to prefer VP8/VP9 over H.264 baseline
+        val modifiedOffer = preferCodecs(offer.description)
         suspendCancellableCoroutine<Unit> { cont ->
             pc.setLocalDescription(object : SdpObserverAdapter() {
                 override fun onSetSuccess() { cont.resume(Unit) }
                 override fun onSetError(err: String) { cont.resumeWithException(Exception(err)) }
-            }, offer)
+            }, SessionDescription(SessionDescription.Type.OFFER, modifiedOffer))
         }
 
         val access = accessDeferred.await()
@@ -193,5 +196,69 @@ object WhepClient {
             } catch (_: Exception) {}
         }
         whepResourceUrl = null
+    }
+
+    /**
+     * Prefer VP8/VP9 over H.264 baseline in SDP to avoid "RTC CURRENTLY OFFERS BASELINE LEVEL 3.1"
+     * Reorders video codecs in the SDP m=video line to put VP8/VP9 first.
+     */
+    private fun preferCodecs(sdp: String): String {
+        val lines = sdp.split("\n").toMutableList()
+        val mLineIndex = lines.indexOfFirst { it.startsWith("m=video") }
+        if (mLineIndex == -1) return sdp
+
+        val mLine = lines[mLineIndex]
+        val parts = mLine.split(" ")
+        val port = parts[1]
+        val proto = parts[2]
+        val codecs = parts.drop(3)
+
+        // Get codec payloads from rtpmap lines
+        val rtpMapLines = lines.filter { it.startsWith("a=rtpmap:") }
+        val codecMap = mutableMapOf<String, String>()
+        for (line in rtpMapLines) {
+            val payload = line.substringAfter("a=rtpmap:").substringBefore(" ")
+            val name = line.substringAfter(" ").substringBefore("/").uppercase()
+            codecMap[payload] = name
+        }
+
+        // Find H264 baseline profile (profile-level-id=42e0)
+        val fmtpLines = lines.filter { it.startsWith("a=fmtp:") }
+        val h264BaselinePayloads = mutableSetOf<String>()
+        for (line in fmtpLines) {
+            if (line.contains("profile-level-id=42e0")) {
+                val payload = line.substringAfter("a=fmtp:").substringBefore(" ")
+                h264BaselinePayloads.add(payload)
+            }
+        }
+
+        // Reorder codecs: VP8/VP9 first, then H264 non-baseline, then others
+        val reorderedCodecs = mutableListOf<String>()
+
+        // Add VP8 and VP9 first
+        val vp8Payload = codecMap.entries.find { it.value == "VP8" }?.key
+        val vp9Payload = codecMap.entries.find { it.value == "VP9" }?.key
+        if (vp8Payload != null) reorderedCodecs.add(vp8Payload)
+        if (vp9Payload != null) reorderedCodecs.add(vp9Payload)
+
+        // Add H264 non-baseline
+        val h264Payloads = codecMap.entries.filter { it.value == "H264" }.map { it.key }
+        for (payload in h264Payloads) {
+            if (!h264BaselinePayloads.contains(payload) && !reorderedCodecs.contains(payload)) {
+                reorderedCodecs.add(payload)
+            }
+        }
+
+        // Add remaining codecs
+        for (codec in codecs) {
+            if (!reorderedCodecs.contains(codec)) {
+                reorderedCodecs.add(codec)
+            }
+        }
+
+        // Rebuild m= line
+        lines[mLineIndex] = "m=video $port $proto ${reorderedCodecs.size} ${reorderedCodecs.joinToString(" ")}"
+
+        return lines.joinToString("\n")
     }
 }

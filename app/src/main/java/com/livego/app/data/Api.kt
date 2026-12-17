@@ -1,6 +1,9 @@
 package com.livego.app.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.livego.app.core.Env
@@ -9,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import com.livego.app.BuildConfig
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
@@ -1224,27 +1228,77 @@ interface LiveGoApi {
     @GET("api/default-state") suspend fun beautyDefaultState(): Map<String, Any?>
 }
 
-// ── Token store (SharedPreferences — equivalente ao localStorage) ──
+// ── Token store (encrypted storage, equivalent to localStorage) ──
+// Token and expiry are kept in a file that AndroidKeyStore protects.
+// A plain SharedPreferences value would be readable with root or a backup.
 object TokenStore {
     private const val PREFS = "livego_session"
     private const val KEY_TOKEN = "livego_auth_token"
+    private const val KEY_EXPIRY = "livego_token_expiry"
     private const val KEY_USER = "livego_cached_user"
 
-    private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var prefs: SharedPreferences
 
+    /** Milliseconds since epoch when the access token stops working. 0 = unknown. */
+    var tokenExpiresAt: Long = 0L
+        private set
+
+    /**
+     * Opens the encrypted session file. If the key is missing (new device, key
+     * rotated, data restored without the key) the old file cannot be read, so
+     * the session is dropped instead of crashing the app on startup.
+     */
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = try {
+            securePrefs(context)
+        } catch (_: Exception) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+            throw IllegalStateException("Session file cannot be decrypted. Please log in again.")
+        }
+        tokenExpiresAt = prefs.getLong(KEY_EXPIRY, 0L)
+    }
+
+    /** Reads the session from an encrypted file. */
+    private fun securePrefs(context: Context): SharedPreferences {
+        val masterKey = MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        return EncryptedSharedPreferences.create(
+            context,
+            PREFS,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
     }
 
     var token: String?
         get() = prefs.getString(KEY_TOKEN, null)
         set(value) = prefs.edit().putString(KEY_TOKEN, value).apply()
 
+    /** Stores the token and the moment it expires (ms since epoch). */
+    fun saveSession(token: String, expiresAt: Long) {
+        tokenExpiresAt = expiresAt
+        prefs.edit()
+            .putString(KEY_TOKEN, token)
+            .putLong(KEY_EXPIRY, expiresAt)
+            .apply()
+    }
+
+    /** True when there is no token or it has expired. */
+    fun isExpired(): Boolean {
+        val expiresAt = tokenExpiresAt.takeIf { it > 0L } ?: return false
+        return System.currentTimeMillis() >= expiresAt
+    }
+
     var cachedUserJson: String?
         get() = prefs.getString(KEY_USER, null)
         set(value) = prefs.edit().putString(KEY_USER, value).apply()
 
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() {
+        tokenExpiresAt = 0L
+        prefs.edit().clear().apply()
+    }
 }
 
 // ── Auth state ──────────────────────────────────────────────────────
@@ -1256,12 +1310,18 @@ object AuthStore {
 
     val isLoggedIn: Boolean get() = _user.value?.id?.isNotEmpty() == true
 
+    /**
+     * Signed-in user without an expiry for older builds. The token is kept but
+     * every request will return 401 and the session ends, so it cannot be used
+     * indefinitely.
+     */
     fun restore(context: Context) {
         TokenStore.init(context)
         // Sem token válido não restaura usuário em cache: evita chamadas 401
         // com sessão órfã de versões antigas (força novo login).
-        if (TokenStore.token.isNullOrBlank()) {
+        if (TokenStore.token.isNullOrBlank() || TokenStore.isExpired()) {
             TokenStore.clear()
+            _user.value = null
             return
         }
         TokenStore.cachedUserJson?.let {
@@ -1272,9 +1332,9 @@ object AuthStore {
         }
     }
 
-    fun login(user: User, token: String) {
+    fun login(user: User, token: String, expiresAt: Long = 0L) {
         _user.value = user
-        TokenStore.token = token
+        TokenStore.saveSession(token, expiresAt)
         TokenStore.cachedUserJson = gson.toJson(user)
     }
 
@@ -1305,9 +1365,15 @@ object ApiClient {
 
     private val client = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
-        })
+        .addInterceptor(
+            // Log request bodies and headers only for debug builds.
+            // Release logs would leak the Authorization header and user data.
+            if (BuildConfig.DEBUG) HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            } else HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.NONE
+            }
+        )
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
