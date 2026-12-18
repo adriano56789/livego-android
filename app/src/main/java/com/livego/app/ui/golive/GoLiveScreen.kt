@@ -228,12 +228,15 @@ fun GoLiveScreen(
     suspend fun ensureDraft(): String? {
         draftStreamId?.let { return it }
         val uid = user?.id?.takeIf { it.isNotBlank() } ?: return null
+        val realHostName = user?.name?.takeIf { it.isNotBlank() } ?: user?.username?.takeIf { it.isNotBlank() } ?: uid
         return try {
             val res = ApiClient.api.createStream(mapOf(
-                "name" to title,
+                "name" to title.ifBlank { "Live de $realHostName" },
                 "message" to description,
                 "category" to selectedCategory,
                 "hostId" to uid,
+                "hostName" to realHostName,
+                "hostAvatar" to (user?.avatarUrl ?: ""),
                 "isPrivate" to isPrivate,
                 "entryFee" to entryFee,
             ))
@@ -719,6 +722,7 @@ fun GoLiveScreen(
                                                     ?: "O servidor não ativou a transmissão."
                                             )
                                         }
+                                        val realHostName = user?.name?.takeIf { it.isNotBlank() } ?: user?.username?.takeIf { it.isNotBlank() } ?: uid
                                         cameraProvider?.unbindAll()
                                         onOpenStream(draft.copy(
                                             id = sid,
@@ -727,7 +731,7 @@ fun GoLiveScreen(
                                                 ?: draft.streamId?.takeIf { it.isNotBlank() }
                                                 ?: "stream_$uid",
                                             name = title.ifBlank {
-                                                draft.name.ifBlank { "Live de ${user?.name ?: "host"}" }
+                                                draft.name.ifBlank { "Live de $realHostName" }
                                             },
                                             avatar = user?.avatarUrl ?: draft.avatar,
                                             coverUrl = coverUrl ?: draft.coverUrl,
