@@ -29,15 +29,16 @@ android {
             // SECURITY: Keystore passwords MUST be provided via environment variables.
             // Never hardcode passwords in the build file as they can be extracted from the APK.
             val ksPath = System.getenv("LIVEGO_KEYSTORE_PATH")
-                ?: "../keystore/livego-release-20260928.keystore"
-            val ksFile = file(ksPath)
-            if (ksFile.exists()) {
-                storeFile = ksFile
-                storePassword = System.getenv("LIVEGO_KEYSTORE_PASSWORD")
-                    ?: throw GradleException("LIVEGO_KEYSTORE_PASSWORD environment variable must be set for release builds")
-                keyAlias = System.getenv("LIVEGO_KEY_ALIAS") ?: "livego-release"
-                keyPassword = System.getenv("LIVEGO_KEY_PASSWORD")
-                    ?: throw GradleException("LIVEGO_KEY_PASSWORD environment variable must be set for release builds")
+            if (!ksPath.isNullOrBlank()) {
+                val ksFile = file(ksPath)
+                if (ksFile.exists()) {
+                    storeFile = ksFile
+                    storePassword = System.getenv("LIVEGO_KEYSTORE_PASSWORD")
+                        ?: throw GradleException("LIVEGO_KEYSTORE_PASSWORD environment variable must be set for release builds")
+                    keyAlias = System.getenv("LIVEGO_KEY_ALIAS") ?: "livego-release"
+                    keyPassword = System.getenv("LIVEGO_KEY_PASSWORD")
+                        ?: throw GradleException("LIVEGO_KEY_PASSWORD environment variable must be set for release builds")
+                }
             }
         }
     }
@@ -47,12 +48,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val ksFile = file(
-                System.getenv("LIVEGO_KEYSTORE_PATH")
-                    ?: "../keystore/livego-release-20260928.keystore"
-            )
-            if (ksFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
+            val ksPath = System.getenv("LIVEGO_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                val ksFile = file(ksPath)
+                if (ksFile.exists()) {
+                    signingConfig = signingConfigs.getByName("release")
+                }
             }
         }
         debug {

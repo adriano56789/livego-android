@@ -26,4 +26,5 @@ replay_pid*.log
 *.hprof
 
 *.log
+*.tmp
 shot*.png
