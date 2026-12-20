@@ -1,0 +1,91 @@
+name: CI/CD VPS Deploy (Build on CI & Sync)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente de deploy'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Build on GitHub Runner (Sem sobrecarregar a VPS)
+        run: |
+          echo "⚙️ Rodando build no runner do GitHub..."
+          if [ -f "package.json" ]; then
+            npm install
+            npm run build || echo "⚠️ npm run build falhou ou não existe, prosseguindo com os arquivos fonte."
+          else
+            echo "Nenhum package.json na raiz, pulando build Node."
+          fi
+
+      - name: Set up SSH Key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add remote host to known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.VPS_PORT != '' && secrets.VPS_PORT || 22 }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync Files to VPS (via rsync)
+        env:
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT != '' && secrets.VPS_PORT || 22 }}
+          DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH != '' && secrets.VPS_DEPLOY_PATH || '/var/www/livego' }}
+        run: |
+          echo "🚀 Sincronizando arquivos para a VPS ($VPS_HOST)..."
+          ssh -p $VPS_PORT $VPS_USER@$VPS_HOST "mkdir -p $DEPLOY_PATH"
+          
+          # Envia tudo já compilado/pronto para a VPS, evitando compilação no servidor
+          rsync -avz -e "ssh -p $VPS_PORT" \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude '.github' \
+            ./ $VPS_USER@$VPS_HOST:$DEPLOY_PATH/
+
+      - name: Restart Services on VPS
+        env:
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT != '' && secrets.VPS_PORT || 22 }}
+          DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH != '' && secrets.VPS_DEPLOY_PATH || '/var/www/livego' }}
+        run: |
+          echo "🔄 Reiniciando serviços na VPS..."
+          ssh -p $VPS_PORT $VPS_USER@$VPS_HOST << 'EOF'
+            set -e
+            cd ${{ secrets.VPS_DEPLOY_PATH != '' && secrets.VPS_DEPLOY_PATH || '/var/www/livego' }}
+            
+            if [ -f "docker-compose.yml" ]; then
+              echo "🐳 Reiniciando containers Docker..."
+              docker compose down || docker-compose down
+              docker compose up -d --build || docker-compose up -d --build
+            elif [ -f "ecosystem.config.js" ]; then
+              echo "🔄 Recarregando PM2..."
+              pm2 reload ecosystem.config.js || pm2 restart all
+            else
+              echo "🔄 Arquivos sincronizados com sucesso na VPS."
+            fi
+            
+            echo "✅ Deploy concluído com sucesso!"
+          EOF

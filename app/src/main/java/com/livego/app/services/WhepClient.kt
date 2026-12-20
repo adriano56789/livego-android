@@ -199,8 +199,8 @@ object WhepClient {
     }
 
     /**
-     * Prefer VP8/VP9 over H.264 baseline in SDP to avoid "RTC CURRENTLY OFFERS BASELINE LEVEL 3.1"
-     * Reorders video codecs in the SDP m=video line to put VP8/VP9 first.
+     * Prefer H.264 over VP8/VP9 in SDP to ensure compatibility across all devices and clients.
+     * Reorders video codecs in the SDP m=video line to put H.264 first.
      */
     private fun preferCodecs(sdp: String): String {
         val lines = sdp.split("\n").toMutableList()
@@ -222,32 +222,22 @@ object WhepClient {
             codecMap[payload] = name
         }
 
-        // Find H264 baseline profile (profile-level-id=42e0)
-        val fmtpLines = lines.filter { it.startsWith("a=fmtp:") }
-        val h264BaselinePayloads = mutableSetOf<String>()
-        for (line in fmtpLines) {
-            if (line.contains("profile-level-id=42e0")) {
-                val payload = line.substringAfter("a=fmtp:").substringBefore(" ")
-                h264BaselinePayloads.add(payload)
-            }
-        }
-
-        // Reorder codecs: VP8/VP9 first, then H264 non-baseline, then others
+        // Reorder codecs: H.264 first, then VP8/VP9, then others
         val reorderedCodecs = mutableListOf<String>()
 
-        // Add VP8 and VP9 first
-        val vp8Payload = codecMap.entries.find { it.value == "VP8" }?.key
-        val vp9Payload = codecMap.entries.find { it.value == "VP9" }?.key
-        if (vp8Payload != null) reorderedCodecs.add(vp8Payload)
-        if (vp9Payload != null) reorderedCodecs.add(vp9Payload)
-
-        // Add H264 non-baseline
+        // Add H264 first
         val h264Payloads = codecMap.entries.filter { it.value == "H264" }.map { it.key }
         for (payload in h264Payloads) {
-            if (!h264BaselinePayloads.contains(payload) && !reorderedCodecs.contains(payload)) {
+            if (!reorderedCodecs.contains(payload)) {
                 reorderedCodecs.add(payload)
             }
         }
+
+        // Add VP8 and VP9 as fallback
+        val vp8Payload = codecMap.entries.find { it.value == "VP8" }?.key
+        val vp9Payload = codecMap.entries.find { it.value == "VP9" }?.key
+        if (vp8Payload != null && !reorderedCodecs.contains(vp8Payload)) reorderedCodecs.add(vp8Payload)
+        if (vp9Payload != null && !reorderedCodecs.contains(vp9Payload)) reorderedCodecs.add(vp9Payload)
 
         // Add remaining codecs
         for (codec in codecs) {

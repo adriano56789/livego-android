@@ -1702,7 +1702,7 @@ fun StreamRoomScreen(
             AndroidView(
                 factory = { ctx ->
                     com.haishinkit.view.HkSurfaceView(ctx).also { v ->
-                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT
+                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT_FILL
                         previewView.value = v
                         StreamPublisherRef.current?.setPreviewView(v)
                         hostPublishPreviewReady = true
@@ -1714,7 +1714,7 @@ fun StreamRoomScreen(
             AndroidView(
                 factory = { ctx ->
                     com.haishinkit.view.HkSurfaceView(ctx).also { v ->
-                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT
+                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT_FILL
                         viewerView.value = v
                     }
                 },
