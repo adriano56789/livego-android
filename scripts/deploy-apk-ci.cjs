@@ -1,3 +1,5 @@
+// PROIBIDO: deploy manual na VPS. TODO deploy DEVE passar pelo GitHub Actions.
+// PROIBIDO: criar configuracao personalizada na VPS.
 // Deploy do APK LiveGo para a VPS (app.apk + versao nomeada + gz + app-version.json)
 // Versao CI: credenciais via variaveis de ambiente (nao depende de projeto irmao).
 const { Client } = require('ssh2');

@@ -1,3 +1,5 @@
+# PROIBIDO: deploy manual na VPS. TODO deploy DEVE passar por este workflow (GitHub Actions).
+# PROIBIDO: criar configuracao personalizada na VPS. A VPS recebe somente o que este fluxo envia.
 name: Build and Deploy APK
 
 on:
