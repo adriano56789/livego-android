@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p keystore
           if [ -n "$LIVEGO_KEYSTORE_BASE64" ]; then
-            echo "$LIVEGO_KEYSTORE_BASE64" | base64 -d > keystore/livego-release.keystore
+            printf '%s' "$LIVEGO_KEYSTORE_BASE64" | tr -d ' \t\n\r' | base64 -d > keystore/livego-release.keystore
           fi
 
       - name: Make gradlew executable
