@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir -p keystore
           if [ -n "$LIVEGO_KEYSTORE_BASE64" ]; then
-            printf '%s' "$LIVEGO_KEYSTORE_BASE64" | tr -d ' \t\n\r' | base64 -di > keystore/livego-release.keystore
+            python3 -c "import base64,os,sys; d=os.environ['LIVEGO_KEYSTORE_BASE64']; open('keystore/livego-release.keystore','wb').write(base64.b64decode(d, validate=False))"
             ls -l keystore/livego-release.keystore
             test -s keystore/livego-release.keystore
           fi
