@@ -499,9 +499,9 @@ fun StreamRoomScreen(
         val attemptId = ++playbackAttemptId
         scope.launch {
             try {
-                val iceConfig = com.livego.app.services.IceConfig(
-                    stunUrls = listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"),
-                    turnServers = emptyList(),
+                val iceConfig = com.livego.app.services.IceConfigLoader.load(
+                    userId = com.livego.app.data.AuthStore.user.value?.id,
+                    streamId = playbackId,
                 )
                 player.start(Env.whepPlayUrl(playbackId), iceConfig, viewerView.value)
                 isVideoPlaying = true
@@ -1627,14 +1627,14 @@ fun StreamRoomScreen(
         // cobre RtcStreamBusy do SRS (sessão WHIP órfã de tentativa anterior),
         // câmera ainda ocupada logo após o unbindAll do CameraX do GoLive e
         // ICE lento. Sem retry a sala ficava preta para sempre.
+        val iceConfig = com.livego.app.services.IceConfigLoader.load(
+            userId = com.livego.app.data.AuthStore.user.value?.id,
+            streamId = streamKey,
+        )
         val retryDelaysMs = longArrayOf(0L, 2_000L, 5_000L, 10_000L, 20_000L, 35_000L, 50_000L)
         var lastPublishError: String? = null
         for (attempt in retryDelaysMs.indices) {
             if (attempt > 0) delay(retryDelaysMs[attempt])
-            val iceConfig = com.livego.app.services.IceConfig(
-            stunUrls = listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"),
-            turnServers = emptyList(),
-        )
         val engine = com.livego.app.services.HaishinWhipPublisher(context, previewView.value)
         StreamPublisherRef.current = engine
         try {

@@ -2,6 +2,7 @@ package com.livego.app.services
 
 import android.content.Context
 import android.util.Log
+import com.livego.app.core.Env
 import com.livego.app.data.TokenStore
 import com.livego.app.player.SdpObserverAdapter
 import kotlinx.coroutines.CompletableDeferred
@@ -133,10 +134,9 @@ class PublishEngine(
         val iceConnected = CompletableDeferred<Unit>()
 
         val connection = factory!!.createPeerConnection(
-            PeerConnection.RTCConfiguration(listOf(
-                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
-            )).apply {
+            PeerConnection.RTCConfiguration(Env.defaultStunUrls.map {
+                PeerConnection.IceServer.builder(it).createIceServer()
+            }).apply {
                 sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             },
             object : PeerConnection.Observer {

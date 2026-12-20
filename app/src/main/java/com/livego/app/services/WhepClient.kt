@@ -2,6 +2,7 @@ package com.livego.app.services
 
 import android.content.Context
 import android.util.Log
+import com.livego.app.core.Env
 import com.livego.app.data.ApiClient
 import com.livego.app.player.SdpObserverAdapter
 import kotlinx.coroutines.Dispatchers
@@ -61,10 +62,9 @@ object WhepClient {
         ensureFactory(context)
         val factory = sharedFactory!!
 
-        val iceServers = listOf(
-            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer(),
-        )
+        val iceServers = Env.defaultStunUrls.map {
+            PeerConnection.IceServer.builder(it).createIceServer()
+        }
         val receivedTracks = mutableListOf<MediaStreamTrack>()
         val pc = factory.createPeerConnection(
             PeerConnection.RTCConfiguration(iceServers).apply {

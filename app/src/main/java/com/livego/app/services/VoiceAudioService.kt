@@ -1,6 +1,7 @@
 package com.livego.app.services
 
 import android.util.Log
+import com.livego.app.core.Env
 import com.livego.app.player.SdpObserverAdapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,9 +54,9 @@ class VoiceAudioService(
 
     private fun createPC(peerId: String): PeerConnection {
         val factory = factoryProvider()
-        val iceServers = listOf(
-            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-        )
+        val iceServers = Env.defaultStunUrls.map {
+            PeerConnection.IceServer.builder(it).createIceServer()
+        }
         return factory.createPeerConnection(
             PeerConnection.RTCConfiguration(iceServers).apply {
                 sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN

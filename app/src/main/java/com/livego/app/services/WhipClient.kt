@@ -20,6 +20,45 @@ data class IceConfig(
 )
 
 /**
+ * Monta a lista de URLs no formato aceito pelo HaishinKit/libdatachannel.
+ * O TURN precisa de `user:password@host` embutido; username/credential vão
+ * URL-encoded porque o username HMAC do coturn tem o formato `<expiração>:<userId>`.
+ */
+fun IceConfig?.iceServerUrls(): List<String> {
+    val result = mutableListOf<String>()
+    if (this != null) {
+        result += stunUrls.filter { it.isNotBlank() }
+        turnServers.forEach { server ->
+            val expanded = server.urls.flatMap { raw ->
+                if (raw.contains("transport=udp", ignoreCase = true)) {
+                    listOf(raw, raw.replace("transport=udp", "transport=tcp", ignoreCase = true))
+                } else {
+                    listOf(raw)
+                }
+            }
+            result += TurnServer(expanded, server.username, server.credential).urlsWithCredentials()
+        }
+    }
+    if (result.isEmpty()) result += com.livego.app.core.Env.defaultStunUrls
+    return result.distinct()
+}
+
+private fun TurnServer.urlsWithCredentials(): List<String> {
+    if (username.isBlank() || credential.isBlank()) return emptyList()
+    val encUser = java.net.URLEncoder.encode(username, "UTF-8")
+    val encCred = java.net.URLEncoder.encode(credential, "UTF-8")
+    return urls.mapNotNull { raw ->
+        val url = raw.trim()
+        if (url.isEmpty()) return@mapNotNull null
+        val schemeEnd = url.indexOf(':')
+        if (schemeEnd <= 0) return@mapNotNull url
+        val scheme = url.substring(0, schemeEnd)
+        val rest = url.substring(schemeEnd + 1).removePrefix("//")
+        if (rest.contains("@")) url else "$scheme:$encUser:$encCred@$rest"
+    }
+}
+
+/**
  * Cliente WHIP via OkHttp — equivalente ao fetch() do web.
  */
 class WhipClient(private val httpClient: OkHttpClient) {

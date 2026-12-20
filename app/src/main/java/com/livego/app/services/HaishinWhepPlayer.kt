@@ -13,14 +13,7 @@ class HaishinWhepPlayer(private val context: Context) {
     private var session: RtcSession? = null
 
     suspend fun start(endpoint: String, iceConfig: IceConfig? = null, previewView: HkSurfaceView? = null) {
-        val iceServers = mutableListOf<String>()
-        iceConfig?.stunUrls?.let { iceServers += it }
-        iceConfig?.turnServers?.forEach { t ->
-            t.urls.forEach { u -> iceServers += u }
-        }
-        if (iceServers.isEmpty()) {
-            iceServers += listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
-        }
+        val iceServers = iceConfig.iceServerUrls().toMutableList()
         val config = RtcConfiguration(
             iceServers = iceServers,
             connectionTimeoutMillis = 15_000L,

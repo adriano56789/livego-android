@@ -1090,6 +1090,13 @@ interface LiveGoApi {
     @GET("api/rtc/ice-servers")
     suspend fun getIceServers(): Map<String, Any?>
 
+    // STUN + TURN com credencial temporária HMAC emitida pelo backend.
+    @GET("api/api/ice-servers")
+    suspend fun getIceServersForStream(
+        @Query("userId") userId: String,
+        @Query("streamId") streamId: String,
+    ): Map<String, Any?>
+
     @POST("api/rtc/v1/play")
     suspend fun rtcPlay(@Body body: Any): Map<String, Any?>
 

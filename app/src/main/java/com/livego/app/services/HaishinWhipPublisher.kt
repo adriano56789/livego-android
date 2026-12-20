@@ -114,35 +114,7 @@ class HaishinWhipPublisher(
 
         facingMode = initialFacing
 
-        val iceServers = mutableListOf<String>()
-
-        iceConfig?.stunUrls?.let { iceServers += it }
-
-        iceConfig?.turnServers?.forEach { t ->
-
-            t.urls.forEach { u ->
-
-                if (t.username.isNotBlank() && t.credential.isNotBlank() && !u.contains("@")) {
-
-                    val withCreds = u.replaceFirst(Regex("^(turns?):"), "$1:${t.username}:${t.credential}@")
-
-                    iceServers += withCreds
-
-                } else {
-
-                    iceServers += u
-
-                }
-
-            }
-
-        }
-
-        if (iceServers.isEmpty()) {
-
-            iceServers += listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
-
-        }
+        val iceServers = iceConfig.iceServerUrls().toMutableList()
 
         val config = RtcConfiguration(
 
