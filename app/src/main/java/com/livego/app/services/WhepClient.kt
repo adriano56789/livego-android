@@ -168,9 +168,12 @@ object WhepClient {
     private fun postWhep(url: String, offer: SessionDescription): String {
         val http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
-        val req = Request.Builder().url(url)
+        val reqBuilder = Request.Builder().url(url)
             .post(offer.description.toRequestBody("application/sdp".toMediaType()))
-            .build()
+        com.livego.app.data.TokenStore.token?.takeIf { it.isNotBlank() }?.let {
+            reqBuilder.header("Authorization", "Bearer $it")
+        }
+        val req = reqBuilder.build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 throw Exception("WHEP play failed: ${resp.body?.string() ?: "HTTP ${resp.code}"}")

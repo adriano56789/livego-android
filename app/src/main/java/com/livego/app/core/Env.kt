@@ -9,7 +9,7 @@ object Env {
     const val WS_URL = "https://livego.lat"
     // Vídeo WebRTC vai diretamente ao host do SRS. O LiveKit permanece
     // separado para voz/chamadas e não recebe a captura de vídeo.
-    const val SRS_RTC_BASE_URL = "https://sfu.livego.lat"
+    const val SRS_RTC_BASE_URL = "https://livego.lat"
 
     // STUN/TURN do coturn na VPS (IP direto: livego.lat está atrás do Cloudflare
     // e não roteia as portas 3478/5349).
