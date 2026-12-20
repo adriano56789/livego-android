@@ -34,7 +34,8 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager "platforms;android-37" "build-tools;36.0.0" "platform-tools" || true
+          yes | sdkmanager --licenses
+          yes | sdkmanager "platforms;android-37" "build-tools;36.0.0" "platform-tools"
 
       - name: Decode keystore
         env:
