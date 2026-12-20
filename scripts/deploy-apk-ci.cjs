@@ -82,7 +82,6 @@ conn.on('ready', () => {
     });
     try {
       console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
-      await sh(`mkdir -p ${REMOTE}`);
       await put(copyTarget, apkName);
       await put(versionGz, 'app-version.json.gz');
       await put(Buffer.from(versionJsonText), 'app-version.json');
