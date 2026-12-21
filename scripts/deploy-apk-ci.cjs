@@ -89,6 +89,7 @@ async function runDeploy(conn) {
       });
       try {
         console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
+        await sh('mkdir -p ' + REMOTE + ' && chmod 755 ' + REMOTE);
         await put(copyTarget, apkName);
         await put(versionGz, 'app-version.json.gz');
         await put(Buffer.from(versionJsonText), 'app-version.json');
