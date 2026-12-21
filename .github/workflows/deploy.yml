@@ -58,18 +58,24 @@ jobs:
           if [ "$missing" -ne 0 ]; then exit 1; fi
           echo "Secrets obrigatorios OK."
 
-      # 1) Baixa o codigo do repositorio.
+      # 1) Configura Node.js 24 (para scripts de deploy).
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # 2) Baixa o codigo do repositorio.
       - name: Checkout code
         uses: actions/checkout@v6
 
-      # 2) Instala o JDK 17 (necessario para o build Android/Gradle).
+      # 3) Instala o JDK 17 (necessario para o build Android/Gradle).
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3) Configura o Android SDK e instala platform/build-tools usados pelo projeto.
+      # 4) Configura o Android SDK e instala platform/build-tools usados pelo projeto.
       - name: Set up Android SDK
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -84,7 +90,7 @@ jobs:
           # Instala os pacotes exigidos pelo projeto.
           yes | "$SDKMGR" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
 
-      # 4) Restaura a keystore de assinatura a partir do secret em base64.
+      # 5) Restaura a keystore de assinatura a partir do secret em base64.
       - name: Decode keystore
         env:
           LIVEGO_KEYSTORE_BASE64: ${{ secrets.LIVEGO_KEYSTORE_BASE64 }}
@@ -97,11 +103,11 @@ jobs:
             test -s keystore/livego-release.keystore
           fi
 
-      # 5) Garante permissao de execucao do wrapper do Gradle.
+      # 6) Garante permissao de execucao do wrapper do Gradle.
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      # 6) Gera o APK release assinado.
+      # 7) Gera o APK release assinado.
       - name: Build release APK
         env:
           LIVEGO_KEYSTORE_PATH: ${{ github.workspace }}/keystore/livego-release.keystore
@@ -110,7 +116,7 @@ jobs:
           LIVEGO_KEY_PASSWORD: ${{ secrets.LIVEGO_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
-      # 7) Valida se o APK foi gerado corretamente antes de enviar para a VPS.
+      # 8) Valida se o APK foi gerado corretamente antes de enviar para a VPS.
       - name: Validate APK
         run: |
           set -e
@@ -120,20 +126,20 @@ jobs:
           unzip -t "$APK" >/dev/null 2>&1 || { echo "FALHA: APK corrompido."; exit 1; }
           echo "APK OK: $(du -h "$APK" | cut -f1) - $(sha256sum "$APK" | cut -d' ' -f1)"
 
-      # 8) Publica o APK como artefato do workflow (para download no GitHub).
+      # 9) Publica o APK como artefato do workflow (para download no GitHub).
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
           name: app-release-apk
           path: app/build/outputs/apk/release/app-release.apk
 
-      # 9) Instala dependencias do script de deploy (ssh2) e ferramentas SSH.
+      # 10) Instala dependencias do script de deploy (ssh2) e ferramentas SSH.
       - name: Install deploy dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y sshpass
           cd scripts && npm install
 
-      # 10) Envia o APK e o app-version.json para a VPS via SSH/SFTP.
+      # 11) Envia o APK e o app-version.json para a VPS via SSH/SFTP.
       - name: Deploy APK to VPS
         env:
           # Dados de conexao da VPS (com fallbacks para nomes antigos de secrets).
@@ -149,7 +155,7 @@ jobs:
           DEPLOY_NOTES: ${{ github.event.inputs.notes || 'Atualização publicada automaticamente.' }}
         run: NODE_PATH="${{ github.workspace }}/scripts/node_modules" node scripts/deploy-apk-ci.cjs
 
-      # 11) Verifica se o deploy finalizou com sucesso (via SSH dentro da VPS, evitando Cloudflare).
+      # 12) Verifica se o deploy finalizou com sucesso (via SSH dentro da VPS, evitando Cloudflare).
       - name: Verify deploy via SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
