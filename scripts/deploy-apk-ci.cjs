@@ -61,52 +61,86 @@ const versionJson = {
 const versionJsonText = JSON.stringify(versionJson) + '\n';
 const versionGz = Buffer.from(gzipSync(versionJsonText));
 
-const conn = new Client();
-const connectOpts = { host: HOST, port: PORT, username: USER, readyTimeout: 30000 };
-if (SSH_KEY) connectOpts.privateKey = SSH_KEY;
-else connectOpts.password = PASSWORD;
+const baseOpts = { host: HOST, port: PORT, username: USER, readyTimeout: 90000, keepaliveInterval: 10000 };
+if (SSH_KEY) baseOpts.privateKey = SSH_KEY;
+else baseOpts.password = PASSWORD;
 
-conn.on('ready', () => {
-  conn.sftp(async (err, sftp) => {
-    if (err) { console.error('SFTP:', err.message); process.exit(1); }
-    const put = (data, r) => new Promise((res, rej) => {
-      const ws = sftp.createWriteStream(`${REMOTE}/${r}`);
-      let bytes = 0;
-      ws.on('data', d => bytes += d.length);
-      ws.on('close', () => { console.log(`   ok ${r} (${(bytes/1048576).toFixed(1)} MB)`); res(); });
-      ws.on('error', rej);
-      if (Buffer.isBuffer(data)) ws.end(data);
-      else fs.createReadStream(data).pipe(ws);
-    });
-    const sh = (cmd) => new Promise((resolve, reject) => {
-      conn.exec(cmd, (e, s) => {
-        if (e) return reject(e);
-        let out = '';
-        s.on('data', d => out += d.toString());
-        s.stderr.on('data', d => out += d.toString());
-        s.on('close', () => resolve(out));
+async function runDeploy(conn) {
+  return new Promise((resolve, reject) => {
+    conn.sftp(async (err, sftp) => {
+      if (err) { reject(err); return; }
+      const put = (data, r) => new Promise((res, rej) => {
+        const ws = sftp.createWriteStream(`${REMOTE}/${r}`);
+        let bytes = 0;
+        ws.on('data', d => bytes += d.length);
+        ws.on('close', () => { console.log(`   ok ${r} (${(bytes/1048576).toFixed(1)} MB)`); res(); });
+        ws.on('error', rej);
+        if (Buffer.isBuffer(data)) ws.end(data);
+        else fs.createReadStream(data).pipe(ws);
       });
+      const sh = (cmd) => new Promise((resolve2, reject2) => {
+        conn.exec(cmd, (e, s) => {
+          if (e) return reject2(e);
+          let out = '';
+          s.on('data', d => out += d.toString());
+          s.stderr.on('data', d => out += d.toString());
+          s.on('close', () => resolve2(out));
+        });
+      });
+      try {
+        console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
+        await put(copyTarget, apkName);
+        await put(versionGz, 'app-version.json.gz');
+        await put(Buffer.from(versionJsonText), 'app-version.json');
+        console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz && gunzip -c ${REMOTE}/app-version.json.gz && echo`));
+        console.log('[3] app.apk -> copia da versao nova (server-side)...');
+        console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk`));
+        console.log('[4] Verificação HTTP...');
+        const http = await sh(
+          `curl -skI https://livego.lat/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
+          `curl -sk https://livego.lat/download/app-version.json && echo && ` +
+          `md5sum ${REMOTE}/app.apk`
+        );
+        console.log(http);
+        console.log(`MD5 local : ${md5}`);
+        console.log(`SHA256 local: ${sha256}`);
+        console.log(`Versão: ${VERSION} (versionCode ${VERSION_CODE}) -> apk ${apkName}`);
+        conn.end();
+        resolve();
+      } catch (e) { conn.end(); reject(e); }
     });
-    try {
-      console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
-      await put(copyTarget, apkName);
-      await put(versionGz, 'app-version.json.gz');
-      await put(Buffer.from(versionJsonText), 'app-version.json');
-      console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz && gunzip -c ${REMOTE}/app-version.json.gz && echo`));
-      console.log('[3] app.apk -> copia da versao nova (server-side)...');
-      console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk`));
-      console.log('[4] Verificação HTTP...');
-      const http = await sh(
-        `curl -skI https://livego.lat/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
-        `curl -sk https://livego.lat/download/app-version.json && echo && ` +
-        `md5sum ${REMOTE}/app.apk`
-      );
-      console.log(http);
-      console.log(`MD5 local : ${md5}`);
-      console.log(`SHA256 local: ${sha256}`);
-      console.log(`Versão: ${VERSION} (versionCode ${VERSION_CODE}) -> apk ${apkName}`);
-      conn.end();
-    } catch (e) { console.error('FALHA:', e.message); conn.end(); process.exit(1); }
   });
-}).on('error', e => { console.error('[SSH] Erro:', e.message); process.exit(1); })
-  .connect(connectOpts);
+}
+
+async function connectWithRetry(attempts = 3) {
+  for (let i = 1; i <= attempts; i++) {
+    const conn = new Client();
+    try {
+      await new Promise((resolve, reject) => {
+        conn.on('ready', resolve);
+        conn.on('error', reject);
+        conn.connect(baseOpts);
+      });
+      return conn;
+    } catch (e) {
+      console.error(`[SSH] Tentativa ${i}/${attempts} falhou: ${e.message}`);
+      try { conn.end(); } catch (_) {}
+      if (i === attempts) throw e;
+      const delay = 5000 * i;
+      console.log(`[SSH] Aguardando ${delay}ms antes de tentar novamente...`);
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+}
+
+(async () => {
+  let conn;
+  try {
+    conn = await connectWithRetry(3);
+    await runDeploy(conn);
+  } catch (e) {
+    console.error('FALHA:', e.message);
+    try { if (conn) conn.end(); } catch (_) {}
+    process.exit(1);
+  }
+})();
