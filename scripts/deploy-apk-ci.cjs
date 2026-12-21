@@ -31,10 +31,12 @@ function parseGradle(key) {
     return m[1].replace(/"/g, '');
   } catch (e) { return null; }
 }
-const VERSION = process.env.DEPLOY_VERSION || parseGradle('versionName') || '2.0.0';
+const rawVersion = process.env.DEPLOY_VERSION || '';
+const VERSION = (/^\d+\.\d+/.test(rawVersion) ? rawVersion : (parseGradle('versionName') || '2.0.0'));
 const NAME = process.env.DEPLOY_NAME || 'LiveGo';
 const NOTES = process.env.DEPLOY_NOTES || 'Atualização publicada automaticamente.';
-const VERSION_CODE = Number(process.env.DEPLOY_VERSION_CODE || parseGradle('versionCode') || 0);
+const rawVersionCode = process.env.DEPLOY_VERSION_CODE || '';
+const VERSION_CODE = Number((/^\d+$/.test(rawVersionCode) ? rawVersionCode : null) || parseGradle('versionCode') || 0);
 if (!VERSION_CODE) { console.error('FALHA: informe DEPLOY_VERSION_CODE'); process.exit(1); }
 
 const apkName = `app-${VERSION}.apk`;

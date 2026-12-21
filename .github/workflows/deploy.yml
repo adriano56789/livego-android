@@ -83,7 +83,7 @@ jobs:
           VPS_PASSWORD: ${{ secrets.SENHA_VPS || secrets.VPS_PASSWORD }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/livego.lat/download' }}
-          DEPLOY_VERSION: ${{ github.event.inputs.version }}
-          DEPLOY_VERSION_CODE: ${{ github.event.inputs.version_code }}
-          DEPLOY_NOTES: ${{ github.event.inputs.notes }}
+          DEPLOY_VERSION: ${{ github.event.inputs.version || '' }}
+          DEPLOY_VERSION_CODE: ${{ github.event.inputs.version_code || '' }}
+          DEPLOY_NOTES: ${{ github.event.inputs.notes || 'Atualização publicada automaticamente.' }}
         run: NODE_PATH="${{ github.workspace }}/scripts/node_modules" node scripts/deploy-apk-ci.cjs
