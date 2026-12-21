@@ -2,6 +2,9 @@
 # PROIBIDO: criar configuracao personalizada na VPS. A VPS recebe somente o que este fluxo envia.
 name: Build and Deploy APK
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, master]
