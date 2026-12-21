@@ -88,21 +88,23 @@ async function runDeploy(conn) {
         });
       });
       try {
-        console.log('[SSH] Conectado. Upload para', REMOTE, `(md5 ${md5})`);
-        await sh('mkdir -p ' + REMOTE + ' && chmod 755 ' + REMOTE);
+        console.log('[SSH] Conectado. Verificando/criando diretorio...', REMOTE);
+        console.log(await sh(`mkdir -p ${REMOTE} && chmod 755 ${REMOTE} && ls -ld ${REMOTE}`));
+        console.log('[SSH] Verificando configuracao do nginx...');
+        console.log(await sh(`grep -A5 'location.*download' /etc/nginx/sites-enabled/livego.lat 2>/dev/null || grep -A5 'location.*download' /etc/nginx/conf.d/livego.lat 2>/dev/null || echo 'Nginx config not found in standard paths'`));
+        console.log('[SSH] Upload para', REMOTE, `(md5 ${md5})`);
         await put(copyTarget, apkName);
         await put(versionGz, 'app-version.json.gz');
         await put(Buffer.from(versionJsonText), 'app-version.json');
-        console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz && gunzip -c ${REMOTE}/app-version.json.gz && echo`));
+        console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz 2>/dev/null && gunzip -c ${REMOTE}/app-version.json.gz 2>/dev/null && echo`));
         console.log('[3] app.apk -> copia da versao nova (server-side)...');
-        console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk`));
-        console.log('[4] Verificação HTTP...');
-        const http = await sh(
-          `curl -skI https://livego.lat/download/app.apk | grep -iE 'HTTP/|content-length' && ` +
-          `curl -sk https://livego.lat/download/app-version.json && echo && ` +
-          `md5sum ${REMOTE}/app.apk`
-        );
-        console.log(http);
+        console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && chmod 644 ${REMOTE}/app.apk ${REMOTE}/app-version.json && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json`));
+        console.log('[4] Verificação local na VPS (curl 127.0.0.1)...');
+        console.log(await sh(`curl -skI http://127.0.0.1/download/app.apk 2>/dev/null | head -5`));
+        console.log(await sh(`curl -sk http://127.0.0.1/download/app-version.json 2>/dev/null`));
+        console.log(await sh(`md5sum ${REMOTE}/app.apk`));
+        console.log('[5] Verificando status do nginx...');
+        console.log(await sh(`systemctl status nginx --no-pager -l || service nginx status`));
         console.log(`MD5 local : ${md5}`);
         console.log(`SHA256 local: ${sha256}`);
         console.log(`Versão: ${VERSION} (versionCode ${VERSION_CODE}) -> apk ${apkName}`);

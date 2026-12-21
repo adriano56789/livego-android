@@ -127,10 +127,11 @@ jobs:
           name: app-release-apk
           path: app/build/outputs/apk/release/app-release.apk
 
-      # 9) Instala dependencias do script de deploy (ssh2).
+      # 9) Instala dependencias do script de deploy (ssh2) e ferramentas SSH.
       - name: Install deploy dependencies
-        working-directory: scripts
-        run: npm install
+        run: |
+          sudo apt-get update && sudo apt-get install -y sshpass
+          cd scripts && npm install
 
       # 10) Envia o APK e o app-version.json para a VPS via SSH/SFTP.
       - name: Deploy APK to VPS
@@ -148,12 +149,24 @@ jobs:
           DEPLOY_NOTES: ${{ github.event.inputs.notes || 'Atualização publicada automaticamente.' }}
         run: NODE_PATH="${{ github.workspace }}/scripts/node_modules" node scripts/deploy-apk-ci.cjs
 
-      # 11) Verifica se o deploy finalizou com sucesso (endpoint de versao responde).
-      - name: Verify deploy
+      # 11) Verifica se o deploy finalizou com sucesso (via SSH dentro da VPS, evitando Cloudflare).
+      - name: Verify deploy via SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PASSWORD: ${{ secrets.SENHA_VPS || secrets.VPS_PASSWORD }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/livego.lat/download' }}
         run: |
           set -e
+          DEPLOY_PATH="${VPS_DEPLOY_PATH:-/var/www/livego.lat/download}"
+          echo "Verificando arquivos na VPS em ${DEPLOY_PATH}..."
           for i in 1 2 3; do
-            if curl -skf https://livego.lat/download/app-version.json >/dev/null; then echo "Deploy verificado com sucesso."; exit 0; fi
+            if sshpass -p "${VPS_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${VPS_PORT:-22}" "${VPS_USER}@${VPS_HOST}" \
+              "test -s '${DEPLOY_PATH}/app-version.json' && test -s '${DEPLOY_PATH}/app.apk' && cat '${DEPLOY_PATH}/app-version.json'"; then
+              echo "Deploy verificado com sucesso via SSH."
+              exit 0
+            fi
             echo "Tentativa $i falhou; aguardando 10s..."
             sleep 10
           done
