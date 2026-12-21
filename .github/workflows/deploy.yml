@@ -45,6 +45,7 @@ jobs:
           S_LIVEGO_KEY_PASSWORD: ${{ secrets.LIVEGO_KEY_PASSWORD }}
           S_VPS_HOST: ${{ secrets.VPS_HOST }}
           S_VPS_USER: ${{ secrets.VPS_USER }}
+          S_VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           S_SENHA_VPS: ${{ secrets.SENHA_VPS }}
           S_VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
@@ -53,8 +54,8 @@ jobs:
           for name in S_LIVEGO_KEYSTORE_BASE64 S_LIVEGO_KEYSTORE_PASSWORD S_LIVEGO_KEY_ALIAS S_LIVEGO_KEY_PASSWORD S_VPS_HOST S_VPS_USER; do
             if [ -z "${!name}" ]; then echo "FALTA O SECRET: ${name#S_}"; missing=1; fi
           done
-          # Aceita SENHA_VPS ou VPS_PASSWORD (um dos dois precisa existir).
-          if [ -z "$S_SENHA_VPS" ] && [ -z "$S_VPS_PASSWORD" ]; then echo "FALTA O SECRET: SENHA_VPS (ou VPS_PASSWORD)"; missing=1; fi
+          # Aceita VPS_SSH_KEY (preferencial) ou SENHA_VPS/VPS_PASSWORD (fallback).
+          if [ -z "$S_VPS_SSH_KEY" ] && [ -z "$S_SENHA_VPS" ] && [ -z "$S_VPS_PASSWORD" ]; then echo "FALTA O SECRET: VPS_SSH_KEY (preferencial) ou SENHA_VPS/VPS_PASSWORD"; missing=1; fi
           if [ "$missing" -ne 0 ]; then exit 1; fi
           echo "Secrets obrigatorios OK."
 
@@ -133,19 +134,19 @@ jobs:
           name: app-release-apk
           path: app/build/outputs/apk/release/app-release.apk
 
-      # 10) Instala dependencias do script de deploy (ssh2) e ferramentas SSH.
+      # 10) Instala dependencias do script de deploy (ssh2).
       - name: Install deploy dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y sshpass
           cd scripts && npm install
 
       # 11) Envia o APK e o app-version.json para a VPS via SSH/SFTP.
       - name: Deploy APK to VPS
         env:
-          # Dados de conexao da VPS (com fallbacks para nomes antigos de secrets).
+          # Dados de conexao da VPS (chave SSH preferencial, senha como fallback).
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_PASSWORD: ${{ secrets.SENHA_VPS || secrets.VPS_PASSWORD }}
           # Pasta de destino na VPS.
           VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/livego.lat/download' }}
@@ -155,26 +156,13 @@ jobs:
           DEPLOY_NOTES: ${{ github.event.inputs.notes || 'Atualização publicada automaticamente.' }}
         run: NODE_PATH="${{ github.workspace }}/scripts/node_modules" node scripts/deploy-apk-ci.cjs
 
-      # 12) Verifica se o deploy finalizou com sucesso (via SSH dentro da VPS, evitando Cloudflare).
-      - name: Verify deploy via SSH
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_PASSWORD: ${{ secrets.SENHA_VPS || secrets.VPS_PASSWORD }}
-          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/livego.lat/download' }}
+      # 12) Verifica se o deploy finalizou com sucesso (o script de deploy ja faz verificacao completa).
+      - name: Verify deploy summary
         run: |
-          set -e
-          DEPLOY_PATH="${VPS_DEPLOY_PATH:-/var/www/livego.lat/download}"
-          echo "Verificando arquivos na VPS em ${DEPLOY_PATH}..."
-          for i in 1 2 3; do
-            if sshpass -p "${VPS_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${VPS_PORT:-22}" "${VPS_USER}@${VPS_HOST}" \
-              "test -s '${DEPLOY_PATH}/app-version.json' && test -s '${DEPLOY_PATH}/app.apk' && cat '${DEPLOY_PATH}/app-version.json'"; then
-              echo "Deploy verificado com sucesso via SSH."
-              exit 0
-            fi
-            echo "Tentativa $i falhou; aguardando 10s..."
-            sleep 10
-          done
-          echo "FALHA: deploy nao verificado apos 3 tentativas."
-          exit 1
+          echo "Deploy concluido. O script deploy-apk-ci.cjs ja verificou:"
+          echo "  - Criacao do diretorio"
+          echo "  - Upload dos arquivos"
+          echo "  - Permissoes corretas"
+          echo "  - Verificacao HTTP local (127.0.0.1)"
+          echo "  - Status do nginx"
+          echo "Verifique os logs do step 'Deploy APK to VPS' para detalhes."
