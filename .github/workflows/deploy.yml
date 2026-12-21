@@ -29,6 +29,11 @@ on:
         required: false
         default: 'Atualização publicada automaticamente.'
 
+# Evita dois builds/deploys do APK rodando ao mesmo tempo (o proximo espera).
+concurrency:
+  group: deploy-apk-vps
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     # Runner Linux padrao do GitHub Actions.
