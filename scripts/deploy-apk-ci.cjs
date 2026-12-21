@@ -26,16 +26,19 @@ if (!fs.existsSync(APK_SRC)) { console.error('FALHA: ' + APK_SRC); process.exit(
 function parseGradle(key) {
   try {
     const g = fs.readFileSync('app/build.gradle.kts', 'utf8');
-    const m = g.match(new RegExp(key + '\\s*=\\s*(\\d+|"[^"]*")'));
+    const re = key === 'versionCode'
+      ? /versionCode\s*=\s*(\d+)/
+      : /versionName\s*=\s*"([^"]+)"/;
+    const m = g.match(re);
     if (!m) return null;
-    return m[1].replace(/"/g, '');
+    return m[1];
   } catch (e) { return null; }
 }
-const rawVersion = process.env.DEPLOY_VERSION || '';
+const rawVersion = (process.env.DEPLOY_VERSION || '').trim();
 const VERSION = (/^\d+\.\d+/.test(rawVersion) ? rawVersion : (parseGradle('versionName') || '2.0.0'));
 const NAME = process.env.DEPLOY_NAME || 'LiveGo';
 const NOTES = process.env.DEPLOY_NOTES || 'Atualização publicada automaticamente.';
-const rawVersionCode = process.env.DEPLOY_VERSION_CODE || '';
+const rawVersionCode = String(process.env.DEPLOY_VERSION_CODE || '').trim();
 const VERSION_CODE = Number((/^\d+$/.test(rawVersionCode) ? rawVersionCode : null) || parseGradle('versionCode') || 0);
 if (!VERSION_CODE) { console.error('FALHA: informe DEPLOY_VERSION_CODE'); process.exit(1); }
 
