@@ -77,12 +77,12 @@ jobs:
 
       - name: Deploy APK to VPS
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          VPS_HOST: ${{ secrets.VPS_HOST || secrets.HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USER: ${{ secrets.VPS_USER || secrets.VPS_USERNAME || secrets.USER }}
+          VPS_PASSWORD: ${{ secrets.SENHA_VPS || secrets.VPS_PASSWORD }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/livego.lat/download' }}
           DEPLOY_VERSION: ${{ github.event.inputs.version }}
           DEPLOY_VERSION_CODE: ${{ github.event.inputs.version_code }}
           DEPLOY_NOTES: ${{ github.event.inputs.notes }}

@@ -8,10 +8,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { gzipSync } = require('zlib');
 
-const HOST = process.env.VPS_HOST;
+const HOST = process.env.VPS_HOST || process.env.HOST || '2.25.192.154';
 const PORT = Number(process.env.VPS_PORT || 22);
-const USER = process.env.VPS_USER || 'root';
-const PASSWORD = process.env.VPS_PASSWORD;
+const USER = process.env.VPS_USER || process.env.VPS_USERNAME || process.env.USER || 'root';
+const PASSWORD = process.env.VPS_PASSWORD || process.env.SENHA_VPS;
 const SSH_KEY = process.env.VPS_SSH_KEY;
 
 if (!HOST) { console.error('FALHA: VPS_HOST nao definido'); process.exit(1); }
