@@ -49,16 +49,21 @@ fun UpdateChecker() {
     val context = LocalContext.current
 
     // Verifica ao abrir e a cada 30 min enquanto o app está aberto.
-    // Só em build de produção (release) — builds debug locais não
-    // devem pedir atualização da VPS.
+    // Também roda em builds debug (antes era ignorado por BuildConfig.DEBUG,
+    // então o modal nunca aparecia em builds instalados via Android Studio).
     LaunchedEffect(Unit) {
-        if (BuildConfig.DEBUG) return@LaunchedEffect
         delay(2500) // espera a rede estabilizar após o boot
+        var waitMs = 30 * 60 * 1000L
         while (true) {
             if (!dismissed) {
-                remote = withContext(Dispatchers.IO) { fetchVersion() }
+                val fetched = withContext(Dispatchers.IO) { fetchVersion() }
+                remote = fetched
+                // Se falhar (rede instável no boot), tenta de novo em 30s.
+                waitMs = if (fetched == null) 30_000L else 30 * 60 * 1000L
+            } else {
+                waitMs = 30 * 60 * 1000L
             }
-            delay(30 * 60 * 1000)
+            delay(waitMs)
         }
     }
 
