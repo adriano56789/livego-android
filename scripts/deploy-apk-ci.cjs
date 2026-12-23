@@ -105,9 +105,15 @@ async function runDeploy(conn) {
         console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz 2>/dev/null && gunzip -c ${REMOTE}/app-version.json.gz 2>/dev/null && echo`));
         console.log('[3] app.apk -> copia da versao nova (server-side, somente em download/)...');
         console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && chmod 644 ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz`));
-        console.log('[4] Verificacao local na VPS (curl 127.0.0.1, somente /download/)...');
-        console.log(await sh(`curl -skI http://127.0.0.1/download/app.apk 2>/dev/null | head -5`));
-        console.log(await sh(`curl -sk http://127.0.0.1/download/app-version.json 2>/dev/null`));
+        console.log('[4] Verificacao publica de producao (https://livego.lat/download/)...');
+        const apkHttp = (await sh(`curl -sS -m 30 -o /dev/null -w '%{http_code}' https://livego.lat/download/app.apk 2>/dev/null`)).trim();
+        console.log(`producao app.apk http=${apkHttp}`);
+        if (apkHttp !== '200') throw new Error(`app.apk nao respondeu 200 em producao (http=${apkHttp})`);
+        const versionPublic = (await sh(`curl -sS -m 30 https://livego.lat/download/app-version.json 2>/dev/null`)).trim();
+        console.log(versionPublic);
+        if (!versionPublic.includes(`"versionName":"${VERSION}"`)) {
+          throw new Error('app-version.json de producao nao contem a versao publicada');
+        }
         console.log(await sh(`md5sum ${REMOTE}/app.apk`));
         console.log('[5] Verificando arquivos publicados em', REMOTE);
         console.log(await sh(`ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz`));
