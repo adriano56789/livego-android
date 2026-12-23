@@ -1,9 +1,9 @@
-# PROIBIDO: deploy manual na VPS. TODO deploy DEVE passar por este workflow (GitHub Actions).
-# REGRAS (OBRIGATORIAS):
-# 1) PROIBIDO rodar qualquer container que NAO esteja dentro da pasta do backend (cada um na sua propria pasta).
-# 2) PROIBIDO usar qualquer configuracao personalizada solta para rodar.
-# 3) Se existir nginx antigo FORA da pasta do backend na VPS, REMOVER (config solta que duplique o backend e removivel).
-# PROIBIDO: criar configuracao personalizada na VPS. A VPS recebe somente o que este fluxo envia.
+# Deploy automatico SOMENTE do app nativo Android (APK).
+# Escopo: /var/www/livego.lat/download/ (app.apk, app-<versao>.apk,
+# app-version.json e app-version.json.gz).
+# NAO toca em index.html, players/, assets do front-end, backend, banco,
+# nginx/srs/livekit/coturn/ffmpeg, docker-compose.yml, .env nem containers.
+# Containers e configs sao configurados diretamente na VPS e nunca sao alterados aqui.
 name: Build and Deploy APK
 
 # Permissao minima: so leitura do codigo.
@@ -11,11 +11,20 @@ permissions:
   contents: read
 
 # Gatilhos:
-# - push em main/master: build + deploy automatico.
+# - push em main/master que altere o app Android ou o script de deploy do APK.
 # - workflow_dispatch: permite rodar manualmente e informar versao/notas.
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'scripts/deploy-apk-ci.cjs'
   workflow_dispatch:
     inputs:
       version:
@@ -165,9 +174,9 @@ jobs:
       - name: Verify deploy summary
         run: |
           echo "Deploy concluido. O script deploy-apk-ci.cjs ja verificou:"
-          echo "  - Criacao do diretorio"
-          echo "  - Upload dos arquivos"
-          echo "  - Permissoes corretas"
-          echo "  - Verificacao HTTP local (127.0.0.1)"
-          echo "  - Status do nginx"
+          echo "  - Criacao/verificacao do diretorio /var/www/livego.lat/download"
+          echo "  - Upload dos arquivos do APK"
+          echo "  - Permissoes dos arquivos do APK"
+          echo "  - Verificacao HTTP local (127.0.0.1) apenas de /download/"
+          echo "Nenhum container/configuracao da VPS e reiniciado ou alterado."
           echo "Verifique os logs do step 'Deploy APK to VPS' para detalhes."

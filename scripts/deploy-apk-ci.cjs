@@ -1,6 +1,7 @@
-// PROIBIDO: deploy manual na VPS. TODO deploy DEVE passar pelo GitHub Actions.
-// PROIBIDO: criar configuracao personalizada na VPS.
-// Deploy do APK LiveGo para a VPS (app.apk + versao nomeada + gz + app-version.json)
+// Deploy SOMENTE do app nativo Android (APK) via GitHub Actions.
+// Escopo: /var/www/livego.lat/download/ (app.apk + versao nomeada + gz + app-version.json).
+// NAO toca em containers, docker-compose.yml, .env, nginx/srs/livekit/coturn/ffmpeg,
+// nem em index.html/players/assets do front-end ou backend/banco.
 // Versao CI: credenciais via variaveis de ambiente (nao depende de projeto irmao).
 const { Client } = require('ssh2');
 const fs = require('fs');
@@ -18,7 +19,11 @@ if (!HOST) { console.error('FALHA: VPS_HOST nao definido'); process.exit(1); }
 if (!PASSWORD && !SSH_KEY) { console.error('FALHA: defina VPS_PASSWORD ou VPS_SSH_KEY'); process.exit(1); }
 
 const DIR = path.resolve(process.cwd(), 'app/build/outputs/apk/release');
-const REMOTE = process.env.VPS_DEPLOY_PATH || '/var/www/livego.lat/download';
+const REMOTE = (process.env.VPS_DEPLOY_PATH || '/var/www/livego.lat/download').replace(/\/+$/, '');
+if (!/\/download$/.test(REMOTE)) {
+  console.error('FALHA: VPS_DEPLOY_PATH deve apontar para o diretorio .../download (recebido: ' + REMOTE + ')');
+  process.exit(1);
+}
 const APK_SRC = path.join(DIR, 'app-release.apk');
 if (!fs.existsSync(APK_SRC)) { console.error('FALHA: ' + APK_SRC); process.exit(1); }
 
@@ -91,23 +96,21 @@ async function runDeploy(conn) {
         });
       });
       try {
-        console.log('[SSH] Conectado. Verificando/criando diretorio...', REMOTE);
-        console.log(await sh(`mkdir -p ${REMOTE} && chmod 755 ${REMOTE} && ls -ld ${REMOTE}`));
-        console.log('[SSH] Verificando configuracao do nginx...');
-        console.log(await sh(`grep -A5 'location.*download' /etc/nginx/sites-enabled/livego.lat 2>/dev/null || grep -A5 'location.*download' /etc/nginx/conf.d/livego.lat 2>/dev/null || echo 'Nginx config not found in standard paths'`));
-        console.log('[SSH] Upload para', REMOTE, `(md5 ${md5})`);
+        console.log('[SSH] Conectado. Verificando diretorio de destino (sem alterar permissoes)...', REMOTE);
+        console.log(await sh(`mkdir -p ${REMOTE} && ls -ld ${REMOTE}`));
+        console.log('[SSH] Upload SOMENTE para', REMOTE, `(md5 ${md5})`);
         await put(copyTarget, apkName);
         await put(versionGz, 'app-version.json.gz');
         await put(Buffer.from(versionJsonText), 'app-version.json');
         console.log(await sh(`gzip -t ${REMOTE}/app-version.json.gz 2>/dev/null && gunzip -c ${REMOTE}/app-version.json.gz 2>/dev/null && echo`));
-        console.log('[3] app.apk -> copia da versao nova (server-side)...');
-        console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && chmod 644 ${REMOTE}/app.apk ${REMOTE}/app-version.json && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json`));
-        console.log('[4] Verificação local na VPS (curl 127.0.0.1)...');
+        console.log('[3] app.apk -> copia da versao nova (server-side, somente em download/)...');
+        console.log(await sh(`cp ${REMOTE}/${apkName} ${REMOTE}/app.apk && chmod 644 ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz && ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz`));
+        console.log('[4] Verificacao local na VPS (curl 127.0.0.1, somente /download/)...');
         console.log(await sh(`curl -skI http://127.0.0.1/download/app.apk 2>/dev/null | head -5`));
         console.log(await sh(`curl -sk http://127.0.0.1/download/app-version.json 2>/dev/null`));
         console.log(await sh(`md5sum ${REMOTE}/app.apk`));
-        console.log('[5] Verificando status do nginx...');
-        console.log(await sh(`systemctl status nginx --no-pager -l || service nginx status`));
+        console.log('[5] Verificando arquivos publicados em', REMOTE);
+        console.log(await sh(`ls -la ${REMOTE}/${apkName} ${REMOTE}/app.apk ${REMOTE}/app-version.json ${REMOTE}/app-version.json.gz`));
         console.log(`MD5 local : ${md5}`);
         console.log(`SHA256 local: ${sha256}`);
         console.log(`Versão: ${VERSION} (versionCode ${VERSION_CODE}) -> apk ${apkName}`);
