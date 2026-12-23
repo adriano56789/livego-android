@@ -62,8 +62,11 @@ const versionJsonText = JSON.stringify(versionJson) + '\n';
 const versionGz = Buffer.from(gzipSync(versionJsonText));
 
 const baseOpts = { host: HOST, port: PORT, username: USER, readyTimeout: 90000, keepaliveInterval: 10000 };
-if (SSH_KEY) baseOpts.privateKey = SSH_KEY;
-else baseOpts.password = PASSWORD;
+// Tenta primeiro a chave SSH (se definida) e cai para senha se a auth falhar.
+const authAttempts = [];
+if (SSH_KEY) authAttempts.push({ privateKey: SSH_KEY, label: 'ssh-key' });
+if (PASSWORD) authAttempts.push({ password: PASSWORD, label: 'password' });
+if (!authAttempts.length) { console.error('FALHA: defina VPS_PASSWORD ou VPS_SSH_KEY'); process.exit(1); }
 
 async function runDeploy(conn) {
   return new Promise((resolve, reject) => {
@@ -116,23 +119,28 @@ async function runDeploy(conn) {
 }
 
 async function connectWithRetry(attempts = 3) {
+  let lastErr;
   for (let i = 1; i <= attempts; i++) {
-    const conn = new Client();
-    try {
-      await new Promise((resolve, reject) => {
-        conn.on('ready', resolve);
-        conn.on('error', reject);
-        conn.connect(baseOpts);
-      });
-      return conn;
-    } catch (e) {
-      console.error(`[SSH] Tentativa ${i}/${attempts} falhou: ${e.message}`);
-      try { conn.end(); } catch (_) {}
-      if (i === attempts) throw e;
-      const delay = 5000 * i;
-      console.log(`[SSH] Aguardando ${delay}ms antes de tentar novamente...`);
-      await new Promise(r => setTimeout(r, delay));
+    for (const auth of authAttempts) {
+      const conn = new Client();
+      try {
+        await new Promise((resolve, reject) => {
+          conn.on('ready', resolve);
+          conn.on('error', reject);
+          conn.connect({ ...baseOpts, ...(auth.privateKey ? { privateKey: auth.privateKey } : {}), ...(auth.password ? { password: auth.password } : {}) });
+        });
+        console.log(`[SSH] Autenticado via ${auth.label}`);
+        return conn;
+      } catch (e) {
+        lastErr = e;
+        console.error(`[SSH] Auth ${auth.label} falhou: ${e.message}`);
+        try { conn.end(); } catch (_) {}
+      }
     }
+    if (i === attempts) throw lastErr;
+    const delay = 5000 * i;
+    console.log(`[SSH] Aguardando ${delay}ms antes de tentar novamente...`);
+    await new Promise(r => setTimeout(r, delay));
   }
 }
 
