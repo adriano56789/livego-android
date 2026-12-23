@@ -37,7 +37,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
+import com.livego.app.data.SocketManager
 import com.livego.app.data.Streamer
+import io.socket.emitter.Emitter
+import org.json.JSONObject
 import com.livego.app.ui.components.LiveGoFooterNav
 import com.livego.app.ui.components.UserAvatarUrl
 import com.livego.app.ui.screens.RegionModal
@@ -138,6 +141,139 @@ fun HomeScreen(
     // Auto-refresh a cada 30s (igual ao web)
     LaunchedEffect(category, selectedCountry, user?.id) {
         while (true) { delay(30_000); load() }
+    }
+
+    val currentCategory by rememberUpdatedState(category)
+    val currentCountry by rememberUpdatedState(selectedCountry)
+
+    // Cards ao vivo em tempo real (web: App.tsx escuta new_live/stream_started/
+    // stream_ended). Sem isto a sala só aparece na aba Popular no próximo polling.
+    DisposableEffect(user?.id) {
+        val uid = user?.id
+        if (uid.isNullOrBlank()) {
+            onDispose { }
+        } else {
+            fun jStr(json: JSONObject, key: String): String =
+                if (!json.has(key) || json.isNull(key)) "" else json.optString(key)
+
+            fun cardFrom(json: JSONObject): Streamer? {
+                val id = jStr(json, "id").ifBlank { jStr(json, "streamId") }
+                    .ifBlank { jStr(json, "streamKey") }.ifBlank { jStr(json, "hostId") }
+                val hostId = jStr(json, "hostId").ifBlank { jStr(json, "userId") }.ifBlank { id }
+                if (id.isBlank() && hostId.isBlank()) return null
+                val cardId = id.ifBlank { hostId }
+                val cardHostId = hostId.ifBlank { cardId }
+                return Streamer(
+                    id = cardId,
+                    streamId = jStr(json, "streamId").ifBlank { null },
+                    streamKey = jStr(json, "streamKey").ifBlank { cardId },
+                    name = jStr(json, "name").ifBlank { jStr(json, "userName") }
+                        .ifBlank { "Transmissão ao vivo" },
+                    avatar = jStr(json, "avatar").ifBlank { jStr(json, "userAvatar") }
+                        .ifBlank { null },
+                    hostId = cardHostId,
+                    viewers = json.optInt("viewers", 0),
+                    isLive = true,
+                    streamStatus = jStr(json, "streamStatus").ifBlank { "active" },
+                    category = jStr(json, "category").ifBlank { "popular" },
+                    country = jStr(json, "country").ifBlank { null },
+                    isPrivate = if (json.has("isPrivate") && !json.isNull("isPrivate")) json.optBoolean("isPrivate") else null,
+                    entryFee = if (json.has("entryFee") && !json.isNull("entryFee")) json.optInt("entryFee") else null,
+                )
+            }
+
+            fun matchesCurrentView(card: Streamer): Boolean {
+                val tabOk = when (currentCategory) {
+                    "popular", "all", "new" -> true
+                    "private" -> card.isPrivate == true
+                    "followed", "nearby" -> false // exige relação/geo: deixa o polling
+                    else -> card.category == currentCategory
+                }
+                if (!tabOk) return false
+                val sel = currentCountry.lowercase()
+                if (sel.isBlank() || sel == "icon_globe") return true
+                val c = (card.country ?: "").lowercase().trim()
+                return c.isNotEmpty() && (c == sel || COUNTRY_NAME_TO_CODE[c] == sel)
+            }
+
+            fun matchesCard(card: Streamer, data: JSONObject): Boolean {
+                val streamId = jStr(data, "streamId").ifBlank { jStr(data, "id") }
+                    .ifBlank { jStr(data, "streamKey") }
+                val hostId = jStr(data, "hostId").ifBlank { jStr(data, "userId") }
+                val sidNorm = streamId.removePrefix("stream_")
+                return (streamId.isNotEmpty() &&
+                    (card.id == streamId || card.streamKey == streamId || card.streamId == streamId)) ||
+                    (sidNorm.isNotEmpty() && (card.id == sidNorm || card.hostId == sidNorm)) ||
+                    (hostId.isNotEmpty() && (card.hostId == hostId || card.id == hostId))
+            }
+
+            val onNewLive = Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                val card = cardFrom(json) ?: return@Listener
+                scope.launch {
+                    if (!matchesCurrentView(card)) return@launch
+                    val list = streams.toMutableList()
+                    val idx = list.indexOfFirst { c ->
+                        (c.id.isNotBlank() && c.id == card.id) ||
+                            (c.streamKey != null && c.streamKey == card.streamKey) ||
+                            (c.hostId != null && c.hostId == card.hostId)
+                    }
+                    if (idx >= 0) {
+                        val old = list[idx]
+                        list[idx] = old.copy(
+                            name = card.name.ifBlank { old.name },
+                            avatar = card.avatar ?: old.avatar,
+                            streamKey = old.streamKey ?: card.streamKey,
+                            streamId = old.streamId ?: card.streamId,
+                            isLive = true,
+                            streamStatus = "active",
+                            viewers = if ((card.viewers ?: 0) > 0) card.viewers else old.viewers,
+                            category = card.category ?: old.category,
+                            country = card.country ?: old.country,
+                            isPrivate = card.isPrivate ?: old.isPrivate,
+                            entryFee = card.entryFee ?: old.entryFee,
+                        )
+                    } else {
+                        list.add(0, card)
+                    }
+                    streams = list
+                }
+            }
+
+            val onRemoveLive = Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch { streams = streams.filterNot { matchesCard(it, json) } }
+            }
+
+            val onStreamUpdated = Emitter.Listener { args ->
+                val json = args?.firstOrNull() as? JSONObject ?: return@Listener
+                scope.launch {
+                    streams = streams.map { card ->
+                        if (!matchesCard(card, json)) card
+                        else card.copy(
+                            isPrivate = if (json.has("isPrivate") && !json.isNull("isPrivate")) json.optBoolean("isPrivate") else card.isPrivate,
+                            entryFee = if (json.has("entryFee") && !json.isNull("entryFee")) json.optInt("entryFee") else card.entryFee,
+                        )
+                    }
+                }
+            }
+
+            SocketManager.on("new_live", onNewLive)
+            SocketManager.on("stream_started", onNewLive)
+            SocketManager.on("stream_updated", onStreamUpdated)
+            SocketManager.on("stream_ended", onRemoveLive)
+            SocketManager.on("stream_stopped", onRemoveLive)
+            SocketManager.on("card_removed", onRemoveLive)
+
+            onDispose {
+                SocketManager.off("new_live", onNewLive)
+                SocketManager.off("stream_started", onNewLive)
+                SocketManager.off("stream_updated", onStreamUpdated)
+                SocketManager.off("stream_ended", onRemoveLive)
+                SocketManager.off("stream_stopped", onRemoveLive)
+                SocketManager.off("card_removed", onRemoveLive)
+            }
+        }
     }
 
     Box(Modifier.fillMaxSize().background(BgDark)) {

@@ -196,7 +196,10 @@ class PublishEngine(
         }
         waitForIceGathering(connection)
 
-        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), offer.description)
+        // Igual ao web: envia o localDescription final (codecs escolhidos +
+        // candidatos ICE coletados), não o offer anterior ao gathering.
+        val finalOffer = connection.localDescription?.description ?: modifiedOffer
+        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), finalOffer)
         val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
         suspendCancellableCoroutine<Unit> { cont ->
             connection.setRemoteDescription(object : SdpObserverAdapter() {
@@ -363,8 +366,14 @@ class PublishEngine(
 
     private fun toWhipResourceUrl(location: String): String? {
         return try {
-            if (location.startsWith("http")) location
-            else "${com.livego.app.core.Env.API_BASE_URL}$location"
+            when {
+                location.startsWith("http") -> location
+                // SRS devolve Location relativo /rtc/v1/whip/?action=delete...;
+                // o caminho público do nginx é /api/rtc/v1/whip/.
+                location.startsWith("/api/") -> "${com.livego.app.core.Env.API_BASE_URL}$location"
+                location.startsWith("/") -> "${com.livego.app.core.Env.API_BASE_URL}/api$location"
+                else -> "${com.livego.app.core.Env.API_BASE_URL}/api/$location"
+            }
         } catch (_: Exception) { null }
     }
 

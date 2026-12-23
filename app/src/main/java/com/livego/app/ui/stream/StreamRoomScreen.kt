@@ -1667,7 +1667,9 @@ fun StreamRoomScreen(
             android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
             LiveGoDebug.log("PUBLISH", "tentativa ${attempt + 1} iniciada")
             LiveGoDebug.log("PUBLISH", "URL=${com.livego.app.core.Env.whipPublishUrl(streamKey)}")
-            engine.start(com.livego.app.core.Env.whipPublishUrl(streamKey), iceConfig)
+            kotlinx.coroutines.withTimeout(15_000L) {
+                engine.start(com.livego.app.core.Env.whipPublishUrl(streamKey), iceConfig)
+            }
             LiveGoDebug.log("PUBLISH", "engine.start() retornou OK (conectado)")
             isVideoPlaying = true
             if (!publishAnnounced) {

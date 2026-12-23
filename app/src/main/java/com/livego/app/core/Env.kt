@@ -17,13 +17,16 @@ object Env {
     val defaultStunUrls: List<String>
         get() = listOf(STUN_URL, "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
 
+    // O nginx de produção do livego.lat só encaminha /api/rtc/v1/whip/ e
+    // /api/rtc/v1/whep/ para o SRS (127.0.0.1:1985), igual ao mediaConfig do web.
+    // O caminho direto /rtc/v1/... não é roteado e cai na página estática do site.
     fun whepPlayUrl(streamId: String): String {
         val normalized = if (streamId.startsWith("stream_")) streamId else "stream_$streamId"
-        return "$SRS_RTC_BASE_URL/rtc/v1/whep/?app=live&stream=${java.net.URLEncoder.encode(normalized, "UTF-8")}"
+        return "$SRS_RTC_BASE_URL/api/rtc/v1/whep/?app=live&stream=${java.net.URLEncoder.encode(normalized, "UTF-8")}"
     }
 
     fun whipPublishUrl(streamKey: String): String {
         val normalized = if (streamKey.startsWith("stream_")) streamKey else "stream_$streamKey"
-        return "$SRS_RTC_BASE_URL/rtc/v1/whip/?app=live&stream=${java.net.URLEncoder.encode(normalized, "UTF-8")}"
+        return "$SRS_RTC_BASE_URL/api/rtc/v1/whip/?app=live&stream=${java.net.URLEncoder.encode(normalized, "UTF-8")}"
     }
 }
