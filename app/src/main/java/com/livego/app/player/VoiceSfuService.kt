@@ -9,8 +9,6 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.util.Log
 import com.livego.app.core.Env
-import com.livego.app.services.WebRtcSdp
-import com.livego.app.services.applySrsDefaults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -106,37 +104,25 @@ class VoiceSfuService(private val context: Context) {
 
     private fun rtcConfig() = PeerConnection.RTCConfiguration(
         Env.defaultStunUrls.map { PeerConnection.IceServer.builder(it).createIceServer() }
-    ).applySrsDefaults()
+    ).apply {
+        sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+        continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
+    }
 
     private fun observer(tag: String, onRemoteAudio: ((MediaStream) -> Unit)? = null) =
         object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
-                Log.d("VoiceSFU", "$tag ICE state: $state")
-                when (state) {
-                    PeerConnection.IceConnectionState.CHECKING ->
-                        Log.d("VoiceSFU", "$tag ICE CHECKING — aguardando rota UDP/candidatos")
-                    PeerConnection.IceConnectionState.DISCONNECTED ->
-                        Log.w("VoiceSFU", "$tag ICE DISCONNECTED")
-                    PeerConnection.IceConnectionState.CONNECTED,
-                    PeerConnection.IceConnectionState.COMPLETED ->
-                        Log.d("VoiceSFU", "$tag ICE conectado")
-                    else -> Unit
-                }
+                Log.d("VoiceSFU", "$tag ICE: $state")
                 state?.let { callbacks?.onPeerState(tag, it) }
                 if (state == PeerConnection.IceConnectionState.FAILED) {
                     callbacks?.onError("Conexão de voz perdida")
                 }
             }
             override fun onIceConnectionReceivingChange(receiving: Boolean) {}
-            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {
-                Log.d("VoiceSFU", "$tag ICE gathering: $state")
-            }
+            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {}
             override fun onIceCandidate(candidate: IceCandidate?) {
-                candidate?.let {
-                    Log.d("VoiceSFU", "$tag ICE candidate: ${it.sdp}")
-                    trickle(tag, it)
-                }
+                candidate?.let { trickle(tag, it) }
             }
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onAddStream(stream: MediaStream?) {
@@ -193,15 +179,11 @@ class VoiceSfuService(private val context: Context) {
 
         // Offer → espera ICE gathering → POST WHIP (com retry p/ RtcStreamBusy)
         val offer = createOffer(pc)
-        val bundleOffer = SessionDescription(
-            SessionDescription.Type.OFFER,
-            WebRtcSdp.ensureBundle(offer.description),
-        )
-        pc.setLocalDescription(SimpleSdpObserver(), bundleOffer)
+        pc.setLocalDescription(SimpleSdpObserver(), offer)
         waitIceGathering(pc)
 
-        val localSdp = WebRtcSdp.ensureBundle(pc.localDescription?.description ?: offer.description)
-        val munged = WebRtcSdp.ensureBundle(mungeSpeechSdp(localSdp))
+        val localSdp = pc.localDescription?.description ?: offer.description
+        val munged = mungeSpeechSdp(localSdp)
         val whipUrl = com.livego.app.core.Env.whipPublishUrl(streamKey)
 
         var lastErr: Exception? = null
@@ -318,23 +300,17 @@ class VoiceSfuService(private val context: Context) {
                 // WHEP: offer recvonly — o SRS empurra o áudio do publicador.
                 pc.addTransceiver(
                     org.webrtc.MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,
-                    RtpTransceiver.RtpTransceiverInit(
-                        RtpTransceiver.RtpTransceiverDirection.RECV_ONLY
-                    ),
+                    RtpTransceiver.RtpTransceiverInit(),
                 )
 
                 val offer = createOffer(pc, MediaConstraints().apply {
                     mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
                 })
-                val bundleOffer = SessionDescription(
-                    SessionDescription.Type.OFFER,
-                    WebRtcSdp.ensureBundle(offer.description),
-                )
-                pc.setLocalDescription(SimpleSdpObserver(), bundleOffer)
+                pc.setLocalDescription(SimpleSdpObserver(), offer)
                 waitIceGathering(pc)
 
                 val url = com.livego.app.core.Env.whepPlayUrl("voice_${roomId}_$peerId")
-                val sdp = WebRtcSdp.ensureBundle(pc.localDescription?.description ?: offer.description)
+                val sdp = pc.localDescription?.description ?: offer.description
                 val result = postWhep(url, sdp)
                 result.resourceUrl?.let { whepResourceMap[peerId] = it }
                 pc.setRemoteDescription(SimpleSdpObserver(),
@@ -498,7 +474,7 @@ class VoiceSfuService(private val context: Context) {
         scope.launch(Dispatchers.IO) {
             try {
                 val url = resUrl.ifBlank {
-                    "${com.livego.app.core.Env.SRS_RTC_BASE_URL}/rtc/v1/whip/?action=delete&session=${java.net.URLEncoder.encode(sid, "UTF-8")}"
+                    "${com.livego.app.core.Env.API_BASE_URL}/api/rtc/v1/whip/?action=delete&session=${java.net.URLEncoder.encode(sid, "UTF-8")}"
                 }
                 http.newCall(Request.Builder().url(url).delete().build()).execute().close()
             } catch (_: Exception) {}

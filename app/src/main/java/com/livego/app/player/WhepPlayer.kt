@@ -5,8 +5,6 @@ import android.util.Log
 import com.livego.app.core.Env
 import com.livego.app.data.ApiClient
 import com.livego.app.data.TokenStore
-import com.livego.app.services.WebRtcSdp
-import com.livego.app.services.applySrsDefaults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -29,7 +27,6 @@ import java.util.concurrent.TimeUnit
 class WhepPlayer(private val context: Context) {
 
     private var factory: PeerConnectionFactory? = null
-    private var eglBase: EglBase? = null
     @Volatile private var peerConnection: PeerConnection? = null
     private var remoteStream: MediaStream? = null
     private val remoteAudioTracks = java.util.concurrent.CopyOnWriteArrayList<AudioTrack>()
@@ -86,13 +83,8 @@ class WhepPlayer(private val context: Context) {
         val options = PeerConnectionFactory.Options().apply {
             networkIgnoreMask = 0
         }
-        val egl = EglBase.create()
-        eglBase = egl
-        val eglContext = egl.eglBaseContext
         factory = PeerConnectionFactory.builder()
             .setOptions(options)
-            .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
-            .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
             .createPeerConnectionFactory()
     }
 
@@ -113,34 +105,24 @@ class WhepPlayer(private val context: Context) {
         val iceServers = Env.defaultStunUrls.map {
             PeerConnection.IceServer.builder(it).createIceServer()
         }
-        val rtcConfig = PeerConnection.RTCConfiguration(iceServers).applySrsDefaults()
+        val rtcConfig = PeerConnection.RTCConfiguration(iceServers).apply {
+            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
+        }
 
         lateinit var pc: PeerConnection
         pc = factory!!.createPeerConnection(rtcConfig, object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
                 Log.d("WhepPlayer", "ICE state: $state")
-                when (state) {
-                    PeerConnection.IceConnectionState.CHECKING ->
-                        Log.d("WhepPlayer", "ICE CHECKING — aguardando rota UDP/candidatos")
-                    PeerConnection.IceConnectionState.CONNECTED,
-                    PeerConnection.IceConnectionState.COMPLETED ->
-                        Log.d("WhepPlayer", "ICE conectado — mídia remota chegando")
-                    PeerConnection.IceConnectionState.DISCONNECTED ->
-                        Log.w("WhepPlayer", "ICE DISCONNECTED — rede instável")
-                    PeerConnection.IceConnectionState.FAILED,
-                    PeerConnection.IceConnectionState.CLOSED ->
-                        reportFailure("Conexão perdida ($state)", pc)
-                    else -> Unit
+                if (state == PeerConnection.IceConnectionState.FAILED ||
+                    state == PeerConnection.IceConnectionState.CLOSED) {
+                    reportFailure("Conexão perdida ($state)", pc)
                 }
             }
             override fun onIceConnectionReceivingChange(receiving: Boolean) {}
-            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {
-                Log.d("WhepPlayer", "ICE gathering: $state")
-            }
-            override fun onIceCandidate(candidate: IceCandidate?) {
-                Log.d("WhepPlayer", "ICE candidate: ${candidate?.sdp}")
-            }
+            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {}
+            override fun onIceCandidate(candidate: IceCandidate?) {}
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onAddStream(stream: MediaStream?) {
                 stream?.let {
@@ -196,10 +178,6 @@ class WhepPlayer(private val context: Context) {
         pc.createOffer(object : SdpObserverAdapter() {
             override fun onCreateSuccess(sdp: SessionDescription?) {
                 if (sdp == null) { reportFailure("createOffer: sdp nulo", pc); return }
-                val offerSdp = SessionDescription(
-                    SessionDescription.Type.OFFER,
-                    WebRtcSdp.ensureBundle(sdp.description ?: ""),
-                )
                 pc.setLocalDescription(object : SdpObserverAdapter() {
                     override fun onSetSuccess() {
                         scope.launch(Dispatchers.IO) {
@@ -219,9 +197,8 @@ class WhepPlayer(private val context: Context) {
                                 }
                                 awaitIceGatheringComplete(pc)
                                 if (peerConnection !== pc) return@launch
-                                val finalSdp = WebRtcSdp.ensureBundle(
-                                    pc.localDescription?.description ?: offerSdp.description
-                                )
+                                val finalSdp = pc.localDescription?.description
+                                    ?: throw IllegalStateException("WHEP sem SDP local")
                                 val playToken = access?.get("playToken")?.toString().orEmpty()
                                 sendOffer(withPlayToken(whepUrl, playToken), finalSdp, pc)
                             } catch (e: Exception) {
@@ -232,7 +209,7 @@ class WhepPlayer(private val context: Context) {
                     override fun onSetError(err: String) {
                         reportFailure("setLocalDescription: $err", pc)
                     }
-                }, offerSdp)
+                }, sdp)
             }
             override fun onCreateError(err: String) {
                 reportFailure("createOffer: $err", pc)
@@ -350,8 +327,6 @@ class WhepPlayer(private val context: Context) {
         stop()
         try { factory?.dispose() } catch (_: Exception) {}
         factory = null
-        try { eglBase?.release() } catch (_: Exception) {}
-        eglBase = null
     }
 }
 

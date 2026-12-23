@@ -7,7 +7,9 @@ import com.haishinkit.rtc.RtcSession
 import com.haishinkit.rtc.RtcVideoCodec
 import com.haishinkit.view.HkSurfaceView
 import java.lang.ref.WeakReference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 class HaishinWhepPlayer(private val context: Context) {
     private var session: RtcSession? = null
@@ -30,7 +32,9 @@ class HaishinWhepPlayer(private val context: Context) {
             .build() as RtcSession
         session = s
         previewView?.dataSource = WeakReference(s.stream)
-        s.connect().getOrThrow()
+        // Não bloquear a thread principal: o future do connect precisa dos
+        // callbacks da sessão e a UI ficaria presa em "Carregando live...".
+        withContext(Dispatchers.IO) { s.connect().getOrThrow() }
     }
 
     fun stop() {

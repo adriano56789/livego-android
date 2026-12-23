@@ -36,7 +36,11 @@ import com.haishinkit.rtc.RtcSession
 
 import com.haishinkit.view.HkSurfaceView
 
+import kotlinx.coroutines.Dispatchers
+
 import kotlinx.coroutines.runBlocking
+
+import kotlinx.coroutines.withContext
 
 import java.lang.ref.WeakReference
 
@@ -206,7 +210,11 @@ class HaishinWhipPublisher(
         Log.d("HaishinWhip", "codec=$codec sampleRate=${s.stream.audioSetting.sampleRate} iceCount=${config.iceServers.size}")
         Log.d("HaishinWhip", "SDP/ICE: ok")
 
-        s.connect().getOrThrow()
+        // connect().get() bloqueia até o WHIP responder. Fora da thread
+        // principal, senão a UI congela em "Conectando transmissão..." e os
+        // callbacks da sessão (que voltam para a main) nunca rodam.
+
+        withContext(Dispatchers.IO) { s.connect().getOrThrow() }
 
         Log.d("HaishinWhip", "conectado — transmissao ativa")
 

@@ -70,7 +70,6 @@ class PublishEngine(
 
     private var pc: PeerConnection? = null
     private var factory: PeerConnectionFactory? = null
-    private var ownedEglBase: EglBase? = null
     private var media: LocalMedia? = null
     private var streamKey = ""
     private var destroyed = false
@@ -102,25 +101,8 @@ class PublishEngine(
                 .setEnableInternalTracer(false)
                 .createInitializationOptions()
         )
-        val options = PeerConnectionFactory.Options().apply { networkIgnoreMask = 0 }
-        val egl = EglBase.create()
-        ownedEglBase = egl
-        val eglContext = egl.eglBaseContext
-        val audioAdm = try {
-            org.webrtc.audio.JavaAudioDeviceModule.builder(ctx)
-                .setUseHardwareAcousticEchoCanceler(true)
-                .setUseHardwareNoiseSuppressor(true)
-                .createAudioDeviceModule()
-        } catch (e: Exception) {
-            Log.w("PublishEngine", "ADM falhou: ${e.message}")
-            null
-        }
-        factory = PeerConnectionFactory.builder()
-            .setOptions(options)
-            .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
-            .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
-            .apply { if (audioAdm != null) setAudioDeviceModule(audioAdm) }
-            .createPeerConnectionFactory()
+        val options = PeerConnectionFactory.Options()
+        factory = PeerConnectionFactory.builder().setOptions(options).createPeerConnectionFactory()
     }
 
     suspend fun start(key: String, preCaptured: LocalMedia? = null) {
@@ -154,17 +136,12 @@ class PublishEngine(
         val connection = factory!!.createPeerConnection(
             PeerConnection.RTCConfiguration(Env.defaultStunUrls.map {
                 PeerConnection.IceServer.builder(it).createIceServer()
-            }).applySrsDefaults(),
+            }).apply {
+                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            },
             object : PeerConnection.Observer {
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
-                    Log.d("PublishEngine", "ICE state: $s")
                     when (s) {
-                        PeerConnection.IceConnectionState.CHECKING -> {
-                            Log.d("PublishEngine", "ICE CHECKING — aguardando rota UDP/candidatos")
-                        }
-                        PeerConnection.IceConnectionState.DISCONNECTED -> {
-                            Log.w("PublishEngine", "ICE DISCONNECTED — rede instável")
-                        }
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED -> {
                             Log.d("PublishEngine", "ICE conectado — transmissão ativa")
@@ -180,12 +157,8 @@ class PublishEngine(
                         else -> {}
                     }
                 }
-                override fun onIceCandidate(c: IceCandidate?) {
-                    Log.d("PublishEngine", "ICE candidate: ${c?.sdp}")
-                }
-                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
-                    Log.d("PublishEngine", "ICE gathering: $s")
-                }
+                override fun onIceCandidate(c: IceCandidate?) {}
+                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {}
                 override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
                 override fun onIceConnectionReceivingChange(r: Boolean) {}
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
@@ -213,7 +186,7 @@ class PublishEngine(
         }
 
         // Modify SDP to prefer codecs and avoid H.264 baseline level 3.1
-        val modifiedOffer = WebRtcSdp.ensureBundle(preferCodecsInSdp(offer.description, config.videoCodec))
+        val modifiedOffer = preferCodecsInSdp(offer.description, config.videoCodec)
 
         suspendCancellableCoroutine<Unit> { cont ->
             connection.setLocalDescription(object : SdpObserverAdapter() {
@@ -223,8 +196,7 @@ class PublishEngine(
         }
         waitForIceGathering(connection)
 
-        val finalOffer = WebRtcSdp.ensureBundle(connection.localDescription?.description ?: modifiedOffer)
-        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), finalOffer)
+        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), offer.description)
         val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
         suspendCancellableCoroutine<Unit> { cont ->
             connection.setRemoteDescription(object : SdpObserverAdapter() {
@@ -250,16 +222,15 @@ class PublishEngine(
      * Modify SDP to prefer specified codec (default H.264) first
      */
     private fun preferCodecsInSdp(sdp: String, preferredCodec: String? = null): String {
-        val lines = sdp.replace("\r\n", "\n").split("\n").toMutableList()
+        val lines = sdp.split("\n").toMutableList()
         val mLineIndex = lines.indexOfFirst { it.startsWith("m=video") }
         if (mLineIndex == -1) return sdp
 
-        val mLine = lines[mLineIndex].trim()
+        val mLine = lines[mLineIndex]
         val parts = mLine.split(" ")
-        if (parts.size < 4) return sdp
         val port = parts[1]
         val proto = parts[2]
-        val codecs = parts.drop(3).map { it.trim() }.filter { it.isNotEmpty() }
+        val codecs = parts.drop(3)
 
         // Get codec payloads from rtpmap lines
         val rtpMapLines = lines.filter { it.startsWith("a=rtpmap:") }
@@ -270,7 +241,7 @@ class PublishEngine(
             codecMap[payload] = name
         }
 
-        // Reorder codecs: preferred/H264 first, then VP8/VP9, then others
+        // Reorder codecs: preferred/H264 first, then VP8, then others (sem VP9)
         val reorderedCodecs = mutableListOf<String>()
 
         val targetCodec = preferredCodec ?: "H264"
@@ -288,16 +259,34 @@ class PublishEngine(
             }
         }
 
-        // Add VP8 and VP9 as fallback
-        val vp8Payload = codecMap.entries.find { it.value == "VP8" }?.key
-        val vp9Payload = codecMap.entries.find { it.value == "VP9" }?.key
-        if (vp8Payload != null && !reorderedCodecs.contains(vp8Payload)) reorderedCodecs.add(vp8Payload)
-        if (vp9Payload != null && !reorderedCodecs.contains(vp9Payload)) reorderedCodecs.add(vp9Payload)
+        // VP9 removido: incompatível com o SRS e causava tela preta.
+        val vp9Payloads = codecMap.entries.filter { it.value == "VP9" }.map { it.key }.toSet()
+        val vp9RtxPayloads = codecMap.entries.filter { it.value == "RTX" }.map { it.key }.filter { p ->
+            lines.any { it.startsWith("a=fmtp:$p ") && vp9Payloads.any { vp -> it.contains("apt=$vp") } }
+        }.toSet()
+        val banned = vp9Payloads + vp9RtxPayloads
 
-        // Add remaining codecs
+        // Add VP8 as fallback
+        val vp8Payload = codecMap.entries.find { it.value == "VP8" }?.key
+        if (vp8Payload != null && vp8Payload !in banned && !reorderedCodecs.contains(vp8Payload)) reorderedCodecs.add(vp8Payload)
+
+        // Add remaining codecs (exceto VP9/RTX do VP9)
         for (codec in codecs) {
+            if (codec in banned) continue
             if (!reorderedCodecs.contains(codec)) {
                 reorderedCodecs.add(codec)
+            }
+        }
+        reorderedCodecs.removeAll { it in banned }
+        if (banned.isNotEmpty()) {
+            lines.removeAll { line ->
+                val p = when {
+                    line.startsWith("a=rtpmap:") -> line.substringAfter("a=rtpmap:").substringBefore(" ")
+                    line.startsWith("a=fmtp:") -> line.substringAfter("a=fmtp:").substringBefore(" ")
+                    line.startsWith("a=rtcp-fb:") -> line.substringAfter("a=rtcp-fb:").substringBefore(" ")
+                    else -> ""
+                }
+                p.isNotEmpty() && p in banned
             }
         }
 
@@ -375,7 +364,7 @@ class PublishEngine(
     private fun toWhipResourceUrl(location: String): String? {
         return try {
             if (location.startsWith("http")) location
-            else "${com.livego.app.core.Env.SRS_RTC_BASE_URL}$location"
+            else "${com.livego.app.core.Env.API_BASE_URL}$location"
         } catch (_: Exception) { null }
     }
 
@@ -430,12 +419,6 @@ class PublishEngine(
     fun destroy() {
         destroyed = true
         stop()
-        if (sharedFactory == null) {
-            try { factory?.dispose() } catch (_: Exception) {}
-            factory = null
-            try { ownedEglBase?.release() } catch (_: Exception) {}
-            ownedEglBase = null
-        }
         listeners.clear()
     }
 }

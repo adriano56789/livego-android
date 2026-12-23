@@ -7,10 +7,9 @@ package com.livego.app.core
 object Env {
     const val API_BASE_URL = "https://livego.lat"
     const val WS_URL = "https://livego.lat"
-    // Vídeo WebRTC vai direto ao host do SRS (sem Cloudflare). O Cloudflare
-    // injeta o próprio IP como candidato ICE, que não aceita UDP 8000, e a
-    // conexão WebRTC expira. O LiveKit permanece separado para voz/chamadas.
-    const val SRS_RTC_BASE_URL = "https://rtc.livego.lat"
+    // Vídeo WebRTC vai diretamente ao host do SRS. O LiveKit permanece
+    // separado para voz/chamadas e não recebe a captura de vídeo.
+    const val SRS_RTC_BASE_URL = "https://livego.lat"
 
     // STUN/TURN do coturn na VPS (IP direto: livego.lat está atrás do Cloudflare
     // e não roteia as portas 3478/5349).
