@@ -32,6 +32,7 @@ data class WhepResult(
 
 object WhepClient {
     private var sharedFactory: PeerConnectionFactory? = null
+    private var sharedEglBase: EglBase? = null
 
     @Synchronized
     fun ensureFactory(context: Context) {
@@ -41,8 +42,13 @@ object WhepClient {
                 .setEnableInternalTracer(false)
                 .createInitializationOptions()
         )
+        val egl = EglBase.create()
+        sharedEglBase = egl
+        val eglContext = egl.eglBaseContext
         sharedFactory = PeerConnectionFactory.builder()
-            .setOptions(PeerConnectionFactory.Options())
+            .setOptions(PeerConnectionFactory.Options().apply { networkIgnoreMask = 0 })
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
+            .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
             .createPeerConnectionFactory()
     }
 
@@ -67,21 +73,33 @@ object WhepClient {
         }
         val receivedTracks = mutableListOf<MediaStreamTrack>()
         val pc = factory.createPeerConnection(
-            PeerConnection.RTCConfiguration(iceServers).apply {
-                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-                continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
-            },
+            PeerConnection.RTCConfiguration(iceServers).applySrsDefaults(),
             object : PeerConnection.Observer {
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
                     Log.d("WhepClient", "ICE: $s")
+                    when (s) {
+                        PeerConnection.IceConnectionState.CHECKING ->
+                            Log.d("WhepClient", "ICE CHECKING — aguardando rota UDP/candidatos")
+                        PeerConnection.IceConnectionState.CONNECTED,
+                        PeerConnection.IceConnectionState.COMPLETED ->
+                            Log.d("WhepClient", "ICE conectado — recebendo mídia do SRS")
+                        PeerConnection.IceConnectionState.DISCONNECTED ->
+                            Log.w("WhepClient", "ICE DISCONNECTED")
+                        else -> Unit
+                    }
                 }
-                override fun onIceCandidate(c: IceCandidate?) { trickleIce(c) }
+                override fun onIceCandidate(c: IceCandidate?) {
+                    Log.d("WhepClient", "ICE candidate: ${c?.sdp}")
+                    trickleIce(c)
+                }
                 override fun onAddTrack(r: RtpReceiver?, s: Array<out MediaStream>?) {
                     r?.track()?.let { track -> receivedTracks += track }
                 }
                 override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
                 override fun onIceConnectionReceivingChange(r: Boolean) {}
-                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {}
+                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
+                    Log.d("WhepClient", "ICE gathering: $s")
+                }
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
                 override fun onAddStream(s: MediaStream?) {}
                 override fun onRemoveStream(s: MediaStream?) {}
@@ -113,13 +131,13 @@ object WhepClient {
             }, MediaConstraints())
         }
 
-        // Modify SDP to prefer VP8/VP9 over H.264 baseline
-        val modifiedOffer = preferCodecs(offer.description)
+        // Modify SDP to prefer H.264 over VP8/VP9 and guarantee BUNDLE.
+        val finalOfferSdp = WebRtcSdp.ensureBundle(preferCodecs(offer.description))
         suspendCancellableCoroutine<Unit> { cont ->
             pc.setLocalDescription(object : SdpObserverAdapter() {
                 override fun onSetSuccess() { cont.resume(Unit) }
                 override fun onSetError(err: String) { cont.resumeWithException(Exception(err)) }
-            }, SessionDescription(SessionDescription.Type.OFFER, modifiedOffer))
+            }, SessionDescription(SessionDescription.Type.OFFER, finalOfferSdp))
         }
 
         val access = accessDeferred.await()
@@ -135,7 +153,7 @@ object WhepClient {
         val playToken = access?.get("playToken")?.toString() ?: ""
 
         val url = buildWhepUrl(streamKey, layer) + "&playToken=$playToken"
-        val answerSdp = postWhep(url, offer)
+        val answerSdp = postWhep(url, SessionDescription(SessionDescription.Type.OFFER, finalOfferSdp))
         val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
         suspendCancellableCoroutine<Unit> { cont ->
             pc.setRemoteDescription(object : SdpObserverAdapter() {
@@ -206,15 +224,16 @@ object WhepClient {
      * Reorders video codecs in the SDP m=video line to put H.264 first.
      */
     private fun preferCodecs(sdp: String): String {
-        val lines = sdp.split("\n").toMutableList()
+        val lines = sdp.replace("\r\n", "\n").split("\n").toMutableList()
         val mLineIndex = lines.indexOfFirst { it.startsWith("m=video") }
         if (mLineIndex == -1) return sdp
 
-        val mLine = lines[mLineIndex]
+        val mLine = lines[mLineIndex].trim()
         val parts = mLine.split(" ")
+        if (parts.size < 4) return sdp
         val port = parts[1]
         val proto = parts[2]
-        val codecs = parts.drop(3)
+        val codecs = parts.drop(3).map { it.trim() }.filter { it.isNotEmpty() }
 
         // Get codec payloads from rtpmap lines
         val rtpMapLines = lines.filter { it.startsWith("a=rtpmap:") }

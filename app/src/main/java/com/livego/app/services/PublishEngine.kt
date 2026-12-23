@@ -70,6 +70,7 @@ class PublishEngine(
 
     private var pc: PeerConnection? = null
     private var factory: PeerConnectionFactory? = null
+    private var ownedEglBase: EglBase? = null
     private var media: LocalMedia? = null
     private var streamKey = ""
     private var destroyed = false
@@ -101,8 +102,25 @@ class PublishEngine(
                 .setEnableInternalTracer(false)
                 .createInitializationOptions()
         )
-        val options = PeerConnectionFactory.Options()
-        factory = PeerConnectionFactory.builder().setOptions(options).createPeerConnectionFactory()
+        val options = PeerConnectionFactory.Options().apply { networkIgnoreMask = 0 }
+        val egl = EglBase.create()
+        ownedEglBase = egl
+        val eglContext = egl.eglBaseContext
+        val audioAdm = try {
+            org.webrtc.audio.JavaAudioDeviceModule.builder(ctx)
+                .setUseHardwareAcousticEchoCanceler(true)
+                .setUseHardwareNoiseSuppressor(true)
+                .createAudioDeviceModule()
+        } catch (e: Exception) {
+            Log.w("PublishEngine", "ADM falhou: ${e.message}")
+            null
+        }
+        factory = PeerConnectionFactory.builder()
+            .setOptions(options)
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
+            .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
+            .apply { if (audioAdm != null) setAudioDeviceModule(audioAdm) }
+            .createPeerConnectionFactory()
     }
 
     suspend fun start(key: String, preCaptured: LocalMedia? = null) {
@@ -136,12 +154,17 @@ class PublishEngine(
         val connection = factory!!.createPeerConnection(
             PeerConnection.RTCConfiguration(Env.defaultStunUrls.map {
                 PeerConnection.IceServer.builder(it).createIceServer()
-            }).apply {
-                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-            },
+            }).applySrsDefaults(),
             object : PeerConnection.Observer {
                 override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
+                    Log.d("PublishEngine", "ICE state: $s")
                     when (s) {
+                        PeerConnection.IceConnectionState.CHECKING -> {
+                            Log.d("PublishEngine", "ICE CHECKING — aguardando rota UDP/candidatos")
+                        }
+                        PeerConnection.IceConnectionState.DISCONNECTED -> {
+                            Log.w("PublishEngine", "ICE DISCONNECTED — rede instável")
+                        }
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED -> {
                             Log.d("PublishEngine", "ICE conectado — transmissão ativa")
@@ -157,8 +180,12 @@ class PublishEngine(
                         else -> {}
                     }
                 }
-                override fun onIceCandidate(c: IceCandidate?) {}
-                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {}
+                override fun onIceCandidate(c: IceCandidate?) {
+                    Log.d("PublishEngine", "ICE candidate: ${c?.sdp}")
+                }
+                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
+                    Log.d("PublishEngine", "ICE gathering: $s")
+                }
                 override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
                 override fun onIceConnectionReceivingChange(r: Boolean) {}
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
@@ -186,7 +213,7 @@ class PublishEngine(
         }
 
         // Modify SDP to prefer codecs and avoid H.264 baseline level 3.1
-        val modifiedOffer = preferCodecsInSdp(offer.description, config.videoCodec)
+        val modifiedOffer = WebRtcSdp.ensureBundle(preferCodecsInSdp(offer.description, config.videoCodec))
 
         suspendCancellableCoroutine<Unit> { cont ->
             connection.setLocalDescription(object : SdpObserverAdapter() {
@@ -196,7 +223,8 @@ class PublishEngine(
         }
         waitForIceGathering(connection)
 
-        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), offer.description)
+        val finalOffer = WebRtcSdp.ensureBundle(connection.localDescription?.description ?: modifiedOffer)
+        val answerSdp = postWhipOffer(whipPublishUrl(streamKey), finalOffer)
         val answer = SessionDescription(SessionDescription.Type.ANSWER, answerSdp)
         suspendCancellableCoroutine<Unit> { cont ->
             connection.setRemoteDescription(object : SdpObserverAdapter() {
@@ -222,15 +250,16 @@ class PublishEngine(
      * Modify SDP to prefer specified codec (default H.264) first
      */
     private fun preferCodecsInSdp(sdp: String, preferredCodec: String? = null): String {
-        val lines = sdp.split("\n").toMutableList()
+        val lines = sdp.replace("\r\n", "\n").split("\n").toMutableList()
         val mLineIndex = lines.indexOfFirst { it.startsWith("m=video") }
         if (mLineIndex == -1) return sdp
 
-        val mLine = lines[mLineIndex]
+        val mLine = lines[mLineIndex].trim()
         val parts = mLine.split(" ")
+        if (parts.size < 4) return sdp
         val port = parts[1]
         val proto = parts[2]
-        val codecs = parts.drop(3)
+        val codecs = parts.drop(3).map { it.trim() }.filter { it.isNotEmpty() }
 
         // Get codec payloads from rtpmap lines
         val rtpMapLines = lines.filter { it.startsWith("a=rtpmap:") }
@@ -401,6 +430,12 @@ class PublishEngine(
     fun destroy() {
         destroyed = true
         stop()
+        if (sharedFactory == null) {
+            try { factory?.dispose() } catch (_: Exception) {}
+            factory = null
+            try { ownedEglBase?.release() } catch (_: Exception) {}
+            ownedEglBase = null
+        }
         listeners.clear()
     }
 }

@@ -58,9 +58,7 @@ class VoiceAudioService(
             PeerConnection.IceServer.builder(it).createIceServer()
         }
         return factory.createPeerConnection(
-            PeerConnection.RTCConfiguration(iceServers).apply {
-                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-            },
+            PeerConnection.RTCConfiguration(iceServers).applySrsDefaults(),
             object : PeerConnection.Observer {
                 override fun onIceCandidate(c: IceCandidate?) {
                     c?.let {
@@ -77,9 +75,23 @@ class VoiceAudioService(
                     }
                 }
                 override fun onSignalingChange(s: PeerConnection.SignalingState?) {}
-                override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {}
+                override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {
+                    Log.d("VoiceAudio", "$peerId ICE: $s")
+                    when (s) {
+                        PeerConnection.IceConnectionState.CHECKING ->
+                            Log.d("VoiceAudio", "$peerId ICE CHECKING")
+                        PeerConnection.IceConnectionState.CONNECTED,
+                        PeerConnection.IceConnectionState.COMPLETED ->
+                            Log.d("VoiceAudio", "$peerId ICE conectado")
+                        PeerConnection.IceConnectionState.DISCONNECTED ->
+                            Log.w("VoiceAudio", "$peerId ICE DISCONNECTED")
+                        else -> Unit
+                    }
+                }
                 override fun onIceConnectionReceivingChange(r: Boolean) {}
-                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {}
+                override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
+                    Log.d("VoiceAudio", "$peerId ICE gathering: $s")
+                }
                 override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
                 override fun onAddStream(s: MediaStream?) {}
                 override fun onRemoveStream(s: MediaStream?) {}
@@ -103,14 +115,18 @@ class VoiceAudioService(
         pc.createOffer(object : SdpObserverAdapter() {
             override fun onCreateSuccess(sdp: SessionDescription?) {
                 sdp ?: return
+                val bundleOffer = SessionDescription(
+                    SessionDescription.Type.OFFER,
+                    WebRtcSdp.ensureBundle(sdp.description),
+                )
                 pc.setLocalDescription(object : SdpObserverAdapter() {
                     override fun onSetSuccess() {
                         emit("voice_webrtc_offer", mapOf(
                             "roomId" to roomId, "from" to userId, "to" to peerId,
-                            "sdp" to sdp.description,
+                            "sdp" to bundleOffer.description,
                         ))
                     }
-                }, sdp)
+                }, bundleOffer)
             }
         }, MediaConstraints())
     }
@@ -155,20 +171,24 @@ class VoiceAudioService(
         val pc = createPC(from)
         peerConnections[from] = pc
         localAudioTrack?.let { pc.addTrack(it, listOf("local")) }
-        val offer = SessionDescription(SessionDescription.Type.OFFER, sdp)
+        val offer = SessionDescription(SessionDescription.Type.OFFER, WebRtcSdp.ensureBundle(sdp))
         pc.setRemoteDescription(object : SdpObserverAdapter() {
             override fun onSetSuccess() {
                 pc.createAnswer(object : SdpObserverAdapter() {
                     override fun onCreateSuccess(answer: SessionDescription?) {
                         answer ?: return
+                        val bundleAnswer = SessionDescription(
+                            SessionDescription.Type.ANSWER,
+                            WebRtcSdp.ensureBundle(answer.description),
+                        )
                         pc.setLocalDescription(object : SdpObserverAdapter() {
                             override fun onSetSuccess() {
                                 emitFn?.invoke("voice_webrtc_answer", mapOf(
                                     "roomId" to roomId, "from" to userId, "to" to from,
-                                    "sdp" to answer.description,
+                                    "sdp" to bundleAnswer.description,
                                 ))
                             }
-                        }, answer)
+                        }, bundleAnswer)
                     }
                 }, MediaConstraints())
             }

@@ -100,17 +100,19 @@ class WhipPublishEngine(
             iceServers += PeerConnection.IceServer.builder(t.urls)
                 .setUsername(t.username).setPassword(t.credential).createIceServer()
         }
-        val rtcConfig = PeerConnection.RTCConfiguration(iceServers).apply {
-            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
-            bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
-            rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
-        }
+        val rtcConfig = PeerConnection.RTCConfiguration(iceServers).applySrsDefaults()
 
         val iceConnected = CompletableDeferred<Unit>()
         val observer = object : PeerConnection.Observer {
             override fun onIceConnectionChange(newState: PeerConnection.IceConnectionState?) {
+                Log.d("WhipEngine", "ICE state: $newState")
                 when (newState) {
+                    PeerConnection.IceConnectionState.CHECKING -> {
+                        Log.d("WhipEngine", "ICE CHECKING — aguardando rota UDP/candidatos")
+                    }
+                    PeerConnection.IceConnectionState.DISCONNECTED -> {
+                        Log.w("WhipEngine", "ICE DISCONNECTED — rede instável")
+                    }
                     PeerConnection.IceConnectionState.CONNECTED,
                     PeerConnection.IceConnectionState.COMPLETED -> {
                         Log.d("WhipEngine", "ICE conectado — transmissão ativa")
@@ -127,8 +129,12 @@ class WhipPublishEngine(
                 }
             }
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
-            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {}
-            override fun onIceCandidate(candidate: IceCandidate?) {}
+            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState?) {
+                Log.d("WhipEngine", "ICE gathering: $state")
+            }
+            override fun onIceCandidate(candidate: IceCandidate?) {
+                Log.d("WhipEngine", "ICE candidate: ${candidate?.sdp}")
+            }
             override fun onAddStream(stream: MediaStream?) {}
             override fun onRemoveStream(stream: MediaStream?) {}
             override fun onDataChannel(dataChannel: org.webrtc.DataChannel?) {}
@@ -283,11 +289,24 @@ class WhipPublishEngine(
             }
             peerConnection.createOffer(object : SdpObserver {
                 override fun onCreateSuccess(offer: SessionDescription) {
+                    val bundleOffer = SessionDescription(
+                        SessionDescription.Type.OFFER,
+                        WebRtcSdp.ensureBundle(offer.description),
+                    )
                     peerConnection.setLocalDescription(object : SdpObserver {
                         override fun onSetSuccess() {
                             waitForIceGathering(peerConnection) {
-                                peerConnection.localDescription?.let { continuation.resume(it) }
-                                    ?: continuation.resumeWithException(IllegalStateException("SDP local inexistente"))
+                                val local = peerConnection.localDescription
+                                if (local != null) {
+                                    continuation.resume(
+                                        SessionDescription(
+                                            SessionDescription.Type.OFFER,
+                                            WebRtcSdp.ensureBundle(local.description),
+                                        )
+                                    )
+                                } else {
+                                    continuation.resumeWithException(IllegalStateException("SDP local inexistente"))
+                                }
                             }
                         }
                         override fun onSetFailure(error: String) {
@@ -295,7 +314,7 @@ class WhipPublishEngine(
                         }
                         override fun onCreateSuccess(ignored: SessionDescription) {}
                         override fun onCreateFailure(error: String) {}
-                    }, offer)
+                    }, bundleOffer)
                 }
                 override fun onCreateFailure(error: String) {
                     continuation.resumeWithException(IllegalStateException(error))
