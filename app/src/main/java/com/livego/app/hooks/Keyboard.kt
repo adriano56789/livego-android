@@ -96,6 +96,17 @@ fun rememberKeyboardInset(): State<Int> {
     return rememberUpdatedState(state.intValue)
 }
 
+/**
+ * Visibilidade real do IME (true quando o teclado está aberto),
+ * independente de a janela redimensionar ou não.
+ */
+@Composable
+fun rememberImeVisible(): State<Boolean> {
+    val density = LocalDensity.current
+    val imePx = with(density) { WindowInsets.ime.getBottom(this) }
+    return rememberUpdatedState(imePx > 0)
+}
+
 class KeyboardRise(private val focusRequester: androidx.compose.ui.focus.FocusRequester, private val focusManager: androidx.compose.ui.focus.FocusManager) {
     suspend fun open() {
         delay(32)

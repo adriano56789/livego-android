@@ -20,7 +20,7 @@ fun getVideoHttpBaseUrl(): String = "${Env.API_BASE_URL}/srs"
  */
 fun whepPlayUrl(streamId: String): String {
     val normalized = if (streamId.startsWith("stream_")) streamId else "stream_$streamId"
-    val base = "${Env.API_BASE_URL}/api/rtc/v1/whep"
+    val base = "${Env.SRS_RTC_BASE_URL}/rtc/v1/whep"
     return "${trimSlash(base)}/?app=live&stream=${URLEncoder.encode(normalized, "UTF-8")}"
 }
 
@@ -40,7 +40,7 @@ fun resolveAbsoluteUrl(url: String): String = url
  */
 fun whipPublishUrl(streamKey: String): String {
     val normalized = if (streamKey.startsWith("stream_")) streamKey else "stream_$streamKey"
-    val base = "${Env.API_BASE_URL}/api/rtc/v1/whip"
+    val base = "${Env.SRS_RTC_BASE_URL}/rtc/v1/whip"
     return "${trimSlash(base)}/?app=live&stream=${URLEncoder.encode(normalized, "UTF-8")}"
 }
 

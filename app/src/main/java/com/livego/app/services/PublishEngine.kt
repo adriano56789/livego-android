@@ -375,7 +375,7 @@ class PublishEngine(
     private fun toWhipResourceUrl(location: String): String? {
         return try {
             if (location.startsWith("http")) location
-            else "${com.livego.app.core.Env.API_BASE_URL}$location"
+            else "${com.livego.app.core.Env.SRS_RTC_BASE_URL}$location"
         } catch (_: Exception) { null }
     }
 

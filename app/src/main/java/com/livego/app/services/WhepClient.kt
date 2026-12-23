@@ -203,7 +203,7 @@ object WhepClient {
 
     private fun buildWhepUrl(streamKey: String, layer: Int?): String {
         val normalized = if (streamKey.startsWith("stream_")) streamKey else "stream_$streamKey"
-        val base = "${com.livego.app.core.Env.API_BASE_URL}/api/rtc/v1/whep/?app=live&stream=" +
+        val base = "${com.livego.app.core.Env.SRS_RTC_BASE_URL}/rtc/v1/whep/?app=live&stream=" +
             java.net.URLEncoder.encode(normalized, "UTF-8")
         return if (layer != null) "$base&layer=$layer" else base
     }

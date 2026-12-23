@@ -66,6 +66,7 @@ import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.screens.live.OnlineUserItem
 import com.livego.app.ui.screens.live.OnlineUsersModal
 import com.livego.app.data.*
+import com.livego.app.hooks.rememberImeVisible
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.hooks.UseHostNotice
 import com.livego.app.player.VoiceSfuService
@@ -143,9 +144,12 @@ fun VoiceRoomScreen(
     )
     // Teclado recolhido pelo sistema: a barra branca desce e some — a barra
     // FIXA "Diga oi..." volta a aparecer no rodapé, sem mexer no palco.
+    // Usa a visibilidade real do IME (a altura do helper fica 0 quando a
+    // janela redimensiona, então não serve para detectar fechamento).
+    val imeVisible by rememberImeVisible()
     var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imePx, chatOpen) {
-        if (imePx > 0) {
+    LaunchedEffect(imeVisible, chatOpen) {
+        if (imeVisible) {
             imeWasVisible = true
         } else if (chatOpen && imeWasVisible) {
             chatOpen = false
@@ -156,6 +160,12 @@ fun VoiceRoomScreen(
     }
     val chatFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    // Voltar com o chat aberto fecha só o chat/teclado (não sai da sala).
+    androidx.activity.compose.BackHandler(enabled = chatOpen) {
+        chatOpen = false
+        chatInput = ""
+        focusManager.clearFocus()
+    }
     var unreadChat by remember { mutableIntStateOf(0) }
 
     // ── Social ────────────────────────────────────────────────────
@@ -1834,7 +1844,9 @@ fun VoiceRoomScreen(
         }
 
         // Barra FIXA "Diga oi..." — não sobe nem desce; só ativa o input.
-        if (showUi) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        // Oculta com o chat aberto: a barra branca já ocupa o rodapé e, com
+        // adjustResize, as duas ficavam sobrepostas acima do teclado.
+        if (showUi && !chatOpen) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .height(64.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
                     Row(

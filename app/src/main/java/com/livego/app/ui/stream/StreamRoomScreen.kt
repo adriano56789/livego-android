@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.livego.app.hooks.rememberImeVisible
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.core.Env
 import com.livego.app.data.*
@@ -268,10 +269,35 @@ fun StreamRoomScreen(
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var chatInput by remember { mutableStateOf("") }
     var chatOpen by remember { mutableStateOf(false) }
-    // A Activity usa adjustResize. Em uma tela nativa, o root Compose já é
-    // redimensionado pelo IME; não aplique um offset manual, pois isso faria
-    // a barra correr duas vezes e perder o foco ao abrir/fechar o teclado.
-    val keyboardOffset = 0.dp
+    // Altura efetiva do teclado: 0 quando o sistema redimensiona a janela
+    // (adjustResize) e a altura real do IME quando o aparelho não redimensiona.
+    // Antes ficava fixo em 0.dp e, nos aparelhos sem resize, a barra de input
+    // ficava escondida atrás do teclado.
+    val imePx by rememberKeyboardInset()
+    val imeHeight = with(LocalDensity.current) { imePx.toDp() }
+    val keyboardOffset by animateDpAsState(
+        targetValue = if (chatOpen) imeHeight else 0.dp,
+        animationSpec = tween(250),
+        label = "streamChatKeyboardOffset",
+    )
+    // Fecha o chat quando o teclado é recolhido pelo sistema.
+    val imeVisible by rememberImeVisible()
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imeVisible, chatOpen) {
+        if (imeVisible) {
+            imeWasVisible = true
+        } else if (chatOpen && imeWasVisible) {
+            chatOpen = false
+            chatInput = ""
+            imeWasVisible = false
+        }
+        if (!chatOpen) imeWasVisible = false
+    }
+    // Voltar com o chat aberto fecha só o chat/teclado (não sai da sala).
+    androidx.activity.compose.BackHandler(enabled = chatOpen) {
+        chatOpen = false
+        chatInput = ""
+    }
     val focusManager = LocalFocusManager.current
     // Web: swipe horizontal esconde/mostra a UI; teclado aberto força visível
     var isUiVisible by remember { mutableStateOf(true) }
@@ -2616,7 +2642,9 @@ fun StreamRoomScreen(
 
     // 9. Barra FIXA "Diga oi..." — NUNCA sobe nem desce; só ativa o input.
     // web LiveChatKeyboardBar: h-64px, px-3, pill "Diga oi..." h-10 + ações.
-    if (showUi) Row(
+    // Oculta com o chat aberto: a barra branca já ocupa o rodapé e, com
+    // adjustResize, as duas ficavam sobrepostas acima do teclado.
+    if (showUi && !chatOpen) Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .height(64.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

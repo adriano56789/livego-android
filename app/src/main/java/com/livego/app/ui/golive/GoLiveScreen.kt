@@ -260,14 +260,31 @@ fun GoLiveScreen(
         }
     }
 
-    /** Persiste privacidade/taxa no draft — POST /api/streams/{id}/save */
+    /** Persiste título, descrição, categoria, privacidade e taxa — POST /api/streams/{id}/save */
     suspend fun persistPrivacy(): Boolean {
         val id = ensureDraft() ?: return false
         return try {
-            val res = ApiClient.api.saveStream(id, mapOf(
+            val body = mutableMapOf<String, Any?>(
                 "isPrivate" to isPrivate,
                 "entryFee" to entryFee,
-            ))
+                "message" to description,
+                "description" to description,
+                "category" to selectedCategory,
+                "country" to selectedRegion,
+            )
+            if (title.isNotBlank()) {
+                body["name"] = title
+                body["title"] = title
+            }
+            val res = ApiClient.api.saveStream(id, body)
+            val updated = res["stream"] as? Map<*, *>
+            if (res["success"] == true && updated != null) {
+                draftStreamer = (draftStreamer ?: Streamer()).copy(
+                    name = updated["name"]?.toString() ?: draftStreamer?.name ?: "",
+                    title = updated["title"]?.toString() ?: draftStreamer?.title,
+                    message = updated["message"]?.toString() ?: draftStreamer?.message,
+                )
+            }
             res["success"] == true || res.containsKey("stream")
         } catch (_: Exception) { false }
     }
@@ -713,6 +730,8 @@ fun GoLiveScreen(
                                     if (sid == null) {
                                         showToast("Falha ao preparar transmissão. Tente novamente.")
                                     } else {
+                                        // Grava título/descrição/categoria atuais antes de ativar a live
+                                        persistPrivacy()
                                         val draft = draftStreamer ?: Streamer()
                                         val publishResponse = ApiClient.api.publishStream(sid)
                                         if (publishResponse.containsKey("success") &&

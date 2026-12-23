@@ -177,6 +177,6 @@ jobs:
           echo "  - Criacao/verificacao do diretorio /var/www/livego.lat/download"
           echo "  - Upload dos arquivos do APK"
           echo "  - Permissoes dos arquivos do APK"
-          echo "  - Verificacao HTTP local (127.0.0.1) apenas de /download/"
+          echo "  - Verificacao HTTP publica de producao (https://livego.lat/download/)"
           echo "Nenhum container/configuracao da VPS e reiniciado ou alterado."
           echo "Verifique os logs do step 'Deploy APK to VPS' para detalhes."

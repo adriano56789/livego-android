@@ -498,7 +498,7 @@ class VoiceSfuService(private val context: Context) {
         scope.launch(Dispatchers.IO) {
             try {
                 val url = resUrl.ifBlank {
-                    "${com.livego.app.core.Env.API_BASE_URL}/api/rtc/v1/whip/?action=delete&session=${java.net.URLEncoder.encode(sid, "UTF-8")}"
+                    "${com.livego.app.core.Env.SRS_RTC_BASE_URL}/rtc/v1/whip/?action=delete&session=${java.net.URLEncoder.encode(sid, "UTF-8")}"
                 }
                 http.newCall(Request.Builder().url(url).delete().build()).execute().close()
             } catch (_: Exception) {}
