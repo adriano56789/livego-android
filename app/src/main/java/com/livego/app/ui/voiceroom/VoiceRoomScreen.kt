@@ -1054,8 +1054,8 @@ fun VoiceRoomScreen(
     fun handleToggleMute() {
         val newMuted = !isMuted
         isMuted = newMuted
-        sfu.setMuted(newMuted)
         scope.launch {
+            sfu.setMuted(newMuted)
             try {
                 ApiClient.api.voiceRoomMute(roomId, mapOf("userId" to uid, "isMuted" to newMuted))
             } catch (_: Exception) {}

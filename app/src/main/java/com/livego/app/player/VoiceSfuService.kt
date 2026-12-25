@@ -49,24 +49,26 @@ class VoiceSfuService(private val context: Context) {
 
     /**
      * Entra na sala de voz.
-     * @param publish true se o usuário está no palco (publica o microfone).
+     * O microfone é publicado só se o token disser canPublish (host/speaker).
+     * O argumento `publish` do chamador é ignorado de propósito: a autoridade é
+     * o backend, senão um usuário poderia entrar sem o token novo e falar.
      */
-    suspend fun start(roomId: String, userId: String, publish: Boolean) {
+    suspend fun start(roomId: String, userId: String, publish: Boolean = false) {
         stop()
         this.roomId = roomId
         this.userId = userId
-        this.publishing = publish
         try {
             val token = LiveKitTokenClient.voiceToken(userId, roomId)
+            val mayPublish = canPublish(token)
             val room = LiveKitLiveService.INSTANCE.joinVoice(
                 context = context,
                 url = token.url,
                 token = token.token,
                 roomId = token.roomId,
-                publish = publish && canPublish(token),
+                publish = mayPublish,
             )
             lkRoom = room
-            if (publish && canPublish(token)) {
+            if (mayPublish) {
                 micTrack = room.localParticipant.getOrCreateDefaultAudioTrack()
                 micTrack?.let { room.localParticipant.publishAudioTrack(it) }
             }
@@ -100,13 +102,14 @@ class VoiceSfuService(private val context: Context) {
         // Idem: a assinatura é da sala.
     }
 
-    fun setMuted(m: Boolean) {
+    suspend fun setMuted(m: Boolean) {
         muted = m
-        // Mute local do participante (não envia o microfone se desligado).
         val room = lkRoom ?: return
-        // LiveKit não expõe mute por track nesta versão do SDK: o mute é
-        // tratado no cliente (a sala já recebe o áudio). O flag local basta
-        // para a UI; o microfone real é desligado no próximo start().
+        // Desliga/liga o microfone de verdade no participante local.
+        runCatching {
+            if (m) room.localParticipant.setMicrophoneEnabled(false)
+            else room.localParticipant.setMicrophoneEnabled(true)
+        }.onFailure { Log.w("VoiceSFU", "não consegui mudar o microfone", it) }
     }
 
     fun isMuted() = muted
