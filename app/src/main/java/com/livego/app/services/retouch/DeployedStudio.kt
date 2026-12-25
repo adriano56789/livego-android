@@ -38,7 +38,7 @@ object RetouchPreviewBridge {
 
 /**
  * Ja — alias do liveBeautyService no web (deployedStudio exporta Ja =
- * liveBeautyService). No Android aponta direto pro LiveBeautyService.
+ * liveBeautyService). No Android a beleza é tratada em outro lugar (o mixer SRS foi removido).
  */
 object Ja {
     fun getSettings(): LiveBeautySettings = effectStore.getSettings()

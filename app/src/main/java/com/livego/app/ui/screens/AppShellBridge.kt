@@ -26,8 +26,6 @@ import com.livego.app.data.AuthStore
 import com.livego.app.data.SocketManager
 import com.livego.app.hooks.GlobalNotifications
 import com.livego.app.hooks.InAppNotification as HookNotification
-import com.livego.app.services.CallService
-import com.livego.app.services.PublishEngine
 import com.livego.app.ui.components.ToastData
 import com.livego.app.ui.components.ToastType
 import com.livego.app.ui.nav.Routes
@@ -67,7 +65,6 @@ object AppShellBridge {
     var appContext: Context? = null
     var pkInviteAction by mutableStateOf<String?>(null) // 'accepting'|'rejecting'
 
-    private var callService: CallService? = null
     private var socketBound = false
     private val seenNotifIds = mutableSetOf<String>()
 
@@ -216,22 +213,16 @@ object AppShellBridge {
         val ctx = appContext ?: run {
             addToast("Contexto indisponível", ToastType.ERROR); return
         }
-        val svc = callService ?: CallService(
-            scope = kotlinx.coroutines.CoroutineScope(Dispatchers.Main),
-            context = ctx,
-            currentUserId = { AuthStore.user.value?.id ?: "" },
-            publishEngineFactory = null, // câmera do convidado: wiring na fase de captura
-        ).also { callService = it }
         kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
             try {
                 addToast("Aceitando chamada…", ToastType.INFO)
-                if (invitationId.isNotEmpty() && streamId.isNotEmpty()) {
-                    svc.acceptAsGuest(invitationId, hostId, streamId)
-                } else if (invitationId.isNotEmpty()) {
+                if (invitationId.isNotEmpty()) {
                     ApiClient.api.callRespond(mapOf(
                         "invitationId" to invitationId, "response" to "accept",
                     ))
                 }
+                // A chamada agora usa LiveKit (sem SRS). A transmissão do
+                // host/convidado entra na sala ao vivo via LiveKit.
                 if (streamId.isNotEmpty()) {
                     navController?.navigate(Routes.stream(streamId))
                 } else {

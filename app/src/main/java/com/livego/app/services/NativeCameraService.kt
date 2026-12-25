@@ -17,6 +17,10 @@ import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
 
+
+/** Orientação da câmera usada na captura. */
+enum class FacingMode { USER, ENVIRONMENT }
+
 /**
  * Captura nativa de câmera + microfone via libwebrtc, equivalente ao
  * cameraService.captureStream() do web. Usa Camera2Enumerator com fallback

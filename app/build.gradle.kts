@@ -133,13 +133,13 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
 
+    // LiveKit (SFU: voz, chamadas e transmissão ao vivo)
+    implementation("io.livekit:livekit-android:2.32.0")
+
     // WebRTC (playback WHEP / publish WHIP do SRS)
     implementation("io.github.webrtc-sdk:android:150.7871.01")
 
-    // HaishinKit (publish WHIP via StreamSession — só haishinkit + rtc)
-    implementation("com.github.HaishinKit.HaishinKit~kt:haishinkit:0.21.2")
-    implementation("com.github.HaishinKit.HaishinKit~kt:rtc:0.21.2")
-    implementation("com.github.HaishinKit.HaishinKit~kt:rnnoise:0.21.2")
+    // (HaishinKit/SRS WHIP removido: a mídia agora é 100% LiveKit.)
 
     // Criptografia de dados do dispositivo (M9)
     implementation("androidx.security:security-crypto:1.1.0-beta01")

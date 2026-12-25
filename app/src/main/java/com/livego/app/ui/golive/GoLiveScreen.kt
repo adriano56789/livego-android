@@ -231,9 +231,13 @@ fun GoLiveScreen(
         val realHostName = user?.name?.takeIf { it.isNotBlank() } ?: user?.username?.takeIf { it.isNotBlank() } ?: uid
         return try {
             val res = ApiClient.api.createStream(mapOf(
+                // web (useStreamManager): envia userId + tags — o backend usa o
+                // userId para vincular o draft ao host e gerar a streamKey/URLs.
+                "userId" to uid,
                 "name" to title.ifBlank { "Live de $realHostName" },
                 "message" to description,
                 "category" to selectedCategory,
+                "tags" to listOf(selectedCategory),
                 "hostId" to uid,
                 "hostName" to realHostName,
                 "hostAvatar" to (user?.avatarUrl ?: ""),
@@ -732,7 +736,6 @@ fun GoLiveScreen(
                                     } else {
                                         // Grava título/descrição/categoria atuais antes de ativar a live
                                         persistPrivacy()
-                                        val draft = draftStreamer ?: Streamer()
                                         val publishResponse = ApiClient.api.publishStream(sid)
                                         if (publishResponse.containsKey("success") &&
                                             publishResponse["success"] != true) {
@@ -741,11 +744,22 @@ fun GoLiveScreen(
                                                     ?: "O servidor não ativou a transmissão."
                                             )
                                         }
+                                        // O /publish devolve o stream atualizado; a
+                                        // streamKey vem daí (monta a URL WHIP/WHEP).
+                                        (publishResponse["stream"] as? Map<*, *>)?.let { published ->
+                                            val upd = gson.fromJson(gson.toJson(published), Streamer::class.java)
+                                            val cur = draftStreamer ?: Streamer()
+                                            draftStreamer = cur.copy(
+                                                streamId = upd.streamId?.takeIf { it.isNotBlank() } ?: cur.streamId,
+                                                streamKey = upd.streamKey?.takeIf { it.isNotBlank() } ?: cur.streamKey,
+                                            )
+                                        }
+                                        val draft = draftStreamer ?: Streamer()
                                         val realHostName = user?.name?.takeIf { it.isNotBlank() } ?: user?.username?.takeIf { it.isNotBlank() } ?: uid
                                         cameraProvider?.unbindAll()
                                         onOpenStream(draft.copy(
                                             id = sid,
-                                            streamId = draft.streamId ?: sid,
+                                            streamId = draft.streamId?.takeIf { it.isNotBlank() } ?: sid,
                                             streamKey = draft.streamKey?.takeIf { it.isNotBlank() }
                                                 ?: draft.streamId?.takeIf { it.isNotBlank() }
                                                 ?: "stream_$uid",

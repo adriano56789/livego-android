@@ -39,6 +39,7 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.SocketManager
 import com.livego.app.data.Streamer
+import com.livego.app.data.TokenStore
 import io.socket.emitter.Emitter
 import org.json.JSONObject
 import com.livego.app.ui.components.LiveGoFooterNav
@@ -47,7 +48,6 @@ import com.livego.app.ui.screens.RegionModal
 import com.livego.app.ui.screens.WebCountry
 import com.livego.app.ui.theme.*
 import com.livego.app.core.Env
-import com.livego.app.player.WhepPlayer
 import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
 import kotlinx.coroutines.delay
@@ -153,6 +153,9 @@ fun HomeScreen(
         if (uid.isNullOrBlank()) {
             onDispose { }
         } else {
+            if (SocketManager.socket() == null && !TokenStore.token.isNullOrBlank()) {
+                SocketManager.connect(TokenStore.token, uid)
+            }
             fun jStr(json: JSONObject, key: String): String =
                 if (!json.has(key) || json.isNull(key)) "" else json.optString(key)
 
@@ -675,44 +678,52 @@ private fun isPlatformAdmin(user: com.livego.app.data.User?): Boolean {
 private fun LiveCardPreview(streamKey: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val renderer = remember { SurfaceViewRenderer(context) }
-    val eglBase = remember { EglBase.create() }
-    val player = remember { WhepPlayer(context) }
-    var slotHeld = remember { mutableStateOf(false) }
+    // Preview LiveKit (SFU): entra mudo na sala `live_<streamKey>` e desenha.
+    val renderer = remember { livekit.org.webrtc.SurfaceViewRenderer(context) }
+    val eglBase = remember { livekit.org.webrtc.EglBase.create() }
+    var room by remember { mutableStateOf<io.livekit.android.room.Room?>(null) }
+    var held by remember { mutableStateOf(false) }
 
     LaunchedEffect(streamKey) {
         // Fila de vagas (web: fila de MAX_PREVIEWS)
         var tries = 0
-        while (!slotHeld.value) {
-            if (StreamPreviewPool.tryAcquire()) {
-                slotHeld.value = true
-                break
-            }
+        while (!held) {
+            if (StreamPreviewPool.tryAcquire()) { held = true; break }
             if (++tries > 60) return@LaunchedEffect // ~30s esperando vaga
             delay(500)
         }
+        val uid = com.livego.app.data.AuthStore.user.value?.id ?: return@LaunchedEffect
+        val roomId = "live_${if (streamKey.startsWith("stream_")) streamKey.removePrefix("stream_") else streamKey}"
         try {
-            player.setAudioMuted(true) // preview sempre mudo
-            renderer.init(eglBase.eglBaseContext, null)
-            renderer.setEnableHardwareScaler(true)
-            renderer.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-            player.setCallbacks(
-                scope = scope,
-                videoSink = renderer,
-                onRemoteStream = {},
-                onFailed = {},
+            val token = com.livego.app.services.LiveKitTokenClient.join(uid, roomId)
+            val lk = com.livego.app.services.LiveKitLiveService()
+            lk.onRemoteVideo = { remote -> runCatching { remote.addRenderer(renderer) } }
+            val r = lk.subscribeAsViewer(
+                context = context,
+                url = token.url,
+                token = token.token,
+                roomId = token.roomId,
             )
-            player.play(Env.whepPlayUrl(streamKey), streamKey)
-        } catch (_: Exception) {}
+            room = r
+        } catch (_: Exception) {
+            // Sem LiveKit não há preview; a área fica em fundo (sem erro visível).
+        }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { player.release() }
+            runCatching { room?.disconnect() }
+            room = null
+            if (held) StreamPreviewPool.release()
             runCatching { eglBase.release() }
-            if (slotHeld.value) StreamPreviewPool.release()
         }
     }
 
-    AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
+    AndroidView(
+        factory = { ctx ->
+            runCatching { renderer.init(eglBase.eglBaseContext, null) }
+            renderer
+        },
+        modifier = Modifier.fillMaxSize(),
+    )
 }

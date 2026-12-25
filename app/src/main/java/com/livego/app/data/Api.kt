@@ -144,6 +144,31 @@ interface LiveGoApi {
         @Query("likeNum") likeNum: String? = null,
     ): Map<String, Any?>
 
+    // ── LiveKit (SFU) — transmissão ao vivo + salas de voz ─────────────
+    // Mesmo contrato do backend (LivekitRoutes / LiveKitLiveController):
+    //   POST /api/livekit/live/start  { userId, title, category, isPrivate }
+    //     -> { roomId, streamId, token, url, canPublish:true }
+    //   POST /api/livekit/live/join  { roomId, userId }
+    //     -> { token, url, canPublish:false }
+    //   POST /api/livekit/live/stop  { roomId, userId }
+    //   GET  /api/livekit/live/rooms
+    //   POST /api/livekit/token      { type: "voice", id: roomId }
+    //     -> { token, url, room, canPublish }
+    @POST("api/livekit/live/start")
+    suspend fun livekitStart(@Body body: Any): Map<String, Any?>
+
+    @POST("api/livekit/live/join")
+    suspend fun livekitJoin(@Body body: Any): Map<String, Any?>
+
+    @POST("api/livekit/live/stop")
+    suspend fun livekitStop(@Body body: Any): Map<String, Any?>
+
+    @GET("api/livekit/live/rooms")
+    suspend fun livekitRooms(): Map<String, Any?>
+
+    @POST("api/livekit/token")
+    suspend fun livekitVoiceToken(@Body body: Any): Map<String, Any?>
+
     @GET("api/history/streams")
     suspend fun getLiveHistory(@Query("userId") userId: String): Map<String, Any?>
 

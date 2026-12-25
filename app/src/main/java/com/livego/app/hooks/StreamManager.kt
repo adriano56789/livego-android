@@ -314,8 +314,7 @@ class StreamManager(
                         streamStatus = "active",
                         streamKey = key,
                         startTime = System.currentTimeMillis(),
-                        webrtcUrl = Env.whepPlayUrl(key),
-                        playbackUrl = Env.whepPlayUrl(key),
+                        
                         country = currentUserCountry.ifEmpty { "global" },
                     )
                 }

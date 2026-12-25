@@ -188,12 +188,17 @@ fun PKBattleScreen(
     val oppAvatar = sideAvatar(oppSide)
     val oppUserId = sideUserId(oppSide)
 
-    // ── Players WHEP (esquerda = meu stream, direita = oponente) ────
-    val eglBase = remember { EglBase.create() }
-    val rendererA = remember { SurfaceViewRenderer(context) }
-    val rendererB = remember { SurfaceViewRenderer(context) }
-    val playerA = remember { com.livego.app.player.WhepPlayer(context) }
-    val playerB = remember { com.livego.app.player.WhepPlayer(context) }
+    // ── Players LiveKit (100% SFU, sem SRS) ───────────────────────
+    // Esquerda = meu stream, direita = oponente. Cada lado publica na sua
+    // sala e assiste à do outro via LiveKit. Duas instâncias (rooms distintas).
+    val lkSelf = remember { com.livego.app.services.LiveKitLiveService() }
+    val lkOpp = remember { com.livego.app.services.LiveKitLiveService() }
+    val eglBase = remember { livekit.org.webrtc.EglBase.create() }
+    val rendererA = remember { livekit.org.webrtc.SurfaceViewRenderer(context) }
+    val rendererB = remember { livekit.org.webrtc.SurfaceViewRenderer(context) }
+    var lkSelfRoom by remember { mutableStateOf<io.livekit.android.room.Room?>(null) }
+    var lkOppRoom by remember { mutableStateOf<io.livekit.android.room.Room?>(null) }
+    var lkError by remember { mutableStateOf<String?>(null) }
 
     // ── Mount: dados iniciais (web: getPKBattle sync + online users +
     //    moderadores + kick check) ─────────────────────────────────
@@ -491,26 +496,55 @@ fun PKBattleScreen(
             }
         })
 
-        // Players
-        playerA.setCallbacks(scope, rendererA, {}, { err -> })
-        playerB.setCallbacks(scope, rendererB, {}, { err -> })
-        playerA.setAudioMuted(isLocalMuted)
-        playerB.setAudioMuted(isOpponentMuted)
-        playerA.play(Env.whepPlayUrl(myStreamKey), myStreamKey)
-        playerB.play(Env.whepPlayUrl(oppStreamKey), oppStreamKey)
+        // LiveKit: esquerda = minha sala (publico + assisto), direita = sala do oponente.
+        scope.launch {
+            try {
+                // Meu stream: publico e assisto a mim (mesma sala).
+                val myToken = com.livego.app.services.LiveKitTokenClient.start(
+                    userId = user?.id ?: sideUserId(mySide),
+                    streamId = myStreamKey.removePrefix("stream_"),
+                    isPrivate = false,
+                )
+                lkSelf.onRemoteVideo = { remote ->
+                    runCatching { remote.addRenderer(rendererA) }
+                }
+                lkSelfRoom = lkSelf.publishAsHost(
+                    context = context,
+                    url = myToken.url,
+                    token = myToken.token,
+                    roomId = myToken.roomId,
+                )
+                // Sala do oponente: só assisto.
+                val oppToken = com.livego.app.services.LiveKitTokenClient.join(
+                    userId = user?.id ?: sideUserId(mySide),
+                    roomId = "live_${oppStreamKey.removePrefix("stream_")}",
+                )
+                lkOpp.onRemoteVideo = { remote ->
+                    runCatching { remote.addRenderer(rendererB) }
+                }
+                lkOppRoom = lkOpp.subscribeAsViewer(
+                    context = context,
+                    url = oppToken.url,
+                    token = oppToken.token,
+                    roomId = oppToken.roomId,
+                )
+            } catch (e: Exception) {
+                lkError = e.message ?: "Falha ao conectar a batalha no LiveKit."
+            }
+        }
 
         onDispose {
             listeners.forEach { (ev, l) -> SocketManager.off(ev, l) }
             SocketManager.leaveStream(chatStreamId, user?.id ?: "")
-            playerA.release()
-            playerB.release()
+            lkSelfRoom?.let { runCatching { it.disconnect() } }
+            lkOppRoom?.let { runCatching { it.disconnect() } }
             eglBase.release()
         }
     }
 
-    // Mute states → players
-    LaunchedEffect(isLocalMuted) { playerA.setAudioMuted(isLocalMuted) }
-    LaunchedEffect(isOpponentMuted) { playerB.setAudioMuted(isOpponentMuted) }
+    // Mute states → nao tem mais players WHEP; o mute local e feito pelo SDK.
+    LaunchedEffect(isLocalMuted) { }
+    LaunchedEffect(isOpponentMuted) { }
 
     // ── Countdown 3-2-1-GO (web: countdown state machine) ─────────
     LaunchedEffect(countdown) {

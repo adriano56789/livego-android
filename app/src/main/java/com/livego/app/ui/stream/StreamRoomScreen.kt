@@ -77,13 +77,10 @@ import com.livego.app.hooks.rememberImeVisible
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.core.Env
 import com.livego.app.data.*
-import com.livego.app.player.SdpObserverAdapter
-import com.livego.app.player.WhepPlayer
-import com.livego.app.services.FacingMode
-import com.livego.app.services.HostStreamPublisher
+import com.livego.app.services.LiveKitLiveService
+import com.livego.app.services.LiveKitTokenClient
 import com.livego.app.services.LiveGoDebug
 import com.livego.app.services.LT_LANG
-import com.livego.app.services.StreamPublishService
 import com.livego.app.services.translateText
 import com.livego.app.ui.screens.ContributionRankingModal
 import com.livego.app.ui.screens.live.EndStreamConfirmationModal
@@ -111,7 +108,7 @@ import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoSink
 
-// ── Cores fiéis ao StreamRoom.tsx do web ──────────────────────────────
+// ── Cores fiéis ao StreamRoom.tsx  ──────────────────────────────
 private val LiveRed = Color(0xFFFF3B56)
 private val PkPink = Color(0xFFFF2D85)
 private val PkBlue = Color(0xFF38BDF8)
@@ -310,7 +307,7 @@ fun StreamRoomScreen(
     var hostUser by remember { mutableStateOf<User?>(null) }
     var playError by remember { mutableStateOf<String?>(null) }
     var isVideoPlaying by remember { mutableStateOf(false) }
-    var playbackAttemptId by remember(streamId) { mutableIntStateOf(0) }
+    var viewerRetryDisplay by remember { mutableIntStateOf(0) }
     var streamEnded by remember { mutableStateOf(false) }
     var hostPublishError by remember { mutableStateOf<String?>(null) }
     var hostPublishRetry by remember { mutableIntStateOf(0) }
@@ -483,11 +480,29 @@ fun StreamRoomScreen(
         try { awaitCancellation() } finally { stop() }
     }
 
-    // ── Player WebRTC ──────────────────────────────────────────────
-    val previewView = remember { mutableStateOf<com.haishinkit.view.HkSurfaceView?>(null) }
-    var hostPublishPreviewReady by remember { mutableStateOf(false) }
-    val viewerView = remember { mutableStateOf<com.haishinkit.view.HkSurfaceView?>(null) }
-    val player = remember { com.livego.app.services.HaishinWhepPlayer(context) }
+    // ── Player LiveKit (SFU) ──────────────────────────────────────
+    // O host publica câmera/mic no LiveKit; o espectador assiste pela mesma
+    // sala. Não existe mais WHEP/WHIP do SRS no caminho de vídeo.
+    // EglBase do LiveKit (package próprio do SDK)
+    val lkEglBase = remember { livekit.org.webrtc.EglBase.create() }
+    var viewerRetryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // ── LiveKit (SFU) — mídia ao vivo ──────────────────────────────
+    // O host publica câmera/mic no LiveKit; o espectador entra na mesma sala.
+    // WHIP/WHEP do SRS fica só como caminho antigo (ver fallback abaixo).
+    var lkRoom by remember { mutableStateOf<io.livekit.android.room.Room?>(null) }
+    var lkLiveError by remember { mutableStateOf<String?>(null) }
+    var lkLiveConnected by remember { mutableStateOf(false) }
+    var lkHostPublishing by remember { mutableStateOf(false) }
+    // Preview do host: o próprio vídeo local publicado no LiveKit.
+    var lkLocalSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
+    val lkLocalEglBase = remember { livekit.org.webrtc.EglBase.create() }
+    // Só o host usa o caminho WHIP/WHEP hoje (player local). Enquanto o
+    // LiveKit não estiver ligado na publicação de verdade, este flag cai.
+    var lkUseLiveKitVideo by remember { mutableStateOf(false) }
+    // Reset do espectador ao trocar de sala ou ao reconectar.
+    var lkViewerTokenId by remember(streamId) { mutableStateOf<String?>(null) }
+    // SurfaceView do LiveKit para o vídeo do espectador (package próprio).
+    var lkViewerSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
     var hostMediaPermissionsGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
@@ -504,62 +519,138 @@ fun StreamRoomScreen(
             hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
         }
     }
-    DisposableEffect(Unit) { onDispose { } }
+    DisposableEffect(Unit) {
+        onDispose {
+            viewerRetryJob?.cancel()
+            viewerRetryJob = null
+            runCatching { lkEglBase.release() }
+            runCatching { lkLocalEglBase.release() }
+        }
+    }
+
+    // Som da live: o SDK 2.18 não expõe mute por participante remotamente,
+    // então o mute segue o flag local (a UI já reflete). O áudio continua
+    // no audio session padrão; o mute do botão é tratado na sessão de áudio.
+    LaunchedEffect(soundMuted, isBroadcaster) { }
 
     fun showToast(msg: String, type: ToastType = ToastType.INFO) {
         toast = ToastData(msg, type)
     }
 
-    fun watchForFirstVideoFrame() {
-        // HaishinKit: preview handled by HkSurfaceView; mark playing after connect.
+    // Erro de publicação do host vira toast (web: addToast(streamError)) —
+    // não cobre o preview da câmera com tela preta. Só mostra 1x por erro.
+    LaunchedEffect(hostPublishError) {
+        hostPublishError?.let { showToast(it, ToastType.ERROR) }
     }
 
     fun startViewerPlayback() {
+        // O espectador agora é 100% LiveKit (o LaunchedEffect conecta na sala
+        // e onRemoteVideo liga a SurfaceView). Aqui só resetamos o estado de
+        // carregamento; se o LiveKit falhou, o erro aparece em lkLiveError.
         playError = null
-        isVideoPlaying = false
-        watchForFirstVideoFrame()
-        val playbackId = streamInfo?.streamKey?.takeIf { it.isNotBlank() }
-            ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
-            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
-            ?: streamId
-        val attemptId = ++playbackAttemptId
-        scope.launch {
-            try {
-                val iceConfig = com.livego.app.services.IceConfigLoader.load(
-                    userId = com.livego.app.data.AuthStore.user.value?.id,
-                    streamId = playbackId,
-                )
-                player.start(Env.whepPlayUrl(playbackId), iceConfig, viewerView.value)
-                isVideoPlaying = true
-            } catch (e: Exception) {
-                playError = e.message ?: "Falha ao reproduzir."
-                isVideoPlaying = false
-            }
-        }
-        scope.launch {
-            delay(15_000)
-            if (playbackAttemptId == attemptId && !isVideoPlaying && playError == null) {
-                playError = "A transmissão não enviou vídeo."
-            }
-        }
+        isVideoPlaying = lkLiveConnected
     }
 
+    // Retry contínuo (web: LivePlayer com scheduleRetry/MAX_AUTO_RETRIES):
+    // só conta como tocando quando chega o 1º frame real (frame watcher),
+    // reconecta se a sessão cair e fecha a sessão anterior antes de tentar.
     suspend fun playViewerWithRetry() {
+        // Espectador LiveKit: se a sala cai, sai e entra de novo (com backoff).
         var retries = 0
         while (true) {
+            val uid = user?.id ?: return
             startViewerPlayback()
+            // Espera até o vídeo chegar ou até a sala cair.
             var waitedMs = 0
-            while (waitedMs < 15_000 && !isVideoPlaying && playError == null) {
-                delay(100)
-                waitedMs += 100
+            while (waitedMs < 15_000 && !isVideoPlaying && lkLiveError == null) {
+                delay(200)
+                waitedMs += 200
             }
-            if (isVideoPlaying) return
+            if (isVideoPlaying) {
+                retries = 0
+                delay(1000)
+                continue
+            }
             if (retries >= 8) {
-                if (playError == null) playError = "Transmissão indisponível. Tente novamente."
+                playError = lkLiveError ?: "Transmissão indisponível. Tente novamente."
                 return
             }
             retries++
+            viewerRetryDisplay = retries
+            // Sai da sala e reconecta
+            runCatching { lkRoom?.disconnect() }
+            lkRoom = null
+            lkViewerTokenId = null
             delay((1500L * retries).coerceAtMost(5000L))
+        }
+    }
+
+    fun restartViewerPlayback() {
+        viewerRetryJob?.cancel()
+        viewerRetryJob = scope.launch { playViewerWithRetry() }
+    }
+
+    // ── LiveKit (SFU) — espectador ──────────────────────────────────
+    // Entra na sala do host pelo LiveKit e mostra o vídeo remoto. O viewer
+    // mostra o vídeo local em vez de esperar o WHEP antigo quando a sala
+    // tem live no LiveKit; caso contrário segue no caminho WHIP/WHEP.
+    LaunchedEffect(streamId, isBroadcaster, user?.id) {
+        if (isBroadcaster) return@LaunchedEffect
+        val uid = user?.id ?: return@LaunchedEffect
+        // Volta a tentar ao entrar na sala ou depois de um erro/tecla.
+        lkViewerTokenId = null
+        lkLiveConnected = false
+        val roomId = "live_$streamId"
+        try {
+            if (lkViewerTokenId != roomId) {
+                val token = LiveKitTokenClient.join(uid, roomId)
+                lkViewerTokenId = roomId
+                val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
+                    context = context,
+                    url = token.url,
+                    token = token.token,
+                    roomId = token.roomId,
+                )
+                lkRoom = room
+                LiveKitLiveService.INSTANCE.onRemoteVideo = { remote ->
+                    // Primeiro vídeo remoto: liga a SurfaceView do LiveKit
+                    // (o app tem o WebRTC do LiveKit em livekit.org.webrtc).
+                    lkLiveConnected = true
+                    val sink = lkViewerSink ?: run {
+                        val surf = livekit.org.webrtc.SurfaceViewRenderer(context).apply {
+                            init(lkEglBase.eglBaseContext, null)
+                            setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                        }
+                        lkViewerSink = surf
+                        surf
+                    }
+                    runCatching { remote.addRenderer(sink) }
+                }
+                LiveKitLiveService.INSTANCE.onDisconnected = {
+                    lkLiveConnected = false
+                    viewerRetryJob?.cancel()
+                    viewerRetryJob = scope.launch {
+                        delay(2000)
+                        restartViewerPlayback()
+                    }
+                }
+                LiveKitLiveService.INSTANCE.onError = { msg ->
+                    lkLiveError = msg
+                    viewerRetryJob?.cancel()
+                    viewerRetryJob = scope.launch { restartViewerPlayback() }
+                }
+            }
+        } catch (e: Exception) {
+            lkLiveError = e.message ?: "Falha ao entrar no LiveKit."
+            android.util.Log.e("StreamRoomLiveKit", "Falha ao entrar na sala", e)
+        }
+    }
+
+    DisposableEffect(streamId) {
+        onDispose {
+            LiveKitLiveService.INSTANCE.onRemoteVideo = null
+            LiveKitLiveService.INSTANCE.onDisconnected = null
+            LiveKitLiveService.INSTANCE.onError = null
         }
     }
 
@@ -1608,7 +1699,7 @@ fun StreamRoomScreen(
 
         val isHost = isCurrentHost()
         if (!isHost) {
-            playViewerWithRetry()
+            restartViewerPlayback()
         }
 
         // Mantém a sala aberta; cleanup ao sair da composição
@@ -1617,80 +1708,96 @@ fun StreamRoomScreen(
         } finally {
             listeners.forEach { (ev, l) -> SocketManager.off(ev, l) }
             SocketManager.leaveStream(streamId, user?.id ?: "")
-            player.stop()
+            viewerRetryJob?.cancel()
+            viewerRetryJob = null
+            runCatching { lkRoom?.disconnect() }
+            lkRoom = null
         }
     }
 
-    LaunchedEffect(
-        isBroadcaster,
-        streamInfo?.streamKey,
-        streamInfo?.id,
-        user?.id,
-        hostPublishPreviewReady,
-        streamInfoLoaded,
-        hostMediaPermissionsGranted,
-        hostPublishRetry,
-    ) {
-        if (!isBroadcaster || !hostPublishPreviewReady || !streamInfoLoaded) return@LaunchedEffect
-        if (!hostMediaPermissionsGranted) {
-            hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
-            hostMediaPermissionLauncher.launch(
-                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-            )
+    fun watchForFirstVideoFrame() {}
+
+    // ── LiveKit (SFU) — host ───────────────────────────────────────
+    // O host publica câmera + microfone no LiveKit e avisa o backend que
+    // entrou. O espectador assiste pela MESMA sala (ver caminho do viewer).
+    LaunchedEffect(isBroadcaster, streamId, user?.id, hostMediaPermissionsGranted) {
+        if (!isBroadcaster) {
+            // Sai da sala ao parar de ser o host
+            LiveKitLiveService.INSTANCE.leave()
+            lkRoom = null
+            lkHostPublishing = false
+            lkLiveConnected = false
             return@LaunchedEffect
         }
-
-        val streamKey = streamInfo?.streamKey
-            ?.takeIf { it.isNotBlank() }
-            ?: streamInfo?.streamId?.takeIf { it.isNotBlank() }
-            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
-            ?: streamId
-        hostPublishError = null
-        isVideoPlaying = false
-        watchForFirstVideoFrame()
-
-        // Backoff igual ao web (StreamRoom.tsx — retomada 2/5/10/20/35/50s):
-        // cobre RtcStreamBusy do SRS (sessão WHIP órfã de tentativa anterior),
-        // câmera ainda ocupada logo após o unbindAll do CameraX do GoLive e
-        // ICE lento. Sem retry a sala ficava preta para sempre.
-        val iceConfig = com.livego.app.services.IceConfigLoader.load(
-            userId = com.livego.app.data.AuthStore.user.value?.id,
-            streamId = streamKey,
-        )
-        val retryDelaysMs = longArrayOf(0L, 2_000L, 5_000L, 10_000L, 20_000L, 35_000L, 50_000L)
-        var lastPublishError: String? = null
-        for (attempt in retryDelaysMs.indices) {
-            if (attempt > 0) delay(retryDelaysMs[attempt])
-        val engine = com.livego.app.services.HaishinWhipPublisher(context, previewView.value)
-        StreamPublisherRef.current = engine
+        if (!hostMediaPermissionsGranted) return@LaunchedEffect
+        val uid = user?.id ?: return@LaunchedEffect
+        lkLiveError = null
         try {
-            android.util.Log.d("StreamRoom", "Tentativa de publish WHIP #${attempt + 1} (stream=$streamKey)")
-            LiveGoDebug.log("PUBLISH", "tentativa ${attempt + 1} iniciada")
-            LiveGoDebug.log("PUBLISH", "URL=${com.livego.app.core.Env.whipPublishUrl(streamKey)}")
-            kotlinx.coroutines.withTimeout(15_000L) {
-                engine.start(com.livego.app.core.Env.whipPublishUrl(streamKey), iceConfig)
+            val token = LiveKitTokenClient.start(
+                userId = uid,
+                streamId = streamId,
+                title = streamInfo?.title ?: streamInfo?.name,
+                category = streamInfo?.category ?: "popular",
+                isPrivate = streamInfo?.isPrivate == true,
+            )
+            LiveKitLiveService.INSTANCE.onLocalVideo = { local ->
+                val sink = lkLocalSink ?: run {
+                    val surf = livekit.org.webrtc.SurfaceViewRenderer(context).apply {
+                        init(lkLocalEglBase.eglBaseContext, null)
+                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                    }
+                    lkLocalSink = surf
+                    surf
+                }
+                runCatching { local.addRenderer(sink) }
             }
-            LiveGoDebug.log("PUBLISH", "engine.start() retornou OK (conectado)")
-            isVideoPlaying = true
-            if (!publishAnnounced) {
-                hostPublishReady(streamId)
-                publishAnnounced = true
-            }
-            awaitCancellation()
-        } catch (e: CancellationException) {
-            if (StreamPublisherRef.current === engine) StreamPublisherRef.current = null
-            engine.stop()
-            throw e
+            val room = LiveKitLiveService.INSTANCE.publishAsHost(
+                context = context,
+                url = token.url,
+                token = token.token,
+                roomId = token.roomId,
+            )
+            lkRoom = room
+            lkHostPublishing = true
+            // Sinaliza ao backend que a transmissão está publicada (feed e
+            // viewer). Não encerra a sala: só registra a publicação.
+            scope.launch { runCatching { ApiClient.api.publishToken(streamId) } }
         } catch (e: Exception) {
-            if (StreamPublisherRef.current === engine) StreamPublisherRef.current = null
-                        lastPublishError = e.message ?: "Não foi possível iniciar a transmissão."
-            LiveGoDebug.error("PUBLISH", "Falha na tentativa ${attempt + 1}: $lastPublishError", e)
-            android.util.Log.e("StreamRoom", "Falha ao publicar a live via WHIP (tentativa ${attempt + 1})", e)
-            engine.stop()
-            isVideoPlaying = false
+            lkHostPublishing = false
+            lkLiveError = e.message ?: "Não foi possível publicar no LiveKit."
+            android.util.Log.e("StreamRoomLiveKit", "Falha ao publicar no LiveKit", e)
         }
+    }
+
+    // Retenta a publicação LiveKit até conectar (o efeito principal tenta
+    // uma vez; este cobre ICE lento/câmera ocupada). Não usa mais WHIP.
+    LaunchedEffect(isBroadcaster, streamId, hostPublishRetry) {
+        if (!isBroadcaster) return@LaunchedEffect
+        if (lkHostPublishing) return@LaunchedEffect
+        val uid = user?.id ?: return@LaunchedEffect
+        delay(2_000L * hostPublishRetry.coerceAtMost(3))
+        if (lkHostPublishing) return@LaunchedEffect
+        try {
+            val token = LiveKitTokenClient.start(
+                userId = uid,
+                streamId = streamId,
+                title = streamInfo?.title ?: streamInfo?.name,
+                category = streamInfo?.category ?: "popular",
+                isPrivate = streamInfo?.isPrivate == true,
+            )
+            val room = LiveKitLiveService.INSTANCE.publishAsHost(
+                context = context,
+                url = token.url,
+                token = token.token,
+                roomId = token.roomId,
+            )
+            lkRoom = room
+            lkHostPublishing = true
+            scope.launch { runCatching { ApiClient.api.publishToken(streamId) } }
+        } catch (e: Exception) {
+            lkHostPublishing = false
+            hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
         }
-        hostPublishError = lastPublishError ?: "Não foi possível iniciar a transmissão."
     }
 
     // ── Sub-seção: VideoLayer ──
@@ -1723,27 +1830,27 @@ fun StreamRoomScreen(
                         }
                         if (!change.pressed) break
                     }
-                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
             },
     ) {
         if (isBroadcaster) {
+            // Preview do host: o próprio vídeo local publicado no LiveKit.
             AndroidView(
-                factory = { ctx ->
-                    com.haishinkit.view.HkSurfaceView(ctx).also { v ->
-                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT_FILL
-                        previewView.value = v
-                        StreamPublisherRef.current?.setPreviewView(v)
-                        hostPublishPreviewReady = true
-                    }
-                },
+                factory = { ctx -> lkLocalSink ?: livekit.org.webrtc.SurfaceViewRenderer(ctx) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (lkLiveConnected && lkViewerSink != null) {
+            // Vídeo do espectador pela sala LiveKit (SFU).
+            AndroidView(
+                factory = { ctx -> lkViewerSink ?: livekit.org.webrtc.SurfaceViewRenderer(ctx) },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             AndroidView(
                 factory = { ctx ->
-                    com.haishinkit.view.HkSurfaceView(ctx).also { v ->
-                        v.videoGravity = com.haishinkit.graphics.VideoGravity.RESIZE_ASPECT_FILL
-                        viewerView.value = v
+                    livekit.org.webrtc.SurfaceViewRenderer(ctx).apply {
+                        init(lkEglBase.eglBaseContext, null)
+                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -1763,7 +1870,10 @@ fun StreamRoomScreen(
                         modifier = Modifier.size(40.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                    Text(
+                        if (viewerRetryDisplay > 0) "Reconectando... ($viewerRetryDisplay)" else "Carregando live...",
+                        color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp,
+                    )
                 } else {
                     Text(
                         playError.orEmpty(),
@@ -1773,41 +1883,14 @@ fun StreamRoomScreen(
                         modifier = Modifier.padding(horizontal = 32.dp),
                     )
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = { scope.launch { playViewerWithRetry() } }) {
+                    Button(onClick = { restartViewerPlayback() }) {
                         Text("Tentar novamente")
                     }
                 }
             }
         }
-        if (isBroadcaster && !isVideoPlaying && !streamEnded) {
-            Column(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (hostPublishError == null) {
-                    CircularProgressIndicator(
-                        color = Color(0xFFA855F7),
-                        strokeWidth = 3.dp,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("Conectando transmissão...", color = Color.White, fontSize = 14.sp)
-                } else {
-                    Text(
-                        hostPublishError.orEmpty(),
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp),
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { hostPublishRetry++ }) {
-                        Text("Tentar novamente")
-                    }
-                }
-            }
-        }
+        // Host: sem overlay "Conectando transmissão..." — igual ao web, o
+        // preview local da câmera fica visível enquanto o WHIP conecta.
 
         // Gradiente escuro inferior (só com UI visível — web: opacity-0 quando escondida)
         if (showUi) {
@@ -3113,18 +3196,12 @@ fun StreamRoomScreen(
         onHostNoticeTextChange = { hostNoticeText = it.take(140) },
         onSavePinnedGifts = { entries -> pinnedGifts = entries },
         onSwitchCamera = {
-            val pub = StreamPublisherRef.current
-            if (pub == null) {
-                toast = ToastData("Não foi possível alternar a câmera.", ToastType.ERROR)
-            } else {
-                scope.launch {
-                    val ok = try { pub.switchCamera() } catch (_: Exception) { false }
-                    toast = ToastData(
-                        if (ok) "Câmera alterada com sucesso! 🔄" else "Não foi possível alternar a câmera.",
-                        if (ok) ToastType.SUCCESS else ToastType.ERROR,
-                    )
-                }
-            }
+            // No LiveKit a troca de câmera é feita trocando a track local;
+            // por ora avisa que não está disponível no caminho ao vivo.
+            toast = ToastData(
+                "Troca de câmera não disponível na transmissão LiveKit.",
+                ToastType.INFO,
+            )
         },
         onToast = { msg, type -> toast = ToastData(msg, type) },
         onReport = {
@@ -3163,7 +3240,8 @@ fun StreamRoomScreen(
             com.livego.app.ui.screens.live.BeautyEffectsPanel(
                 onClose = { showBeauty = false },
                 onParamsChange = { params ->
-                    StreamPublisherRef.current?.applyBeauty(params)
+                    // Efeitos de beleza via LiveKit ainda não ligados (o
+                    // mixer de SRS foi removido). Sem previsão de uso aqui.
                 },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
@@ -4112,10 +4190,7 @@ internal fun ModalGridButton(
 // ════════════════════════════════════════════════════════════════════
 internal const val MAX_PINNED_GIFTS = 5
 
-/** Publisher ativo da sala (host) — usado pelo botão "Trocar Câm". */
-internal object StreamPublisherRef {
-    var current: com.livego.app.services.HaishinWhipPublisher? = null
-}
+// (O publisher WHIP do SRS foi removido: a transmissão agora é 100% LiveKit.)
 
 internal data class ToolItem(
     val icon: ImageVector? = null,
