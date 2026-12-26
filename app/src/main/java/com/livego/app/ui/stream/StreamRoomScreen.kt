@@ -1791,8 +1791,7 @@ fun StreamRoomScreen(
             isVideoPlaying = true
 
             // Obtém a track de vídeo local do LiveKit e renderiza no SurfaceView do host
-            val localTrack = room.localParticipant.videoTrackPublications.values.firstOrNull()?.track as? LocalVideoTrack
-                ?: (room.localParticipant.localVideoTracks.firstOrNull()?.first as? LocalVideoTrack)
+            val localTrack = room.localParticipant.videoTrackPublications.firstOrNull()?.second as? io.livekit.android.room.track.LocalVideoTrack
                 ?: lkLocalTrack
             if (localTrack != null) {
                 lkLocalTrack = localTrack

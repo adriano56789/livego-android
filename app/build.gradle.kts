@@ -12,8 +12,8 @@ android {
         applicationId = "com.livego.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 67
-        versionName = "2.0.27"
+        versionCode = 71
+        versionName = "2.0.31"
 
         ndk {
             // arm64-v8a: celulares | x86_64: emuladores BlueStacks/Android Studio
@@ -22,6 +22,12 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 
     signingConfigs {

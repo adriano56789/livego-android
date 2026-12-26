@@ -19,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.first
 
 /**
  * LiveKitLiveService — publica e assiste transmissões ao vivo no LiveKit.
@@ -118,9 +117,15 @@ class LiveKitLiveService internal constructor() {
 
         if (enableCamera) {
             try {
-                val pub = lp.setCameraEnabled(true)
-                cameraTrack = pub?.track as? LocalVideoTrack
-                cameraEnabled = true
+                val cameraOn = lp.setCameraEnabled(true)
+                if (!cameraOn) {
+                    Log.e(TAG, "setCameraEnabled(true) falhou (permissão de câmera?)")
+                }
+                // A track local criada pelo SDK é a mesma publicação usada na sala.
+                cameraTrack = lp.videoTrackPublications
+                    .firstOrNull()?.second as? LocalVideoTrack
+                    ?: runCatching { lp.getOrCreateDefaultVideoTrack() }.getOrNull()
+                cameraEnabled = cameraOn
                 Log.d(TAG, "Câmera ativada via LiveKit: ${cameraTrack?.name}")
             } catch (e: Exception) {
                 Log.e(TAG, "setCameraEnabled(true) falhou (permissão de câmera?)", e)
@@ -160,8 +165,15 @@ class LiveKitLiveService internal constructor() {
         val dummyRoom = LiveKit.create(context.applicationContext, RoomOptions())
         val lp = dummyRoom.localParticipant
         return try {
-            val pub = lp.setCameraEnabled(true)
-            (pub?.track as? LocalVideoTrack) ?: lp.getOrCreateDefaultVideoTrack()
+            val cameraOn = lp.setCameraEnabled(true)
+            if (!cameraOn) {
+                Log.e(TAG, "Teste de captura: setCameraEnabled(true) falhou")
+                null
+            } else {
+                lp.videoTrackPublications
+                    .firstOrNull()?.second as? LocalVideoTrack
+                    ?: runCatching { lp.getOrCreateDefaultVideoTrack() }.getOrNull()
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Teste de captura isolada da câmera falhou", e)
             null
@@ -175,7 +187,7 @@ class LiveKitLiveService internal constructor() {
         if (newRoom.state == Room.State.CONNECTED) return true
         return try {
             withTimeoutOrNull(10_000L) {
-                newRoom.events.first { it is RoomEvent.Connected }
+                newRoom.events.events.first { it is RoomEvent.Connected }
                 true
             } ?: (newRoom.state == Room.State.CONNECTED)
         } catch (e: Exception) {
@@ -308,7 +320,7 @@ class LiveKitLiveService internal constructor() {
     private fun attachEvents(newRoom: Room) {
         listenerJob?.cancel()
         listenerJob = scope.launch {
-            newRoom.events.collect { event ->
+            newRoom.events.collect { event: RoomEvent ->
                 when (event) {
                     is RoomEvent.Connected -> {
                         isConnected = true
