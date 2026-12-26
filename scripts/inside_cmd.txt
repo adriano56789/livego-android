@@ -1,0 +1,23 @@
+cat > /tmp/whep_fix.py
+<<'PYEOF'
+import os, shutil, time
+p = '/etc/nginx/nginx.conf'
+if not os.path.exists(p):
+    print('AVISO: nao existe')
+    raise SystemExit(1)
+bak = p + '.bak-x-' + time.strftime('%Y%m%d%H%M%S')
+shutil.copy(p, bak)
+s = open(p, encoding="utf-8").read()
+old = '        location ^~ /rtc/v1/whep/ {' + chr(10) + '            proxy_pass http://srs_api/rtc/v1/whep/;'
+new = '        location ^~ /rtc/v1/whep/ {' + chr(10) + '            # passa pelo whip-inspector para logar o offer/answer SDP' + chr(10) + '            proxy_pass http://whip-inspector:1991/rtc/v1/whep/;'
+if old in s:
+    s = s.replace(old, new, 1)
+    open(p, 'w', encoding="utf-8").write(s)
+    print('OK backup', bak)
+else:
+    print('AVISO: bloco whep nao encontrado')
+PYEOF
+python3 /tmp/whep_fix.py
+nginx -t
+nginx -s reload
+echo RELOAD=0

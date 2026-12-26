@@ -1,0 +1,5 @@
+[2026-12-24T12:55:13.164Z] Request inspector running on http://0.0.0.0:8099 -> https://livego.lat
+[2026-12-24T12:55:13.179Z] Open http://localhost:8099 in browser or point app to this host.
+[2026-12-24T12:55:40.266Z] GET /api/health
+[2026-12-24T12:55:40.267Z]   headers: {"host":"localhost:8099","user-agent":"curl/8.7.1","accept":"*/*"}
+[2026-12-24T12:55:41.129Z]   -> 200 {"status":"ok","timestamp":"2026-12-24T12:55:43.430Z","uptime":64914.042,"environment":"production"}

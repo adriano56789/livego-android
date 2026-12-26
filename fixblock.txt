@@ -1,0 +1,62 @@
+            // Teste da câmera antes de entrar na sala: a captura local sai
+            // aqui (a mesma captura que será publicada) e a UI a desenha na
+            // SurfaceView. Se a câmera não abre, a live não entra com tela preta.
+            val localPreview = LiveKitLiveService.INSTANCE.previewAsHost(
+                context = context,
+                enableCamera = true,
+                enableMicrophone = true,
+            )
+            lkLocalTrack = localPreview.track
+            lkLocalSink?.let { sink -> runCatching { lkLocalTrack?.addRenderer(sink) } }
+            if (!localPreview.videoEnabled) {
+                hostPublishError =
+                    "Não foi possível capturar a câmera. Verifique a permissão de câmera e tente novamente."
+                lkHostPublishing = false
+                isVideoPlaying = false
+                runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
+                return@LaunchedEffect
+            }
+            LiveGoDebug.log("PUBLISH", "câmera local capturada (preview) mic=${localPreview.micEnabled}")
+
+            try {
+                val room = LiveKitLiveService.INSTANCE.publishAsHost(
+                    context = context,
+                    url = token.url,
+                    token = token.token,
+                    roomId = token.roomId,
+                    enableCamera = true,
+                    enableMicrophone = true,
+                )
+                lkRoom = room
+                lkHostPublishing = true
+                isVideoPlaying = true
+                if (!publishAnnounced) {
+                    runCatching { hostPublishReady(streamId) }
+                    publishAnnounced = true
+                }
+                LiveGoDebug.log(
+                    "PUBLISH",
+                    "LiveKit conectado stream=$streamId room=${token.roomId} " +
+                        "camera=${localPreview.videoEnabled} mic=${localPreview.micEnabled}",
+                )
+            } catch (e: Exception) {
+                // Caiu depois da prévia: a imagem local continua visível,
+                // mas a live não entra. Mostra o motivo em vez de tela preta.
+                lkHostPublishing = false
+                isVideoPlaying = false
+                runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
+                hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+                LiveGoDebug.error("PUBLISH", "Falha ao publicar no LiveKit", e)
+                android.util.Log.e("StreamRoomLiveKit", "Falha ao publicar no LiveKit", e)
+            } finally {
+                LiveKitLiveService.INSTANCE.releaseLocalPreview()
+            }
+        } catch (e: Exception) {
+            lkHostPublishing = false
+            isVideoPlaying = false
+            runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
+            hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+            LiveGoDebug.error("PUBLISH", "Falha ao obter token/publish no LiveKit", e)
+            android.util.Log.e("StreamRoomLiveKit", "Falha ao publicar no LiveKit", e)
+        }
+    }

@@ -1,0 +1,22 @@
+            // Teste da câmera antes de entrar na sala: a captura local sai
+            // aqui (mesma captura que será publicada) e a UI a desenha na
+            // SurfaceView. Se a câmera não abre, a live não entra.
+            val localPreview = LiveKitLiveService.INSTANCE.previewAsHost(
+                context = context,
+                enableCamera = true,
+                enableMicrophone = true,
+            )
+            lkLocalTrack = localPreview.track
+            lkLocalSink?.let { sink ->
+                runCatching { lkLocalTrack?.addRenderer(sink) }
+            }
+            if (!localPreview.videoEnabled) {
+                hostPublishError =
+                    "Não foi possível capturar a câmera. Verifique a permissão de câmera e tente novamente."
+                lkHostPublishing = false
+                isVideoPlaying = false
+                runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
+                return@LaunchedEffect
+            }
+            LiveGoDebug.log("PUBLISH", "câmera local capturada (preview) mic=${localPreview.micEnabled}")
+            // O track local continua no LiveKit ao entrar na sala.

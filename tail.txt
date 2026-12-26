@@ -1,0 +1,49 @@
+    /** Escuta os eventos da sala (conexão, vídeos e áudios remotos). */
+    private fun attachEvents(newRoom: Room) {
+        listenerJob?.cancel()
+        listenerJob = scope.launch {
+            newRoom.events.collect { event ->
+                when (event) {
+                    is RoomEvent.Connected -> {
+                        isConnected = true
+                        Log.d(TAG, "conectado sala=${newRoom.name}")
+                        onConnected?.invoke()
+                    }
+                    is RoomEvent.Disconnected -> {
+                        isConnected = false
+                        Log.d(TAG, "desconectado sala=${newRoom.name}")
+                        onDisconnected?.invoke()
+                    }
+                    is RoomEvent.TrackSubscribed -> {
+                        when (val track = event.track) {
+                            is RemoteVideoTrack -> onRemoteVideo?.invoke(track)
+                            is RemoteAudioTrack -> onRemoteAudio?.invoke(track)
+                            else -> Unit
+                        }
+                    }
+                    is RoomEvent.TrackUnsubscribed -> Unit
+                    is RoomEvent.FailedToConnect -> {
+                        isConnected = false
+                        val msg = event.error.message?.takeIf { it.isNotBlank() }
+                            ?: "Falha ao conectar ao LiveKit"
+                        Log.e(TAG, "connect_failed: $msg")
+                        onError?.invoke(msg)
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    /** Sai da sala e libera a conexão. */
+    fun leave() {
+        listenerJob?.cancel()
+        listenerJob = null
+        runCatching { room?.disconnect() }
+        room = null
+        isConnected = false
+    }
+
+    /** URL de sinalização configurada no backend. */
+    fun signalingUrl(): String = Env.LIVEKIT_URL
+}
