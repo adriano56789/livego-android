@@ -2895,7 +2895,7 @@ fun StreamRoomScreen(
     if (showUi && chatOpen) Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .offset(y = -keyboardOffset)
-            .height(44.dp)
+            .height(52.dp)
             .background(Color.White)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2912,7 +2912,7 @@ fun StreamRoomScreen(
                 }
                 // Pill de input cinza — web: h-11 rounded-full bg-neutral-100
                 Box(
-                    Modifier.weight(1f).height(32.dp)
+                    Modifier.weight(1f).height(40.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color(0xFFF5F5F5))
                         .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(999.dp)),
