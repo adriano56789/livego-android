@@ -149,14 +149,16 @@ fun VoiceRoomScreen(
     val imeVisible by rememberImeVisible()
     var imeWasVisible by remember { mutableStateOf(false) }
     LaunchedEffect(imeVisible, chatOpen) {
-        if (imeVisible) {
+        if (chatOpen && imeVisible) {
             imeWasVisible = true
-        } else if (chatOpen && imeWasVisible) {
+        } else if (chatOpen && imeWasVisible && !imeVisible) {
             chatOpen = false
             chatInput = ""
             imeWasVisible = false
         }
-        if (!chatOpen) imeWasVisible = false
+        if (!chatOpen) {
+            imeWasVisible = false
+        }
     }
     val chatFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current

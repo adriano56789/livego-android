@@ -153,7 +153,7 @@ private fun OnlineUserRow(user: OnlineUserItem, rank: Int, isModerator: Boolean,
                             .padding(horizontal = 10.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("▼", color = Color(0xFFF59E0B), fontSize = 10.sp)
+                        Text("💎", fontSize = 10.sp)
                         Spacer(Modifier.width(4.dp))
                         Text("${user.value}", color = Color(0xFFF59E0B), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     }

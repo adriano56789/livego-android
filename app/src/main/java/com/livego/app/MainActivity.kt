@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.Density
 import com.google.gson.Gson
 import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
@@ -48,6 +53,23 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LiveGoTheme {
+                val configuration = LocalConfiguration.current
+                val baseDensity = LocalDensity.current
+                // Layout responsivo: normaliza a largura/altura em dp para a
+                // mesma referência (360x720) em qualquer aparelho. Ícones,
+                // balões, fontes e espaçamentos escalam juntos.
+                val responsiveDensity = remember(
+                    configuration.screenWidthDp,
+                    configuration.screenHeightDp,
+                    baseDensity.density,
+                    baseDensity.fontScale,
+                ) {
+                    val width = configuration.screenWidthDp.coerceAtLeast(1)
+                    val height = configuration.screenHeightDp.coerceAtLeast(1)
+                    val scale = minOf(width / 360f, height / 720f).coerceIn(0.80f, 1.35f)
+                    Density(baseDensity.density * scale, baseDensity.fontScale)
+                }
+                CompositionLocalProvider(LocalDensity provides responsiveDensity) {
                 val me by AuthStore.user.collectAsState()
 
                 // A sessão restaurada pode conter apenas o usuário em cache.
@@ -143,6 +165,7 @@ class MainActivity : ComponentActivity() {
                             updateAvailableModal = { UpdateChecker() },
                         )
                     }
+                }
                 }
             }
         }

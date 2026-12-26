@@ -12,8 +12,8 @@ android {
         applicationId = "com.livego.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 64
-        versionName = "2.0.24"
+        versionCode = 67
+        versionName = "2.0.27"
 
         ndk {
             // arm64-v8a: celulares | x86_64: emuladores BlueStacks/Android Studio

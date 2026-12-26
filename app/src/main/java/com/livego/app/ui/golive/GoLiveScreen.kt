@@ -734,26 +734,10 @@ fun GoLiveScreen(
                                     if (sid == null) {
                                         showToast("Falha ao preparar transmissão. Tente novamente.")
                                     } else {
-                                        // Grava título/descrição/categoria atuais antes de ativar a live
+                                        // Grava título/descrição/categoria atuais antes de abrir a sala.
                                         persistPrivacy()
-                                        val publishResponse = ApiClient.api.publishStream(sid)
-                                        if (publishResponse.containsKey("success") &&
-                                            publishResponse["success"] != true) {
-                                            throw IllegalStateException(
-                                                publishResponse["error"]?.toString()
-                                                    ?: "O servidor não ativou a transmissão."
-                                            )
-                                        }
-                                        // O /publish devolve o stream atualizado; a
-                                        // streamKey vem daí (monta a URL WHIP/WHEP).
-                                        (publishResponse["stream"] as? Map<*, *>)?.let { published ->
-                                            val upd = gson.fromJson(gson.toJson(published), Streamer::class.java)
-                                            val cur = draftStreamer ?: Streamer()
-                                            draftStreamer = cur.copy(
-                                                streamId = upd.streamId?.takeIf { it.isNotBlank() } ?: cur.streamId,
-                                                streamKey = upd.streamKey?.takeIf { it.isNotBlank() } ?: cur.streamKey,
-                                            )
-                                        }
+                                        // 100% LiveKit: a live é registrada no
+                                        // POST /api/livekit/live/start dentro da sala.
                                         val draft = draftStreamer ?: Streamer()
                                         val realHostName = user?.name?.takeIf { it.isNotBlank() } ?: user?.username?.takeIf { it.isNotBlank() } ?: uid
                                         cameraProvider?.unbindAll()

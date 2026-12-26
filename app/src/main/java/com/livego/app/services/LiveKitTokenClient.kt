@@ -13,7 +13,7 @@ import org.json.JSONObject
  *   POST /api/livekit/token      { type: "voice", id: roomId }
  *
  * Todos devolvem { token, url, ... }. A URL de sinalização vem do backend,
- * não do app: wss://sfu.livego.lat é só o fallback.
+ * não do app: wss://rtc.livego.lat é só o fallback.
  */
 object LiveKitTokenClient {
 

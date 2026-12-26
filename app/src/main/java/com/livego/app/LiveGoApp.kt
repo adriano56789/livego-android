@@ -13,6 +13,7 @@ class LiveGoApp : Application() {
         LiveGoDebug.init(this)
         LiveGoDebug.log("APP", "start")
         AuthStore.restore(this)
+        com.livego.app.services.LiveKitLiveService.INSTANCE.init(this)
         SocketManager.connect(TokenStore.token, AuthStore.user.value?.id)
     }
 }

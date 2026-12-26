@@ -11,5 +11,5 @@ object Env {
 
     // LiveKit (SFU para voz, chamadas e transmissão ao vivo).
     // O backend entrega a URL no token; aqui é o fallback de sinalização.
-    const val LIVEKIT_URL = "wss://sfu.livego.lat"
+    const val LIVEKIT_URL = "wss://rtc.livego.lat"
 }
