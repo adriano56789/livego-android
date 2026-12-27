@@ -333,7 +333,7 @@ fun LiveGoNavHost() {
                 streamId = streamId,
                 initialStreamer = hostStreamer,
                 onHostPublishReady = { id ->
-                    val base = hostStreamer ?: Streamer(id = id, hostId = user?.id, name = user?.name.orEmpty(), avatar = user?.avatarUrl)
+                    val base = hostStreamer ?: Streamer(id = id, hostId = user?.id ?: "", name = user?.name.orEmpty(), avatar = user?.avatarUrl ?: "")
                     emitLiveStartedAfterConnection(id, base, user)
                 },
                 onBack = { nav.popBackStack() },

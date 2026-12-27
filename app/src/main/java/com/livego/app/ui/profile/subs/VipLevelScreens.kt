@@ -583,9 +583,9 @@ fun TopFansScreen(
                     user = parsed.copy(
                         id = id,
                         name = parsed.name.ifBlank { data["name"]?.toString().orEmpty() },
-                        avatarUrl = parsed.avatarUrl?.takeIf { it.isNotBlank() }
+                        avatarUrl = (parsed.avatarUrl?.takeIf { it.isNotBlank() }
                             ?: data["avatarUrl"]?.toString()?.takeIf { it.isNotBlank() }
-                            ?: data["avatar"]?.toString(),
+                            ?: data["avatar"]?.toString()) ?: "",
                     ),
                     contribution = contribution,
                     rank = rank,

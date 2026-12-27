@@ -284,12 +284,12 @@ fun ChatScreen(
             from = senderId,
             to = partnerId,
             text = text,
-            imageUrl = imageUri?.toString(),
-            senderName = me?.name,
-            senderAvatar = me?.avatarUrl ?: me?.avatar,
+            imageUrl = imageUri?.toString() ?: "",
+            senderName = me?.name ?: "",
+            senderAvatar = me?.avatarUrl ?: me?.avatar ?: "",
             status = "sending",
             timestamp = System.currentTimeMillis(),
-            replyTo = replyContext,
+            replyTo = replyContext ?: emptyMap(),
         )
         messages = messages + optimistic
         input = ""
@@ -338,7 +338,7 @@ fun ChatScreen(
                         if (it.id == tempId) sent.copy(
                             id = sent.id.ifBlank { tempId },
                             status = sent.status ?: "sent",
-                            imageUrl = sent.imageUrl ?: uploadedImageUrl,
+                            imageUrl = sent.imageUrl.ifBlank { uploadedImageUrl ?: "" },
                         ) else it
                     }
                 } else {
@@ -416,7 +416,7 @@ fun ChatScreen(
                 val deletedIds = ownedMessages.mapTo(mutableSetOf()) { it.id }
                 messages = messages.map { message ->
                     if (message.id in deletedIds) {
-                        message.copy(text = "Mensagem apagada", imageUrl = null, status = "sent")
+                        message.copy(text = "Mensagem apagada", imageUrl = "", status = "sent")
                     } else message
                 }
                 showActions = false

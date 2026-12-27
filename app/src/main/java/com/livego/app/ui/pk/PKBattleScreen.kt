@@ -419,7 +419,7 @@ fun PKBattleScreen(
                         id = "gift_${System.currentTimeMillis()}", type = "chat",
                         user = "Sistema", isGift = true,
                         message = "${fromObj?.optString("name") ?: "Alguém"} enviou $giftName x$qty",
-                        avatar = fromObj?.optString("avatarUrl")?.ifBlank { null },
+                        avatar = fromObj?.optString("avatarUrl") ?: "",
                         timestamp = System.currentTimeMillis(),
                     ))
                 }
@@ -636,7 +636,7 @@ fun PKBattleScreen(
             user = me.name, userId = me.id, message = text,
             avatar = me.avatarUrl ?: me.avatar, level = me.level,
             timestamp = System.currentTimeMillis(), gender = me.gender, age = me.age,
-            activeBubbleId = me.activeBubbleId, activeFrameId = me.activeFrameId,
+            activeBubbleId = me.activeBubbleId ?: "", activeFrameId = me.activeFrameId ?: "",
         ))
         SocketManager.sendChat(chatStreamId, me.id, me.name, text, me.avatarUrl ?: me.avatar ?: "")
         chatInput = ""

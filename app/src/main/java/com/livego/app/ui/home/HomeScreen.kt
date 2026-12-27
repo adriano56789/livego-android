@@ -168,20 +168,19 @@ fun HomeScreen(
                 val cardHostId = hostId.ifBlank { cardId }
                 return Streamer(
                     id = cardId,
-                    streamId = jStr(json, "streamId").ifBlank { null },
+                    streamId = jStr(json, "streamId"),
                     streamKey = jStr(json, "streamKey").ifBlank { cardId },
                     name = jStr(json, "name").ifBlank { jStr(json, "userName") }
                         .ifBlank { "Transmissão ao vivo" },
-                    avatar = jStr(json, "avatar").ifBlank { jStr(json, "userAvatar") }
-                        .ifBlank { null },
+                    avatar = jStr(json, "avatar").ifBlank { jStr(json, "userAvatar") },
                     hostId = cardHostId,
                     viewers = json.optInt("viewers", 0),
                     isLive = true,
                     streamStatus = jStr(json, "streamStatus").ifBlank { "active" },
                     category = jStr(json, "category").ifBlank { "popular" },
-                    country = jStr(json, "country").ifBlank { null },
-                    isPrivate = if (json.has("isPrivate") && !json.isNull("isPrivate")) json.optBoolean("isPrivate") else null,
-                    entryFee = if (json.has("entryFee") && !json.isNull("entryFee")) json.optInt("entryFee") else null,
+                    country = jStr(json, "country"),
+                    isPrivate = json.optBoolean("isPrivate", false),
+                    entryFee = json.optInt("entryFee", 0),
                 )
             }
 

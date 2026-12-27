@@ -451,16 +451,16 @@ fun VoiceRoomScreen(
                     ChatMessage(
                         id = safeId,
                         type = mm["type"]?.toString()?.ifBlank { "chat" } ?: "chat",
-                        user = (mm["userName"] ?: mm["userId"])?.toString(),
-                        userId = mm["userId"]?.toString(),
-                        message = mm["text"]?.toString(),
-                        text = mm["text"]?.toString(),
-                        avatar = mm["avatarUrl"]?.toString(),
-                        avatarUrl = mm["avatarUrl"]?.toString(),
+                        user = ((mm["userName"] ?: mm["userId"])?.toString() ?: ""),
+                        userId = mm["userId"]?.toString() ?: "",
+                        message = mm["text"]?.toString() ?: "",
+                        text = mm["text"]?.toString() ?: "",
+                        avatar = mm["avatarUrl"]?.toString() ?: "",
+                        avatarUrl = mm["avatarUrl"]?.toString() ?: "",
                         level = (mm["level"] as? Number)?.toInt() ?: 1,
                         timestamp = mm["timestamp"],
-                        activeBubbleId = mm["activeBubbleId"]?.toString(),
-                        activeFrameId = mm["activeFrameId"]?.toString(),
+                        activeBubbleId = mm["activeBubbleId"]?.toString() ?: "",
+                        activeFrameId = mm["activeFrameId"]?.toString() ?: "",
                     )
                 }
                     // Só conversa real: descarta entradas (type "entry"/
@@ -493,8 +493,8 @@ fun VoiceRoomScreen(
                     level = me.level ?: 1,
                     age = if ((me.age ?: 0) > 0) me.age!! else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
-                    activeBubbleId = me.activeBubbleId?.ifBlank { null },
-                    activeFrameId = me.activeFrameId?.ifBlank { null },
+                    activeBubbleId = me.activeBubbleId ?: "",
+                    activeFrameId = me.activeFrameId ?: "",
                     timestamp = System.currentTimeMillis(),
                 )
             )
@@ -560,8 +560,8 @@ fun VoiceRoomScreen(
                         userId = json.optString("userId").ifBlank { json.optString("senderId") },
                         message = text,
                         avatar = json.optString("avatarUrl").ifBlank { json.optString("avatar")
-                            .ifBlank { uo?.optString("avatar") } },
-                        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") },
+                            .ifBlank { uo?.optString("avatar") ?: "" } },
+                        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") ?: "" },
                         level = json.optInt("level", uo?.optInt("level", 1) ?: 1),
                         isCaption = json.optBoolean("isCaption", false),
                         isInterim = json.optBoolean("isInterim", false),
@@ -656,8 +656,8 @@ fun VoiceRoomScreen(
                         level = level,
                         age = if (age > 0) age else 18,
                         gender = gender,
-                        activeBubbleId = bubbleId.ifBlank { null },
-                        activeFrameId = frameId.ifBlank { null },
+                        activeBubbleId = bubbleId,
+                        activeFrameId = frameId,
                         timestamp = System.currentTimeMillis(),
                     ))
                 }
@@ -1001,8 +1001,8 @@ fun VoiceRoomScreen(
                 user = user?.name ?: "",
                 userId = uid,
                 message = text,
-                avatar = user?.avatarUrl ?: user?.avatar,
-                avatarUrl = user?.avatarUrl ?: user?.avatar,
+                avatar = user?.avatarUrl ?: user?.avatar ?: "",
+                avatarUrl = user?.avatarUrl ?: user?.avatar ?: "",
                 level = user?.level ?: 1,
                 timestamp = System.currentTimeMillis(),
                 gender = user?.gender ?: "",

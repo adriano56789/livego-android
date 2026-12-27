@@ -139,28 +139,27 @@ internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
         userId = json.optString("userId").ifBlank { json.optString("senderId") },
         message = text,
         avatar = json.optString("avatarUrl").ifBlank { json.optString("avatar")
-            .ifBlank { uo?.optString("avatar") } },
-        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") },
+            .ifBlank { uo?.optString("avatar") ?: "" } },
+        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") ?: "" },
         level = json.optInt("level", uo?.optInt("level", 1) ?: 1),
         timestamp = json.optLong("timestamp", System.currentTimeMillis()),
-        isCaption = json.optBoolean("isCaption", false).takeIf { it },
-        captionLang = json.optString("captionLang", "").ifBlank { null },
-        isInterim = json.optBoolean("isInterim", false).takeIf { it },
-        isGift = json.optBoolean("isGift", json.optString("type") == "gift").takeIf { it },
-        isRoulette = json.optBoolean("isRoulette", false).takeIf { it },
-        gender = json.optString("gender").ifBlank { uo?.optString("gender") },
-        age = json.optInt("age", uo?.optInt("age", 0) ?: 0).takeIf { it > 0 },
-        isModerator = json.optBoolean("isModerator", uo?.optBoolean("isModerator", false) ?: false)
-            .takeIf { it },
-        username = json.optString("username").ifBlank { uo?.optString("username") },
-        activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
-        activeFrameId = json.optString("activeFrameId").ifBlank { null },
-        giftName = json.optString("giftName").ifBlank { null },
-        giftIcon = json.optString("giftIcon").ifBlank { null },
-        quantity = json.optInt("quantity", 1).takeIf { it > 0 },
-        violationUserId = json.optString("violationUserId").ifBlank { null },
-        violationUserName = json.optString("violationUserName").ifBlank { null },
-        violationType = json.optString("violationType").ifBlank { null },
+        isCaption = json.optBoolean("isCaption", false),
+        captionLang = json.optString("captionLang", "").ifBlank { "pt" },
+        isInterim = json.optBoolean("isInterim", false),
+        isGift = json.optBoolean("isGift", json.optString("type") == "gift"),
+        isRoulette = json.optBoolean("isRoulette", false),
+        gender = json.optString("gender").ifBlank { uo?.optString("gender") ?: "" },
+        age = json.optInt("age", uo?.optInt("age", 0) ?: 0),
+        isModerator = json.optBoolean("isModerator", uo?.optBoolean("isModerator", false) ?: false),
+        username = json.optString("username").ifBlank { uo?.optString("username") ?: "" },
+        activeBubbleId = json.optString("activeBubbleId").ifBlank { "" },
+        activeFrameId = json.optString("activeFrameId").ifBlank { "" },
+        giftName = json.optString("giftName").ifBlank { "" },
+        giftIcon = json.optString("giftIcon").ifBlank { "" },
+        quantity = json.optInt("quantity", 1),
+        violationUserId = json.optString("violationUserId").ifBlank { "" },
+        violationUserName = json.optString("violationUserName").ifBlank { "" },
+        violationType = json.optString("violationType").ifBlank { "" },
     )
 }
 
@@ -727,8 +726,8 @@ fun StreamRoomScreen(
                 timestamp = System.currentTimeMillis(),
                 gender = me.gender,
                 age = me.age,
-                activeBubbleId = me.activeBubbleId,
-                activeFrameId = me.activeFrameId,
+                activeBubbleId = me.activeBubbleId ?: "",
+                activeFrameId = me.activeFrameId ?: "",
             )
         )
         SocketManager.sendChat(
@@ -1154,14 +1153,14 @@ fun StreamRoomScreen(
                     ChatMessage(
                         id = safeId,
                         type = "chat",
-                        user = (mm["userName"] ?: mm["userId"])?.toString(),
-                        userId = mm["userId"]?.toString(),
-                        message = mm["text"]?.toString(),
-                        avatar = mm["avatarUrl"]?.toString(),
+                        user = ((mm["userName"] ?: mm["userId"])?.toString() ?: ""),
+                        userId = mm["userId"]?.toString() ?: "",
+                        message = mm["text"]?.toString() ?: "",
+                        avatar = mm["avatarUrl"]?.toString() ?: "",
                         level = (mm["level"] as? Number)?.toInt() ?: 1,
                         timestamp = mm["timestamp"],
-                        activeBubbleId = mm["activeBubbleId"]?.toString(),
-                        activeFrameId = mm["activeFrameId"]?.toString(),
+                        activeBubbleId = mm["activeBubbleId"]?.toString() ?: "",
+                        activeFrameId = mm["activeFrameId"]?.toString() ?: "",
                     )
                 }.filter { it.id.isNotBlank() }
             }
@@ -1180,8 +1179,8 @@ fun StreamRoomScreen(
                     level = me.level,
                     age = if ((me.age ?: 0) > 0) me.age!! else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
-                    activeBubbleId = me.activeBubbleId?.ifBlank { null },
-                    activeFrameId = me.activeFrameId?.ifBlank { null },
+                    activeBubbleId = me.activeBubbleId ?: "",
+                    activeFrameId = me.activeFrameId ?: "",
                     timestamp = System.currentTimeMillis(),
                 )
             )
@@ -1392,8 +1391,8 @@ fun StreamRoomScreen(
                     age = if (age > 0) age else 18,
                     gender = gender,
                     timestamp = System.currentTimeMillis(),
-                    activeBubbleId = bubbleId.ifBlank { null },
-                    activeFrameId = frameId.ifBlank { null },
+                    activeBubbleId = bubbleId,
+                    activeFrameId = frameId,
                 )
             )
         }
@@ -1461,7 +1460,7 @@ fun StreamRoomScreen(
                         message = display,
                         isCaption = true,
                         captionLang = srcCode,
-                        isInterim = interim.takeIf { it },
+                        isInterim = interim,
                         timestamp = System.currentTimeMillis(),
                     )
                 )
@@ -3026,6 +3025,7 @@ fun StreamRoomScreen(
                 )
             }
         }
+    }
     }
 
     // ── Sub-seção: PinnedGiftsLayer ──
@@ -4912,6 +4912,9 @@ internal fun StreamToolsModal(
                 }
             }
         }
+        }
+    }
+}
 
 /** Card de seção — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
 @Composable
@@ -5009,35 +5012,3 @@ internal fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {
         )
     }
 }
-
-
-    if (showEmojiPicker && chatOpen) {
-        Box(
-            Modifier.fillMaxWidth()
-                .padding(bottom = 52.dp + keyboardOffset)
-        ) {
-            Column(
-                Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                        .background(Color(0xFFF3F3F3))
-                        .clickable { showEmojiPicker = false },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Emojis", color = Color(0xFF374151), fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold)
-                }
-                EmojiPicker(
-                    onSelect = { emoji ->
-                        chatInput = (chatInput + emoji).take(300)
-                        showEmojiPicker = false
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
