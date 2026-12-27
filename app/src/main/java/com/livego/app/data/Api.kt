@@ -53,9 +53,6 @@ interface LiveGoApi {
     @GET("api/streams/{id}/online-users")
     suspend fun getStreamOnlineUsers(@Path("id") id: String): List<Map<String, Any?>>
 
-    @GET("api/streams/{id}/messages")
-    suspend fun getStreamMessages(@Path("id") id: String): List<ChatMessage>
-
     @GET("api/live/check-access/{liveId}")
     suspend fun checkAccess(
         @Path("liveId") liveId: String,
@@ -92,7 +89,7 @@ interface LiveGoApi {
     suspend fun checkActiveStream(@Query("userId") userId: String): Map<String, Any?>
 
     @GET("api/streams/{id}/online-users")
-    suspend fun getOnlineUsers(@Path("id") id: String): Map<String, Any?>
+    suspend fun getOnlineUsers(@Path("id") id: String): List<Map<String, Any?>>
 
     @POST("api/live/pay-fee")
     suspend fun payEntryFee(@Body body: Any): Map<String, Any?>
@@ -158,7 +155,7 @@ interface LiveGoApi {
     suspend fun deleteConversation(@Path("conversationId") conversationId: String): Map<String, Any?>
 
     // ── Amigos / follows ───────────────────────────────────────────
-    @GET("api/users")
+    @GET("api/search/users")
     suspend fun searchUsers(@Query("q") q: String, @Query("limit") limit: Int = 20): UsersResponse
 
     @GET("api/search/users")
@@ -182,7 +179,7 @@ interface LiveGoApi {
     @GET("api/users/{id}/friends")
     suspend fun getFriends(@Path("id") id: String): List<User>
 
-    @GET("api/users/{id}/visitors")
+    @GET("api/interactions/visitors/list/{id}")
     suspend fun getVisitors(@Path("id") id: String): List<User>
 
     // Follow — MESMA rota do web (api.followUser):
@@ -203,8 +200,8 @@ interface LiveGoApi {
     @DELETE("api/users/{id}/unblock")
     suspend fun unblockUser(@Path("id") id: String): Map<String, Any?>
 
-    @GET("api/invitations/received")
-    suspend fun getFriendRequests(): FriendsResponse
+    @GET("api/interactions/invitations/received")
+    suspend fun getFriendRequests(@Query("userId") userId: String): List<Map<String, Any?>>
 
     @POST("api/invitations/send")
     suspend fun sendFriendRequest(@Body body: Any): Map<String, Any?>
@@ -995,7 +992,7 @@ interface LiveGoApi {
     suspend fun getNotificationSettings(@Path("userId") userId: String): Map<String, Any?>
 
     @GET("api/reminders")
-    suspend fun getReminders(): List<Streamer>
+    suspend fun getReminders(): List<User>
 
     @GET("api/translation-settings/{userId}")
     suspend fun getTranslationSettings(@Path("userId") userId: String): Map<String, Any?>
@@ -1059,10 +1056,10 @@ interface LiveGoApi {
     @PUT("api/video-quality/{userId}/resolution")
     suspend fun setVideoQualityResolution(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
-    @POST("api/video-quality/{userId}/reset")
+    @PUT("api/video-quality/{userId}/reset")
     suspend fun resetVideoQuality(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
-    @POST("api/video-quality/{userId}/denoise")
+    @PUT("api/video-quality/{userId}/denoise")
     suspend fun setVideoQualityDenoise(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
 
     @GET("api/zoom/user/{userId}")

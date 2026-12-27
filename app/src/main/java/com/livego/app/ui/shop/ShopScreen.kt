@@ -160,6 +160,7 @@ fun ShopScreen(
                         equipped = item.equipped || item.active || item.id == inventory?.equippedIdFor(tab)
                             || (tab == "bolhas" && me?.activeBubbleId == item.id),
                         canAfford = (me?.diamonds ?: 0) >= item.price,
+                        canEquip = tab == "bolhas" || tab == "avatars",
                         onBuy = { buyTarget = item },
                         onEquip = {
                             scope.launch {
@@ -242,6 +243,7 @@ private fun ShopItemCard(
     owned: Boolean,
     equipped: Boolean,
     canAfford: Boolean,
+    canEquip: Boolean,
     onBuy: () -> Unit,
     onEquip: () -> Unit,
 ) {
@@ -305,7 +307,7 @@ private fun ShopItemCard(
                         Text("Comprar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                !equipped -> {
+                canEquip && !equipped -> {
                     Box(
                         Modifier.clip(RoundedCornerShape(6.dp))
                             .background(Color(0xFFA855F7))
@@ -315,7 +317,7 @@ private fun ShopItemCard(
                         Text("Equipar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                else -> {
+                equipped -> {
                     Box(
                         Modifier.clip(RoundedCornerShape(6.dp))
                             .background(Color(0xFF22C55E))

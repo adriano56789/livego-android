@@ -956,7 +956,7 @@ fun VideoQualitySettingsScreen(onBack: () -> Unit) {
         try {
             val r = ApiClient.api.getVideoQuality(userId)
             resolution = (r["resolution"] ?: "auto").toString()
-            denoise = r["denoise"] as? Boolean ?: false
+            denoise = ((r["denoiseLevel"] as? Number)?.toInt() ?: 0) > 0
         } catch (_: Exception) { }
     }
     SettingsScaffold("Qualidade de vídeo", onBack) {
@@ -977,7 +977,7 @@ fun VideoQualitySettingsScreen(onBack: () -> Unit) {
         }
         ToggleRow("Redução de ruído", "Filtrar ruído do microfone", denoise) { v ->
             denoise = v
-            scope.launch { try { ApiClient.api.setVideoQualityDenoise(userId, bodyToMap(JSONObject().put("denoise", v))) } catch (_: Exception) { } }
+            scope.launch { try { ApiClient.api.setVideoQualityDenoise(userId, mapOf("level" to if (v) 70 else 0)) } catch (_: Exception) { } }
         }
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = {
@@ -992,17 +992,18 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
     val userId = AuthStore.currentUser?.id ?: ""
     var targetLang by remember { mutableStateOf("pt") }
     var autoTranslate by remember { mutableStateOf(true) }
-    var sourceLang by remember { mutableStateOf("auto") }
+    var sourceLang by remember { mutableStateOf("pt") }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         try {
             val r = ApiClient.api.getTranslationSettings(userId)
-            targetLang = (r["targetLang"] ?: r["language"] ?: "pt").toString()
-            sourceLang = (r["sourceLang"] ?: "auto").toString()
-            autoTranslate = r["autoTranslate"] as? Boolean ?: true
+            val s = r["settings"] as? Map<*, *>
+            targetLang = (s?.get("lang") ?: s?.get("targetLang") ?: "pt").toString()
+            sourceLang = (s?.get("sourceLang") ?: "pt").toString()
+            autoTranslate = s?.get("chat") as? Boolean ?: s?.get("autoTranslate") as? Boolean ?: true
         } catch (_: Exception) { }
     }
-    val langs = listOf("auto" to "Automático", "pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français", "de" to "Deutsch", "it" to "Italiano")
+    val langs = listOf("pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français", "de" to "Deutsch", "it" to "Italiano")
     SettingsScaffold("Tradução", onBack) {
         Text("Traduzir de", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         langs.forEach { (code, name) ->
@@ -1017,7 +1018,7 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
             }
         }
         Text("Traduzir para", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-        langs.filter { it.first != "auto" }.forEach { (code, name) ->
+        langs.forEach { (code, name) ->
             Row(
                 Modifier.fillMaxWidth().clickable { targetLang = code }.padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1033,9 +1034,13 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
             onClick = {
                 scope.launch {
                     try {
-                        ApiClient.api.updateTranslationSettings(userId, bodyToMap(JSONObject().apply {
-                            put("targetLang", targetLang); put("sourceLang", sourceLang); put("autoTranslate", autoTranslate)
-                        }))
+                        ApiClient.api.updateTranslationSettings(userId, mapOf(
+                            "settings" to mapOf(
+                                "lang" to targetLang,
+                                "sourceLang" to sourceLang,
+                                "chat" to autoTranslate,
+                            )
+                        ))
                     } catch (_: Exception) { }
                 }
             },

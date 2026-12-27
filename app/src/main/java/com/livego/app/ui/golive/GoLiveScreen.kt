@@ -285,8 +285,8 @@ fun GoLiveScreen(
             if (res["success"] == true && updated != null) {
                 draftStreamer = (draftStreamer ?: Streamer()).copy(
                     name = updated["name"]?.toString() ?: draftStreamer?.name ?: "",
-                    title = updated["title"]?.toString() ?: draftStreamer?.title,
-                    message = updated["message"]?.toString() ?: draftStreamer?.message,
+                    title = updated["title"]?.toString() ?: draftStreamer?.title ?: "",
+                    message = updated["message"]?.toString() ?: draftStreamer?.message ?: "",
                 )
             }
             res["success"] == true || res.containsKey("stream")
@@ -743,9 +743,9 @@ fun GoLiveScreen(
                                         cameraProvider?.unbindAll()
                                         onOpenStream(draft.copy(
                                             id = sid,
-                                            streamId = draft.streamId?.takeIf { it.isNotBlank() } ?: sid,
-                                            streamKey = draft.streamKey?.takeIf { it.isNotBlank() }
-                                                ?: draft.streamId?.takeIf { it.isNotBlank() }
+                                            streamId = draft.streamId.takeIf { it.isNotBlank() } ?: sid,
+                                            streamKey = draft.streamKey.takeIf { it.isNotBlank() }
+                                                ?: draft.streamId.takeIf { it.isNotBlank() }
                                                 ?: "stream_$uid",
                                             name = title.ifBlank {
                                                 draft.name.ifBlank { "Live de $realHostName" }
@@ -755,7 +755,7 @@ fun GoLiveScreen(
                                             title = title.ifBlank { draft.title },
                                             message = description.ifBlank { draft.message },
                                             category = selectedCategory,
-                                            hostId = draft.hostId?.takeIf { it.isNotBlank() } ?: uid,
+                                            hostId = draft.hostId.takeIf { it.isNotBlank() } ?: uid,
                                             country = selectedRegion,
                                             isLive = true,
                                             isPrivate = isPrivate,

@@ -192,9 +192,14 @@ fun CoHostModal(
         try {
             val res = api.searchUsers(q, 10)
             remoteResults = res.users.map { u ->
+                val display = u.displayName.ifBlank { u.name }
                 User(
-                    id = u.id, name = u.name, username = u.username,
-                    avatarUrl = u.avatarUrl, level = u.level,
+                    id = u.id,
+                    name = u.name.ifBlank { display },
+                    displayName = display,
+                    username = u.username.ifBlank { display },
+                    avatarUrl = u.avatarUrl,
+                    level = u.level,
                 )
             }.filter { it.id.isNotEmpty() && it.id != currentUser.id }
         } catch (_: Exception) { remoteResults = emptyList() }
@@ -891,8 +896,9 @@ fun TranslationSettingsModal(
         if (!visible) return@LaunchedEffect
         try {
             val r = ApiClient.api.getTranslationSettings(userId)
-            targetLang = (r["targetLang"] ?: r["language"] ?: "pt").toString()
-            autoTranslate = r["autoTranslate"] as? Boolean ?: r["enabled"] as? Boolean ?: true
+            val s = r["settings"] as? Map<*, *>
+            targetLang = (s?.get("lang") ?: s?.get("targetLang") ?: "pt").toString()
+            autoTranslate = s?.get("chat") as? Boolean ?: s?.get("autoTranslate") as? Boolean ?: true
         } catch (_: Exception) { }
         loading = false
     }
@@ -928,9 +934,12 @@ fun TranslationSettingsModal(
                     onClick = {
                         scope.launch {
                             try {
-                                ApiClient.api.updateTranslationSettings(userId, bodyToMap(JSONObject().apply {
-                                    put("targetLang", targetLang); put("autoTranslate", autoTranslate)
-                                }))
+                                ApiClient.api.updateTranslationSettings(userId, mapOf(
+                                    "settings" to mapOf(
+                                        "lang" to targetLang,
+                                        "chat" to autoTranslate,
+                                    )
+                                ))
                             } catch (_: Exception) { }
                         }
                         onSave(targetLang, autoTranslate); onClose()

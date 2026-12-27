@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import coil.compose.AsyncImage
 import com.livego.app.hooks.rememberKeyboardInset
+import com.livego.app.hooks.rememberImeVisible
 import com.livego.app.ui.screens.icons.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -127,9 +128,10 @@ fun ChatScreen(
     // Composer aberto = teclado + barra de input acima dele. Fechado = barra
     // "Diga oi..." FIXA no rodapé (nunca sobe nem desce).
     var composerOpen by remember { mutableStateOf(false) }
-    // Teclado: com adjustResize a janela encolhe e o compositor já fica acima do
-    // IME (keyboardOffset = 0). Em devices que ignoram adjustResize, o hook
-    // devolve a altura real e o offset manual entra como fallback.
+    // Altura efetiva do teclado: 0 quando o sistema redimensiona a janela
+    // (adjustResize) e a altura real do IME quando o aparelho não redimensiona.
+    // Antes ficava em 0.dp em aparelhos sem resize e a barra ficava atrás do
+    // teclado.
     val imePx by rememberKeyboardInset()
     val imeHeight = with(LocalDensity.current) { imePx.toDp() }
     val keyboardOffset by animateDpAsState(
@@ -137,12 +139,16 @@ fun ChatScreen(
         animationSpec = tween(250),
         label = "privateChatKeyboardOffset",
     )
-    // Teclado recolhido pelo sistema → volta para a barra fixa.
+    // Fonte confiável de "teclado aberto". Com adjustResize o WindowInsets.ime
+    // pode ficar 0 mesmo com o teclado visível; por isso usamos rememberImeVisible
+    // (que olha a altura real) e não o imePx para decidir fechar/abrir.
+    val imeVisible by rememberImeVisible()
     var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imePx, composerOpen) {
-        if (imePx > 0) {
+    LaunchedEffect(imeVisible, composerOpen) {
+        if (imeVisible) {
             imeWasVisible = true
         } else if (composerOpen && imeWasVisible) {
+            // O teclado foi recolhido pelo sistema de verdade -> volta à barra fixa.
             composerOpen = false
             imeWasVisible = false
         }

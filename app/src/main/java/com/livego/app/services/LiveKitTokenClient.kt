@@ -42,7 +42,11 @@ object LiveKitTokenClient {
         val body = JSONObject().apply {
             put("userId", userId)
             // O backend usa o streamId da sala no banco; o nome da sala no
-            // LiveKit fica `live_<streamId>` na nossa conta.
+            // LiveKit fica `live_<hostId>` na nossa conta (o doc do stream tem
+            // id = hostId e streamKey = `stream_<hostId>` — o viewer entra na
+            // MESMA sala, senão ninguém vê nada).
+            // id = hostId e streamKey = `stream_<hostId>` — o viewer entra na
+            // MESMA sala, senão ninguém vê nada).
             put("streamId", streamId)
             put("title", title?.takeIf { it.isNotBlank() } ?: streamId)
             put("category", category)

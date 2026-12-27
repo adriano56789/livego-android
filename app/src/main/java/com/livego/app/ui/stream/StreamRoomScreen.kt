@@ -266,6 +266,7 @@ fun StreamRoomScreen(
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var chatInput by remember { mutableStateOf("") }
     var chatOpen by remember { mutableStateOf(false) }
+    var showEmojiPicker by remember { mutableStateOf(false) }
     // Altura efetiva do teclado: 0 quando o sistema redimensiona a janela
     // (adjustResize) e a altura real do IME quando o aparelho não redimensiona.
     // Antes ficava fixo em 0.dp e, nos aparelhos sem resize, a barra de input
@@ -604,20 +605,32 @@ fun StreamRoomScreen(
     }
 
     // ── LiveKit (SFU) — espectador ──────────────────────────────────
+    // ⚠️ ID DA SALA O MESMO DO BACKEND:
+    //    • POST /api/streams (GoLive → ensureDraft) cria o doc com
+    //      id = hostId e streamKey = `stream_${hostId}`;
+    //    • o backend conta presença e emite os eventos na sala `hostId`
+    //      (io.to(hostId) em handleJoinStream / leave_stream);
+    //    • entrar com `live_<streamKey>` fica numa sala vazia: não recebe
+    //      chat/presença e o vídeo nunca chega.
+    //    A sala do streamKey é DERIVADA do host id.
     // Entra na sala do host pelo LiveKit e mostra o vídeo remoto. O viewer
     // mostra o vídeo local em vez de esperar o WHEP antigo quando a sala
     // tem live no LiveKit; caso contrário segue no caminho WHIP/WHEP.
-    LaunchedEffect(streamId, isBroadcaster, user?.id) {
+    val viewerRoomId = streamInfo?.hostId?.takeIf { it.isNotBlank() }
+        ?: streamInfo?.id?.takeIf { it.isNotBlank() && !it.startsWith("stream_") }
+        ?: streamId.removePrefix("stream_").ifBlank { streamId }
+
+    LaunchedEffect(streamId, isBroadcaster, user?.id, viewerRoomId) {
         if (isBroadcaster) return@LaunchedEffect
         val uid = user?.id ?: return@LaunchedEffect
         // Volta a tentar ao entrar na sala ou depois de um erro/tecla.
         lkViewerTokenId = null
         lkLiveConnected = false
-        val roomId = "live_$streamId"
+        val roomId = "live_$viewerRoomId"
         try {
             if (lkViewerTokenId != roomId) {
-                val token = LiveKitTokenClient.join(uid, roomId)
-                lkViewerTokenId = roomId
+                val token = LiveKitTokenClient.join(uid, viewerRoomId)
+                lkViewerTokenId = viewerRoomId
                 val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
                     context = context,
                     url = token.url,
@@ -2890,8 +2903,6 @@ fun StreamRoomScreen(
                 }
             }
 
-    // Barra BRANCA do input — sobe/desce colada no teclado. Só ela e as
-    // mensagens se movem; a barra "Diga oi..." acima permanece no lugar.
     if (showUi && chatOpen) Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .offset(y = -keyboardOffset)
@@ -2900,6 +2911,7 @@ fun StreamRoomScreen(
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+
                 chatFocusRequester.let { fr ->
                     LaunchedEffect(chatOpen) {
                         if (chatOpen) {
@@ -2947,7 +2959,10 @@ fun StreamRoomScreen(
                 // Emoji/teclado — web: w-9 h-9 Smile / KeyboardIcon rose-500
                 Box(
                     Modifier.size(32.dp).clip(CircleShape)
-                        .clickable { runCatching { chatFocusRequester.requestFocus() } },
+                        .clickable {
+                            runCatching { chatFocusRequester.requestFocus() }
+                            showEmojiPicker = true
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Outlined.EmojiEmotions, "Emojis",
@@ -2980,6 +2995,37 @@ fun StreamRoomScreen(
                         tint = Color(0xFFA3A3A3), modifier = Modifier.size(16.dp))
                 }
             }
+
+    // Grade de emojis no topo da barra branca.
+    if (showEmojiPicker && chatOpen) {
+        Box(
+            Modifier.fillMaxWidth()
+                .padding(bottom = 52.dp + keyboardOffset)
+        ) {
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                        .background(Color(0xFFF3F3F3))
+                        .clickable { showEmojiPicker = false },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Emojis", color = Color(0xFF374151), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold)
+                }
+                EmojiPicker(
+                    onSelect = { emoji ->
+                        chatInput = (chatInput + emoji).take(300)
+                        showEmojiPicker = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 
     // ── Sub-seção: PinnedGiftsLayer ──
@@ -3190,7 +3236,11 @@ fun StreamRoomScreen(
                 name = (m["name"] ?: m["username"] ?: "").toString(),
                 avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
                 level = (m["level"] as? Number)?.toInt() ?: 1,
-                value = (m["value"] as? Number)?.toInt() ?: 0,
+                value = (m["value"] as? Number)?.toInt() 
+                    ?: (m["diamonds"] as? Number)?.toInt() 
+                    ?: (m["coins"] as? Number)?.toInt() 
+                    ?: (m["totalCoins"] as? Number)?.toInt() 
+                    ?: (m["contribution"] as? Number)?.toInt() ?: 0,
                 quality = (m["quality"] as? Number)?.toInt(),
             )
         },
@@ -4862,9 +4912,6 @@ internal fun StreamToolsModal(
                 }
             }
         }
-        }
-    }
-}
 
 /** Card de seção — bg-white/[0.02] rounded-[22px] border-white/[0.02]. */
 @Composable
@@ -4964,3 +5011,33 @@ internal fun ToolSwitch(checked: Boolean, onToggle: () -> Unit) {
 }
 
 
+    if (showEmojiPicker && chatOpen) {
+        Box(
+            Modifier.fillMaxWidth()
+                .padding(bottom = 52.dp + keyboardOffset)
+        ) {
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                        .background(Color(0xFFF3F3F3))
+                        .clickable { showEmojiPicker = false },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Emojis", color = Color(0xFF374151), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold)
+                }
+                EmojiPicker(
+                    onSelect = { emoji ->
+                        chatInput = (chatInput + emoji).take(300)
+                        showEmojiPicker = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }

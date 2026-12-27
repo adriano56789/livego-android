@@ -1414,7 +1414,11 @@ fun PKBattleScreen(
                     name = (m["name"] ?: m["username"] ?: "").toString(),
                     avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
                     level = (m["level"] as? Number)?.toInt() ?: 1,
-                    value = (m["value"] as? Number)?.toInt() ?: 0,
+                    value = (m["value"] as? Number)?.toInt() 
+                    ?: (m["diamonds"] as? Number)?.toInt() 
+                    ?: (m["coins"] as? Number)?.toInt() 
+                    ?: (m["totalCoins"] as? Number)?.toInt() 
+                    ?: (m["contribution"] as? Number)?.toInt() ?: 0,
                     quality = (m["quality"] as? Number)?.toInt(),
                 )
             },

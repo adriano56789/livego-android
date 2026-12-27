@@ -70,13 +70,23 @@ fun rememberKeyboardInset(): State<Int> {
             val rootH = root.height
             if (visible > maxVisible[0]) maxVisible[0] = visible
 
-            // adjustResize: rootView encolhe junto com a área visível.
-            // adjustNothing: rootView mantém a altura cheia e só a área visível diminui.
-            val resized = rootH > 0 && kotlin.math.abs(rootH - visible) < (rootH * 0.12f)
+            // Nesta app a Activity não redimensiona a janela quando o teclado
+            // abre/recolhe (adjustResize com keyboardHidden em configChanges):
+            // o View mantém a altura cheia e a área visível encolhe. Então a
+            // altura do teclado é sempre a diferença entre a altura visível
+            // máxima e a atual. A checagem de "janela redimensionada" fica
+            // só para os aparelhos que realmente encolhem a janela.
+            val keyboardOpen = rootH > 0 && visible < rootH - 1
+            val resized = (rootH > 0 && kotlin.math.abs(rootH - visible) < (rootH * 0.12f)) &&
+                !keyboardOpen
             resizedBySystem.value = resized
 
+            // Altura do teclado = altura visivel maxima menos a visivel atual.
+            // No passado isso era 0 quando a janela encolhia pela janela
+            // inteira, que e o caso normal com keyboardHidden em configChanges.
             val globalKb = if (resized) 0 else (maxVisible[0] - visible).coerceAtLeast(0)
             val kb = if (resized) 0 else maxOf(currentImePx, globalKb)
+            // O IME fecha sozinho no fim do KeyEvent de "send".
             if (kb != state.intValue) state.intValue = kb
             if (kb > 0) KeyboardMemory.remember(context, kb)
         }

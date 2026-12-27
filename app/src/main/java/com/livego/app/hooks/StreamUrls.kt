@@ -17,7 +17,6 @@ class StreamUrlsState {
     val editStreamKey = MutableStateFlow("")
     val editSrtUrl = MutableStateFlow("")
     val editPlaybackUrl = MutableStateFlow("")
-    val editWhipUrl = MutableStateFlow("")
 
     fun toggleEditMode() { isEditingUrls.value = !isEditingUrls.value }
 
@@ -27,7 +26,6 @@ class StreamUrlsState {
             "editStreamKey" -> editStreamKey.value = value
             "editSrtUrl" -> editSrtUrl.value = value
             "editPlaybackUrl" -> editPlaybackUrl.value = value
-            "editWhipUrl" -> editWhipUrl.value = value
         }
     }
 

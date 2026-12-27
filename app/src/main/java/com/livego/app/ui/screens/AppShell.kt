@@ -182,10 +182,7 @@ fun AppShell(
             val reminderLives = live.filter { stream ->
                 reminders.any { reminder ->
                     val reminderId = reminder.id
-                    val reminderHostId = reminder.hostId.orEmpty()
-                    stream.hostId == reminderId ||
-                        stream.hostId == reminderHostId ||
-                        stream.id == reminderId
+                    stream.hostId == reminderId || stream.id == reminderId
                 }
             }
             reminderStreamers = (liveFollowed + reminderLives)

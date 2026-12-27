@@ -439,23 +439,44 @@ fun VoiceRoomScreen(
         // duplicavam o balão "entrou na sala" com o da join (18). Filtra
         // entradas e mensagens vazias para sobrar apenas conversa.
         try {
-            messages = ApiClient.api.getStreamMessages(roomId)
-                // Só conversa real: descarta entradas (type "entry", com a
-                // idade real, ex. 33) e mensagens vazias. Força "chat" para
-                // qualquer sobra, exatamente como o histórico da live.
-                .filter {
-                    val type = it.type?.trim()?.lowercase().orEmpty()
-                    val text = (it.message ?: it.text)?.trim().orEmpty()
-                    // Só conversa real: descarta entradas (type "entry"/
-                    // "live_entry"/"join", com a idade real, ex. 33), mensagens
-                    // vazias e qualquer texto que seja notificação de entrada.
-                    type == "chat" &&
-                        text.isNotBlank() &&
-                        !text.contains("entrou na sala", ignoreCase = true) &&
-                        (it.age == null || it.age == 0)
+            val hist = ApiClient.api.getLiveMessages(roomId, 50)
+            val arr = hist["messages"] as? List<*>
+            if (arr != null) {
+                messages = arr.mapIndexedNotNull { i, m ->
+                    val mm = m as? Map<*, *> ?: return@mapIndexedNotNull null
+                    val rawId = (mm["id"] ?: mm["_id"])?.toString().orEmpty()
+                    val safeId = if (rawId.isBlank() || rawId == "[Circular]") {
+                        "hist_${i}_${mm["timestamp"] ?: ""}"
+                    } else rawId
+                    ChatMessage(
+                        id = safeId,
+                        type = mm["type"]?.toString()?.ifBlank { "chat" } ?: "chat",
+                        user = (mm["userName"] ?: mm["userId"])?.toString(),
+                        userId = mm["userId"]?.toString(),
+                        message = mm["text"]?.toString(),
+                        text = mm["text"]?.toString(),
+                        avatar = mm["avatarUrl"]?.toString(),
+                        avatarUrl = mm["avatarUrl"]?.toString(),
+                        level = (mm["level"] as? Number)?.toInt() ?: 1,
+                        timestamp = mm["timestamp"],
+                        activeBubbleId = mm["activeBubbleId"]?.toString(),
+                        activeFrameId = mm["activeFrameId"]?.toString(),
+                    )
                 }
-                .map { it.copy(type = "chat") }
-                .takeLast(50)
+                    // Só conversa real: descarta entradas (type "entry"/
+                    // "live_entry"/"join"/"system"), mensagens vazias e
+                    // qualquer texto que seja notificação de entrada.
+                    .filter {
+                        val type = it.type?.trim()?.lowercase().orEmpty()
+                        val text = (it.message ?: it.text)?.trim().orEmpty()
+                        type == "chat" &&
+                            text.isNotBlank() &&
+                            !text.contains("entrou na sala", ignoreCase = true) &&
+                            (it.age == null || it.age == 0)
+                    }
+                    .map { it.copy(type = "chat") }
+                    .takeLast(50)
+            }
         } catch (_: Exception) {}
         // Entrada do PRÓPRIO usuário — web: [...history, ...prev] -> a entrada
         // do próprio usuário fica por último (mais nova, embaixo no chat).
@@ -542,20 +563,20 @@ fun VoiceRoomScreen(
                             .ifBlank { uo?.optString("avatar") } },
                         avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") },
                         level = json.optInt("level", uo?.optInt("level", 1) ?: 1),
-                        isCaption = json.optBoolean("isCaption", false).takeIf { it },
-                        isInterim = json.optBoolean("isInterim", false).takeIf { it },
-                        isGift = json.optBoolean("isGift", json.optString("type") == "gift").takeIf { it },
-                        gender = json.optString("gender").ifBlank { uo?.optString("gender") },
-                        age = json.optInt("age", uo?.optInt("age", 0) ?: 0).takeIf { it > 0 },
-                        isModerator = json.optBoolean("isModerator", uo?.optBoolean("isModerator", false) ?: false).takeIf { it },
-                        username = json.optString("username").ifBlank { uo?.optString("username") },
+                        isCaption = json.optBoolean("isCaption", false),
+                        isInterim = json.optBoolean("isInterim", false),
+                        isGift = json.optBoolean("isGift", json.optString("type") == "gift"),
+                        gender = json.optString("gender").ifBlank { uo?.optString("gender") ?: "" },
+                        age = json.optInt("age", uo?.optInt("age", 0) ?: 0),
+                        isModerator = json.optBoolean("isModerator", uo?.optBoolean("isModerator", false) ?: false),
+                        username = json.optString("username").ifBlank { uo?.optString("username") ?: "" },
                         // 🎨 Bolha/quadro equipados vêm no broadcast (web: activeBubbleId).
-                        activeBubbleId = json.optString("activeBubbleId").ifBlank { null },
-                        activeFrameId = json.optString("activeFrameId").ifBlank { null },
-                        isRoulette = json.optBoolean("isRoulette", false).takeIf { it },
-                        giftName = json.optString("giftName").ifBlank { null },
-                        giftIcon = json.optString("giftIcon").ifBlank { null },
-                        quantity = json.optInt("quantity", 0).takeIf { it > 0 },
+                        activeBubbleId = json.optString("activeBubbleId").ifBlank { "" },
+                        activeFrameId = json.optString("activeFrameId").ifBlank { "" },
+                        isRoulette = json.optBoolean("isRoulette", false),
+                        giftName = json.optString("giftName").ifBlank { "" },
+                        giftIcon = json.optString("giftIcon").ifBlank { "" },
+                        quantity = json.optInt("quantity", 0),
                     )
                     appendVrChat(msg)
                 }
@@ -984,10 +1005,10 @@ fun VoiceRoomScreen(
                 avatarUrl = user?.avatarUrl ?: user?.avatar,
                 level = user?.level ?: 1,
                 timestamp = System.currentTimeMillis(),
-                gender = user?.gender,
-                age = user?.age,
-                activeBubbleId = user?.activeBubbleId,
-                activeFrameId = user?.activeFrameId,
+                gender = user?.gender ?: "",
+                age = user?.age ?: 0,
+                activeBubbleId = user?.activeBubbleId ?: "",
+                activeFrameId = user?.activeFrameId ?: "",
             )
         )
         SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.avatarUrl ?: user?.avatar ?: "")
@@ -2095,7 +2116,11 @@ fun VoiceRoomScreen(
                     name = (m["name"] ?: m["username"] ?: "").toString(),
                     avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
                     level = (m["level"] as? Number)?.toInt() ?: 1,
-                    value = (m["value"] as? Number)?.toInt() ?: 0,
+                    value = (m["value"] as? Number)?.toInt() 
+                    ?: (m["diamonds"] as? Number)?.toInt() 
+                    ?: (m["coins"] as? Number)?.toInt() 
+                    ?: (m["totalCoins"] as? Number)?.toInt() 
+                    ?: (m["contribution"] as? Number)?.toInt() ?: 0,
                     quality = (m["quality"] as? Number)?.toInt(),
                 )
             },
