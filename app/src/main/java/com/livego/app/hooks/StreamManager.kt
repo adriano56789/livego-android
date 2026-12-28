@@ -320,7 +320,7 @@ class StreamManager(
                 }
             }
 
-            // sala abre imediatamente; anúncio público só quando WHIP conectar
+            // sala abre imediatamente; anúncio público só quando o LiveKit conectar
             _state.value = _state.value.copy(draftStream = streamer)
             onStartStream(streamer)
         } catch (e: Exception) {

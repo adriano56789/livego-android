@@ -6,7 +6,7 @@ import android.os.Environment
 import android.util.Log
 
 /**
- * Log completo da publicação WHIP.
+ * Log completo da publicação LiveKit (a transmissão é 100% LiveKit/SFU).
  *
  * Duas saídas:
  * 1) logcat com a tag "LiveGoDebug" (capturar com: adb logcat -s LiveGoDebug *:V)

@@ -2,56 +2,42 @@ package com.livego.app.services
 
 import android.content.Context
 import android.util.Log
-import com.livego.app.core.Env
 import io.livekit.android.LiveKit
 import io.livekit.android.RoomOptions
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
-import io.livekit.android.room.track.RemoteAudioTrack
-import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.RemoteVideoTrack
+import io.livekit.android.room.track.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.first
 
 /**
  * LiveKitLiveService — publica e assiste transmissões ao vivo no LiveKit.
  *
- * O backend devolve o token JWT e a URL de sinalização (wss://sfu.livego.lat).
- * Quem publica e quem assiste entram na mesma sala.
- *
- * A captura de câmera/microfone é feita pelo próprio SDK do LiveKit. Não
- * depende do coturn: o LiveKit fornece o TURN internamente.
+ * O backend devolve o token JWT e a URL de sinalização. Quem publica e quem
+ * assiste entram na mesma sala.
  */
 class LiveKitLiveService internal constructor() {
 
     companion object {
         /** Instância padrão para salas de transmissão/só-assistir/voz. */
         val INSTANCE = LiveKitLiveService()
-
-        /** Atalho para quem quer a instância padrão. */
-        val shared: LiveKitLiveService get() = INSTANCE
     }
-
 
     private val TAG = "LiveKitLive"
 
+    private var initialized = false
     private var room: Room? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var listenerJob: Job? = null
-
-    /** Estado publicado para a UI: a sala está conectada? */
-    var isConnected: Boolean = false
-        private set
-
-    /** Chame quando a sala conectar. */
-    var onConnected: (() -> Unit)? = null
 
     /** Chame quando a sala desconectar. */
     var onDisconnected: (() -> Unit)? = null
@@ -63,30 +49,18 @@ class LiveKitLiveService internal constructor() {
     var onRemoteVideo: ((RemoteVideoTrack) -> Unit)? = null
 
     /** Chame com o vídeo local ao publicar (preview do host). */
-    var onLocalVideo: ((io.livekit.android.room.track.LocalVideoTrack) -> Unit)? = null
+    var onLocalVideo: ((LocalVideoTrack) -> Unit)? = null
 
-    /** Chame quando um áudio remoto é recebido (salas de voz). */
-    var onRemoteAudio: ((RemoteAudioTrack) -> Unit)? = null
-
-    /**
-     * Inicializa o SDK (chame uma vez no app, por exemplo no Application).
-     * @param context Context do app.
-     */
+    /** Inicializa o SDK uma única vez usando applicationContext. */
     fun init(context: Context) {
-        LiveKit.init(context)
+        if (!initialized) {
+            runCatching { LiveKit.init(context.applicationContext) }
+            initialized = true
+        }
     }
 
     /**
      * Entra numa sala como host (publica câmera e microfone).
-     *
-     * @param context Context do app.
-     * @param url URL de sinalização devolvida pelo backend.
-     * @param token Token JWT da sala (canPublish = true).
-     * @param roomId Nome da sala no LiveKit.
-     * @param enableCamera Publica a câmera (false = só microfone).
-     * @param enableMicrophone Publica o microfone.
-     * @return a sala conectada.
-     * @throws IllegalStateException se a sala não conectar ou a câmera não abrir.
      */
     suspend fun publishAsHost(
         context: Context,
@@ -96,18 +70,35 @@ class LiveKitLiveService internal constructor() {
         enableCamera: Boolean = true,
         enableMicrophone: Boolean = true,
     ): Room {
+        // Libera qualquer sala antiga ANTES de abrir a câmera de novo
+        leave()
+
         init(context)
-        val newRoom = LiveKit.create(context.applicationContext, RoomOptions(adaptiveStream = true))
+        val newRoom = LiveKit.create(
+            context.applicationContext,
+            RoomOptions(
+                adaptiveStream = true,
+                dynacast = true,
+            ),
+        )
+        room = newRoom
         attachEvents(newRoom)
 
-        newRoom.connect(url, token)
+        try {
+            newRoom.connect(url, token)
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro em connect() sala=$roomId", e)
+            leave()
+            onError?.invoke(e.message ?: "Falha ao conectar ao LiveKit.")
+            throw IllegalStateException("Não foi possível conectar ao LiveKit (sala=$roomId).", e)
+        }
 
-        // A captura do SDK começa junto com a conexão. Ligar a câmera só depois
-        // do Connected evita que a captura seja descartada num re-start interno.
         val connected = awaitConnected(newRoom)
         if (!connected) {
             leave()
-            throw IllegalStateException("Não foi possível conectar ao LiveKit (sala=$roomId).")
+            val msg = "Não foi possível conectar ao LiveKit (sala=$roomId)."
+            onError?.invoke(msg)
+            throw IllegalStateException(msg)
         }
 
         val lp = newRoom.localParticipant
@@ -117,71 +108,52 @@ class LiveKitLiveService internal constructor() {
 
         if (enableCamera) {
             try {
-                val cameraOn = lp.setCameraEnabled(true)
-                if (!cameraOn) {
-                    Log.e(TAG, "setCameraEnabled(true) falhou (permissão de câmera?)")
+                cameraEnabled = lp.setCameraEnabled(true)
+                if (!cameraEnabled) {
+                    Log.e(TAG, "setCameraEnabled(true) retornou false (permissão ou câmera ocupada).")
+                } else {
+                    cameraTrack = lp.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+                    if (cameraTrack == null) {
+                        Log.e(TAG, "Câmera ligada, mas Track.Source.CAMERA ainda veio null (aguardando TrackPublished).")
+                    } else {
+                        Log.d(TAG, "Câmera publicada via LiveKit: ${cameraTrack.name}")
+                        onLocalVideo?.invoke(cameraTrack)
+                    }
                 }
-                // A track local criada pelo SDK é a mesma publicação usada na sala.
-                cameraTrack = lp.videoTrackPublications
-                    .firstOrNull()?.second as? LocalVideoTrack
-                    ?: runCatching { lp.getOrCreateDefaultVideoTrack() }.getOrNull()
-                cameraEnabled = cameraOn
-                Log.d(TAG, "Câmera ativada via LiveKit: ${cameraTrack?.name}")
             } catch (e: Exception) {
-                Log.e(TAG, "setCameraEnabled(true) falhou (permissão de câmera?)", e)
+                Log.e(TAG, "setCameraEnabled(true) lançou exceção (permissão/sensor?)", e)
+                leave()
+                val msg = "Falha ao abrir a câmera: ${e.message ?: "verifique a permissão"}"
+                onError?.invoke(msg)
+                throw IllegalStateException(msg, e)
+            }
+            if (!cameraEnabled) {
+                leave()
+                val msg = "Não foi possível ativar a câmera. Verifique as permissões e feche outros apps usando a câmera."
+                onError?.invoke(msg)
+                throw IllegalStateException(msg)
             }
         }
 
         if (enableMicrophone) {
             try {
-                lp.setMicrophoneEnabled(true)
-                micEnabled = true
-                Log.d(TAG, "Microfone ativado via LiveKit")
+                micEnabled = lp.setMicrophoneEnabled(true)
+                Log.d(TAG, "Microfone ativado via LiveKit: $micEnabled")
             } catch (e: Exception) {
                 Log.e(TAG, "setMicrophoneEnabled(true) falhou (permissão de microfone?)", e)
             }
         }
 
-        if (cameraTrack != null) {
-            onLocalVideo?.invoke(cameraTrack)
-        }
-
-        room = newRoom
-
         Log.d(
             TAG,
-            "publishAsHost room=$roomId connected=$connected camera=$cameraEnabled mic=$micEnabled " +
-                "video=${cameraTrack?.name ?: "-"}",
+            "publishAsHost room=$roomId state=${newRoom.state} camera=$cameraEnabled mic=$micEnabled " +
+                "cameraTrack=${cameraTrack?.name ?: "NULL"}",
         )
         return newRoom
     }
 
     /**
-     * Teste simples para verificar a captura isolada da câmera via LiveKit.
-     * Ativa o sensor da câmera e acende o LED indicador do dispositivo.
-     */
-    suspend fun testCameraCapture(context: Context): LocalVideoTrack? {
-        init(context)
-        val dummyRoom = LiveKit.create(context.applicationContext, RoomOptions())
-        val lp = dummyRoom.localParticipant
-        return try {
-            val cameraOn = lp.setCameraEnabled(true)
-            if (!cameraOn) {
-                Log.e(TAG, "Teste de captura: setCameraEnabled(true) falhou")
-                null
-            } else {
-                lp.videoTrackPublications
-                    .firstOrNull()?.second as? LocalVideoTrack
-                    ?: runCatching { lp.getOrCreateDefaultVideoTrack() }.getOrNull()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Teste de captura isolada da câmera falhou", e)
-            null
-        }
-    }
-
-    /**
-     * Espera o evento RoomEvent.Connected (ou falha/timeout).
+     * Espera o evento RoomEvent.Connected (caso o connect() retorne antes do evento).
      */
     private suspend fun awaitConnected(newRoom: Room): Boolean {
         if (newRoom.state == Room.State.CONNECTED) return true
@@ -190,115 +162,13 @@ class LiveKitLiveService internal constructor() {
                 newRoom.events.events.first { it is RoomEvent.Connected }
                 true
             } ?: (newRoom.state == Room.State.CONNECTED)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             newRoom.state == Room.State.CONNECTED
         }
-    }
-    /**
-     * Testa a captura local ANTES de entrar na sala.
-     *
-     * Usa o mesmo caminho do publicador (getOrCreateDefaultVideoTrack +
-     * setCameraEnabled(true)) e devolve a track para a UI desenhar na
-     * SurfaceView. Se a câmera não abre, a live não entra com tela preta.
-     */
-    suspend fun previewAsHost(
-        context: Context,
-        enableCamera: Boolean = true,
-        enableMicrophone: Boolean = true,
-    ): LocalPreviewState {
-        init(context)
-        // Sala própria, sem rede: só para testar a captura do dispositivo.
-        val newRoom = LiveKit.create(context.applicationContext, RoomOptions(adaptiveStream = true))
-        attachEvents(newRoom)
-
-        val lp = newRoom.localParticipant
-        var cameraTrack: LocalVideoTrack? = null
-        var micTrack: LocalAudioTrack? = null
-        var cameraEnabled = false
-        var micEnabled = false
-
-        if (enableCamera) {
-            cameraTrack = try {
-                lp.getOrCreateDefaultVideoTrack()
-            } catch (e: Exception) {
-                Log.e(TAG, "preview: getOrCreateDefaultVideoTrack falhou (camera/sensor)", e)
-                null
-            }
-            cameraEnabled = cameraTrack != null && runCatching { lp.setCameraEnabled(true) }
-                .onFailure { Log.e(TAG, "preview: setCameraEnabled(true) falhou (permissão de câmera?)", it) }
-                .getOrDefault(false)
-            if (!cameraEnabled && cameraTrack != null) {
-                runCatching { lp.setCameraEnabled(false) }
-                cameraTrack = null
-            }
-        }
-
-        if (enableMicrophone) {
-            micTrack = try {
-                lp.getOrCreateDefaultAudioTrack()
-            } catch (e: Exception) {
-                Log.e(TAG, "preview: getOrCreateDefaultAudioTrack falhou (mic)", e)
-                null
-            }
-            micEnabled = micTrack != null && runCatching { lp.setMicrophoneEnabled(true) }
-                .onFailure { Log.e(TAG, "preview: setMicrophoneEnabled(true) falhou (permissão de microfone?)", it) }
-                .getOrDefault(false)
-            if (!micEnabled && micTrack != null) {
-                runCatching { lp.setMicrophoneEnabled(false) }
-                micTrack = null
-            }
-        }
-
-        previewTrack = cameraTrack
-        previewAudioTrack = micTrack
-        previewState = LocalPreviewState(
-            videoEnabled = cameraEnabled,
-            micEnabled = micEnabled,
-            track = cameraTrack,
-        )
-        Log.d(TAG, "previewAsHost camera=$cameraEnabled mic=$micEnabled")
-        return previewState
-    }
-
-    /** Estado da captura local do preview. */
-    data class LocalPreviewState(
-        val videoEnabled: Boolean,
-        val micEnabled: Boolean,
-        /** Track de vídeo local, para a UI desenhar a prévia. */
-        val track: LocalVideoTrack? = null,
-    )
-
-    /** Track do preview atual (para a UI desenhar), se houver. */
-    var previewTrack: LocalVideoTrack? = null
-        private set
-
-    /** Track de áudio do preview atual, se houver. */
-    var previewAudioTrack: LocalAudioTrack? = null
-        private set
-
-    private var previewState: LocalPreviewState = LocalPreviewState(false, false)
-
-    /** Estado da última prévia local (consulta sem suspend). */
-    fun localPreviewState(): LocalPreviewState = previewState
-
-    /** Libera a captura do preview (não encerra a sala publicada). */
-    fun releaseLocalPreview() {
-        runCatching { previewTrack?.stop() }
-        runCatching { previewTrack?.dispose() }
-        runCatching { previewAudioTrack?.stop() }
-        runCatching { previewAudioTrack?.dispose() }
-        previewTrack = null
-        previewAudioTrack = null
-        previewState = LocalPreviewState(false, false)
-        Log.d(TAG, "releaseLocalPreview")
     }
 
     /**
      * Entra numa sala como espectador (só assiste).
-     *
-     * @param url URL de sinalização devolvida pelo backend.
-     * @param token Token JWT da sala (canPublish = false).
-     * @param roomId Nome da sala no LiveKit.
      */
     suspend fun subscribeAsViewer(
         context: Context,
@@ -306,42 +176,75 @@ class LiveKitLiveService internal constructor() {
         token: String,
         roomId: String,
     ): Room {
+        leave()
+
         init(context)
-        val newRoom = LiveKit.create(context.applicationContext, RoomOptions(adaptiveStream = true))
+        val newRoom = LiveKit.create(
+            context.applicationContext,
+            RoomOptions(
+                adaptiveStream = true,
+                dynacast = true,
+            ),
+        )
+        room = newRoom
         attachEvents(newRoom)
 
-        newRoom.connect(url, token)
+        try {
+            newRoom.connect(url, token)
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao conectar como espectador sala=$roomId", e)
+            leave()
+            onError?.invoke(e.message ?: "Falha ao entrar na live.")
+            throw e
+        }
 
-        room = newRoom
+        // Caso o host já esteja transmitindo antes de o espectador entrar
+        for (participant in newRoom.remoteParticipants.values) {
+            val remoteVideo = participant.getTrackPublication(Track.Source.CAMERA)?.track as? RemoteVideoTrack
+            if (remoteVideo != null) onRemoteVideo?.invoke(remoteVideo)
+        }
+
         return newRoom
     }
 
-    /** Escuta os eventos da sala (conexão, vídeos e áudios remotos). */
+    /** Escuta os eventos da sala (conexão, track local, vídeos remotos). */
     private fun attachEvents(newRoom: Room) {
         listenerJob?.cancel()
         listenerJob = scope.launch {
             newRoom.events.collect { event: RoomEvent ->
                 when (event) {
                     is RoomEvent.Connected -> {
-                        isConnected = true
                         Log.d(TAG, "conectado sala=${newRoom.name}")
-                        onConnected?.invoke()
+                    }
+                    is RoomEvent.Reconnecting -> {
+                        Log.d(TAG, "reconectando sala=${newRoom.name}")
+                    }
+                    is RoomEvent.Reconnected -> {
+                        Log.d(TAG, "reconectado sala=${newRoom.name}")
                     }
                     is RoomEvent.Disconnected -> {
-                        isConnected = false
                         Log.d(TAG, "desconectado sala=${newRoom.name}")
                         onDisconnected?.invoke()
                     }
-                    is RoomEvent.TrackSubscribed -> {
-                        when (val track = event.track) {
-                            is RemoteVideoTrack -> onRemoteVideo?.invoke(track)
-                            is RemoteAudioTrack -> onRemoteAudio?.invoke(track)
-                            else -> Unit
+                    is RoomEvent.TrackPublished -> {
+                        if (event.participant == newRoom.localParticipant &&
+                            event.publication.source == Track.Source.CAMERA
+                        ) {
+                            val localVideo = event.publication.track as? LocalVideoTrack
+                            if (localVideo != null) {
+                                Log.d(TAG, "TrackPublished local camera: ${localVideo.name}")
+                                onLocalVideo?.invoke(localVideo)
+                            }
                         }
                     }
-                    is RoomEvent.TrackUnsubscribed -> Unit
+                    is RoomEvent.TrackSubscribed -> {
+                        val track = event.track
+                        if (track is RemoteVideoTrack) {
+                            Log.d(TAG, "TrackSubscribed remote video: ${track.name}")
+                            onRemoteVideo?.invoke(track)
+                        }
+                    }
                     is RoomEvent.FailedToConnect -> {
-                        isConnected = false
                         val msg = event.error.message?.takeIf { it.isNotBlank() }
                             ?: "Falha ao conectar ao LiveKit"
                         Log.e(TAG, "connect_failed: $msg")
@@ -353,18 +256,24 @@ class LiveKitLiveService internal constructor() {
         }
     }
 
-    /** Sai da sala e libera a conexão. */
+    /** Sai da sala e libera totalmente os recursos WebRTC/câmera/áudio. */
     fun leave() {
         listenerJob?.cancel()
         listenerJob = null
-        runCatching { room?.disconnect() }
+        val current = room
         room = null
-        isConnected = false
+        if (current != null) {
+            scope.launch {
+                runCatching { current.localParticipant.setCameraEnabled(false) }
+                runCatching { current.localParticipant.setMicrophoneEnabled(false) }
+                runCatching { current.disconnect() }
+                runCatching { current.release() }
+            }
+        }
     }
 
     /**
      * Entra numa sala de voz como participante (publica microfone se for palco).
-     * Usa o token do endpoint /api/livekit/token (type=voice).
      */
     suspend fun joinVoice(
         context: Context,
@@ -373,21 +282,39 @@ class LiveKitLiveService internal constructor() {
         roomId: String,
         publish: Boolean,
     ): Room {
+        leave()
+
         init(context)
-        val newRoom = LiveKit.create(context.applicationContext, RoomOptions(adaptiveStream = true))
+        val newRoom = LiveKit.create(
+            context.applicationContext,
+            RoomOptions(adaptiveStream = true, dynacast = true),
+        )
+        room = newRoom
         attachEvents(newRoom)
 
-        newRoom.connect(url, token)
-
-        if (publish) {
-            // API direta: publica só o microfone quando está no palco.
-            runCatching { newRoom.localParticipant.setMicrophoneEnabled(true) }
+        try {
+            newRoom.connect(url, token)
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao conectar na sala de voz room=$roomId", e)
+            leave()
+            onError?.invoke(e.message ?: "Falha ao entrar na sala de voz.")
+            throw e
         }
 
-        room = newRoom
+        // Sem Connected o microfone/publicação pode se perder — mesma regra
+        // do publish/subscribe de live.
+        if (!awaitConnected(newRoom)) {
+            leave()
+            val msg = "Não foi possível conectar à sala de voz (room=$roomId)."
+            onError?.invoke(msg)
+            throw IllegalStateException(msg)
+        }
+
+        if (publish) {
+            runCatching { newRoom.localParticipant.setMicrophoneEnabled(true) }
+                .onFailure { Log.e(TAG, "joinVoice: erro ao ativar microfone", it) }
+        }
+
         return newRoom
     }
-
-    /** URL de sinalização configurada no backend. */
-    fun signalingUrl(): String = Env.LIVEKIT_URL
 }

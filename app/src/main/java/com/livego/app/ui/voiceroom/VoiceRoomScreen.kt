@@ -106,7 +106,7 @@ private data class VoiceSlotData(
 /**
  * Sala de voz — réplica fiel do VoiceRoom.tsx do web:
  * header idêntico ao StreamRoom, palco com slots (host 58dp + 8 assentos 46dp),
- * chat TikTok, barra "Diga oi...", footer de microfone, WHIP/WHEP de áudio.
+ * chat TikTok, barra "Diga oi...", footer de microfone, áudio LiveKit.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -405,7 +405,7 @@ fun VoiceRoomScreen(
     }
 
     fun updateVoicePeers() {
-        // WHEP: reproduz quem está no palco (exceto eu)
+        // LiveKit: reproduz quem está no palco (exceto eu)
         val speakerIds = slots.mapNotNull { it.userId }.filter { it != uid }.toSet()
         speakerIds.forEach { sfu.play(it) }
         // para quem saiu do palco — controlado via voice_slot_update completo;
@@ -491,7 +491,7 @@ fun VoiceRoomScreen(
                     avatar = me.avatarUrl ?: me.avatar,
                     avatarUrl = me.avatarUrl ?: me.avatar,
                     level = me.level ?: 1,
-                    age = if ((me.age ?: 0) > 0) me.age!! else 18,
+                    age = if ((me.age ?: 0) > 0) me.age ?: 18 else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
                     activeBubbleId = me.activeBubbleId ?: "",
                     activeFrameId = me.activeFrameId ?: "",
@@ -711,10 +711,10 @@ fun VoiceRoomScreen(
                     val oldSpeakerIds = slots.mapNotNull { it.userId }
                     slots = newSlots
                     val newSpeakerIds = newSlots.mapNotNull { it.userId }
-                    // WHEP: entra quem subiu, sai quem desceu
+                    // LiveKit: entra quem subiu, sai quem desceu
                     newSpeakerIds.filter { it != uid && it !in oldSpeakerIds }.forEach { sfu.play(it) }
                     oldSpeakerIds.filter { it != uid && it !in newSpeakerIds }.forEach { sfu.stopPeer(it) }
-                    // WHIP: se EU subi/desci do palco, republica
+                    // LiveKit: se EU subi/desci do palco, republica
                     val wasOn = oldSpeakerIds.contains(uid)
                     val nowOn = newSpeakerIds.contains(uid)
                     if (nowOn != wasOn && micPerm) {
@@ -956,7 +956,7 @@ fun VoiceRoomScreen(
             }
             override fun onError(msg: String) { showToast(msg, ToastType.WARNING) }
         }
-        // Publica se já estou no palco; senão só WHEP dos falantes
+        // Publica se já estou no palco; senão só o áudio dos falantes
         updateVoicePeers()
         if (canSpeak && micPerm) {
             scope.launch {
@@ -2499,7 +2499,7 @@ private fun VrChatItem(
             var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
             var translating by remember(msg.id) { mutableStateOf(false) }
             val rawMsg = msg.message ?: msg.text ?: ""
-            val displayedMsg = if (showTranslated && translatedText != null) translatedText!! else rawMsg
+            val displayedMsg = if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg
             val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),

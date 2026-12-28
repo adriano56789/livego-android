@@ -90,7 +90,7 @@ private suspend fun emitLiveStartedAfterConnection(
             }
         }
         if (connected == null) {
-            android.util.Log.w("LiveGoNavHost", "Socket nÃ£o conectou apÃ³s publicaÃ§Ã£o WHIP")
+            android.util.Log.w("LiveGoNavHost", "Socket nao conectou apos publicacao LiveKit")
             return
         }
     }

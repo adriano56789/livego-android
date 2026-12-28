@@ -11,8 +11,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-// Réplica de services/xhr.ts — helper HTTP fora da API REST (assets, WHIP/SRS,
-// prewarm). No Android usa OkHttp via ApiClient.httpClient com o MESMO contrato
+// Réplica de services/xhr.ts — helper HTTP fora da API REST (assets, prewarm). No Android usa OkHttp via ApiClient.httpClient com o MESMO contrato
 // de resultado (status/ok/data/headers/header).
 
 data class XhrOptions(

@@ -85,10 +85,10 @@ fun Header(
 
             // bandeira / globo
             Box(modifier = Modifier.clickable { onOpenRegionModal() }) {
-                if (hasCountry) {
+                if (hasCountry && currentCountry != null) {
                     AsyncImage(
-                        model = "https://flagcdn.com/w40/${currentCountry!!.lowercase()}.png",
-                        contentDescription = currentCountry!!.uppercase(),
+                        model = "https://flagcdn.com/w40/${currentCountry.lowercase()}.png",
+                        contentDescription = currentCountry.uppercase(),
                         modifier = Modifier.size(24.dp).clip(RoundedCornerShape(2.dp)),
                         contentScale = ContentScale.Crop
                     )

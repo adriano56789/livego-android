@@ -60,8 +60,6 @@ import io.socket.emitter.Emitter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import org.webrtc.EglBase
-import org.webrtc.SurfaceViewRenderer
 
 /**
  * Batalha PK — réplica fiel de components/PKBattleScreen.tsx (web).
@@ -69,7 +67,7 @@ import org.webrtc.SurfaceViewRenderer
  * Layout idêntico: header "BATALHA PK" + sino + fechar; duas pílulas de
  * perfil (host anel rosa / oponente anel azul) com placar em G; badges
  * AO VIVO + Privada/Pública; barra VS em gradiente com diamante central e
- * cronômetro; split 50/50 dos dois WHEP; chat flutuante sobre o vídeo com
+ * cronômetro; split 50/50 dos dois vídeos LiveKit; chat flutuante sobre o vídeo com
  * os MESMOS componentes da sala (StreamChatItem/SystemPill/HostNoticeCard);
  * barra inferior "Diga oi..." + ações (coração, presente, privado, roleta,
  * ferramentas); countdown 3-2-1-GO; overlay de resultado com top
@@ -106,7 +104,7 @@ fun PKBattleScreen(
     fun sideName(s: PkBattleStore.Side?) = s?.name ?: "Streamer"
     fun sideAvatar(s: PkBattleStore.Side?) = s?.avatar
 
-    // IDs de stream p/ WHEP — streamKey canônico = stream_<hostId>
+    // IDs de stream p/ LiveKit — streamKey canônico = stream_<hostId>
     val myStreamKey = "stream_${user?.id ?: sideUserId(mySide)}"
     val oppStreamKey = "stream_${sideUserId(oppSide).ifBlank { user?.id ?: "" }}"
     val chatStreamId = battle?.streamId?.ifBlank { null } ?: myStreamKey
@@ -542,7 +540,7 @@ fun PKBattleScreen(
         }
     }
 
-    // Mute states → nao tem mais players WHEP; o mute local e feito pelo SDK.
+    // Mute states → nao tem mais players WHEP; o mute local e feito pelo SDK do LiveKit.
     LaunchedEffect(isLocalMuted) { }
     LaunchedEffect(isOpponentMuted) { }
 
@@ -623,14 +621,14 @@ fun PKBattleScreen(
 
     fun sendMessage(overrideText: String? = null) {
         val raw = (overrideText ?: chatInput).trim()
-        if (raw.isEmpty() || user?.id.isNullOrEmpty()) return
-        if (user!!.id in mutedIds) {
+        val me = user ?: return
+        if (raw.isEmpty() || me.id.isEmpty()) return
+        if (me.id in mutedIds) {
             showToast("Você foi silenciado pelo host", ToastType.ERROR)
             chatInput = ""
             return
         }
         val text = raw.take(150)
-        val me = user!!
         appendChat(ChatMessage(
             id = "local_${System.currentTimeMillis()}", type = "chat",
             user = me.name, userId = me.id, message = text,

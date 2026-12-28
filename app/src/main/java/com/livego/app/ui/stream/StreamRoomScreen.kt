@@ -104,9 +104,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import org.webrtc.EglBase
-import org.webrtc.SurfaceViewRenderer
-import org.webrtc.VideoSink
 
 // ── Cores fiéis ao StreamRoom.tsx  ──────────────────────────────
 private val LiveRed = Color(0xFFFF3B56)
@@ -227,7 +224,7 @@ internal fun pkBannerFrom(src: Map<String, Any?>): Map<String, Any?> {
 
 /**
  * Sala da live — réplica fiel do StreamRoom.tsx do web:
- * vídeo WHEP em tela cheia, header em pill de vidro (avatar+nome+stats),
+ * vídeo LiveKit (SFU) em tela cheia, header em pill de vidro (avatar+nome+stats),
  * badges AO VIVO/Privada, chat estilo TikTok com balões, barra "Diga oi..."
  * com ações (curtir, presente, privado, roleta, ferramentas do host),
  * banner PK, bloqueio de sala privada, mosaico 18+, presentes fixados.
@@ -490,7 +487,7 @@ fun StreamRoomScreen(
     var viewerRetryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // ── LiveKit (SFU) — mídia ao vivo ──────────────────────────────
     // O host publica câmera/mic no LiveKit; o espectador entra na mesma sala.
-    // WHIP/WHEP do SRS fica só como caminho antigo (ver fallback abaixo).
+    // O caminho WHIP/WHEP do SRS foi removido: vídeo é 100% LiveKit.
     var lkRoom by remember { mutableStateOf<io.livekit.android.room.Room?>(null) }
     var lkLiveError by remember { mutableStateOf<String?>(null) }
     var lkLiveConnected by remember { mutableStateOf(false) }
@@ -499,11 +496,6 @@ fun StreamRoomScreen(
     var lkLocalSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
     var lkLocalTrack by remember { mutableStateOf<io.livekit.android.room.track.LocalVideoTrack?>(null) }
     val lkLocalEglBase = remember { livekit.org.webrtc.EglBase.create() }
-    // Só o host usa o caminho WHIP/WHEP hoje (player local). Enquanto o
-    // LiveKit não estiver ligado na publicação de verdade, este flag cai.
-    var lkUseLiveKitVideo by remember { mutableStateOf(false) }
-    // Reset do espectador ao trocar de sala ou ao reconectar.
-    var lkViewerTokenId by remember(streamId) { mutableStateOf<String?>(null) }
     // SurfaceView do LiveKit para o vídeo do espectador (package próprio).
     var lkViewerSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
     var hostMediaPermissionsGranted by remember {
@@ -593,7 +585,6 @@ fun StreamRoomScreen(
             // Sai da sala e reconecta
             runCatching { lkRoom?.disconnect() }
             lkRoom = null
-            lkViewerTokenId = null
             delay((1500L * retries).coerceAtMost(5000L))
         }
     }
@@ -612,9 +603,8 @@ fun StreamRoomScreen(
     //    • entrar com `live_<streamKey>` fica numa sala vazia: não recebe
     //      chat/presença e o vídeo nunca chega.
     //    A sala do streamKey é DERIVADA do host id.
-    // Entra na sala do host pelo LiveKit e mostra o vídeo remoto. O viewer
-    // mostra o vídeo local em vez de esperar o WHEP antigo quando a sala
-    // tem live no LiveKit; caso contrário segue no caminho WHIP/WHEP.
+    // Entra na sala do host pelo LiveKit e mostra o vídeo remoto — é o
+    // ÚNICO caminho de vídeo (não existe mais WHIP/WHEP).
     val viewerRoomId = streamInfo?.hostId?.takeIf { it.isNotBlank() }
         ?: streamInfo?.id?.takeIf { it.isNotBlank() && !it.startsWith("stream_") }
         ?: streamId.removePrefix("stream_").ifBlank { streamId }
@@ -623,48 +613,46 @@ fun StreamRoomScreen(
         if (isBroadcaster) return@LaunchedEffect
         val uid = user?.id ?: return@LaunchedEffect
         // Volta a tentar ao entrar na sala ou depois de um erro/tecla.
-        lkViewerTokenId = null
         lkLiveConnected = false
-        val roomId = "live_$viewerRoomId"
         try {
-            if (lkViewerTokenId != roomId) {
-                val token = LiveKitTokenClient.join(uid, viewerRoomId)
-                lkViewerTokenId = viewerRoomId
-                val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
-                    context = context,
-                    url = token.url,
-                    token = token.token,
-                    roomId = token.roomId,
-                )
-                lkRoom = room
-                LiveKitLiveService.INSTANCE.onRemoteVideo = { remote ->
-                    // Primeiro vídeo remoto: liga a SurfaceView do LiveKit
-                    // (o app tem o WebRTC do LiveKit em livekit.org.webrtc).
-                    lkLiveConnected = true
-                    val sink = lkViewerSink ?: run {
-                        val surf = livekit.org.webrtc.SurfaceViewRenderer(context).apply {
-                            init(lkEglBase.eglBaseContext, null)
-                            setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                        }
-                        lkViewerSink = surf
-                        surf
+            // Callbacks ANTES de conectar: vídeo/erro que chega durante o
+            // connect não pode cair num callback null (tela preta sem erro).
+            LiveKitLiveService.INSTANCE.onRemoteVideo = { remote ->
+                // Primeiro vídeo remoto: liga a SurfaceView do LiveKit
+                // (o app tem o WebRTC do LiveKit em livekit.org.webrtc).
+                lkLiveConnected = true
+                lkLiveError = null
+                val sink = lkViewerSink ?: run {
+                    val surf = livekit.org.webrtc.SurfaceViewRenderer(context).apply {
+                        init(lkEglBase.eglBaseContext, null)
+                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
                     }
-                    runCatching { remote.addRenderer(sink) }
+                    lkViewerSink = surf
+                    surf
                 }
-                LiveKitLiveService.INSTANCE.onDisconnected = {
-                    lkLiveConnected = false
-                    viewerRetryJob?.cancel()
-                    viewerRetryJob = scope.launch {
-                        delay(2000)
-                        restartViewerPlayback()
-                    }
-                }
-                LiveKitLiveService.INSTANCE.onError = { msg ->
-                    lkLiveError = msg
-                    viewerRetryJob?.cancel()
-                    viewerRetryJob = scope.launch { restartViewerPlayback() }
+                runCatching { remote.addRenderer(sink) }
+            }
+            LiveKitLiveService.INSTANCE.onDisconnected = {
+                lkLiveConnected = false
+                viewerRetryJob?.cancel()
+                viewerRetryJob = scope.launch {
+                    delay(2000)
+                    restartViewerPlayback()
                 }
             }
+            LiveKitLiveService.INSTANCE.onError = { msg ->
+                lkLiveError = msg
+                viewerRetryJob?.cancel()
+                viewerRetryJob = scope.launch { restartViewerPlayback() }
+            }
+            val token = LiveKitTokenClient.join(uid, viewerRoomId)
+            val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
+                context = context,
+                url = token.url,
+                token = token.token,
+                roomId = token.roomId,
+            )
+            lkRoom = room
         } catch (e: Exception) {
             lkLiveError = e.message ?: "Falha ao entrar no LiveKit."
             android.util.Log.e("StreamRoomLiveKit", "Falha ao entrar na sala", e)
@@ -705,7 +693,7 @@ fun StreamRoomScreen(
     fun sendMessage() {
         val text = chatInput.trim()
         if (text.isEmpty() || user?.id.isNullOrEmpty()) return
-        val me = user!!
+        val me = user ?: return
         // 🔇 SILÊNCIO PELO HOST (web: mutedIds → toast + não envia)
         if (me.id in mutedIds) {
             showToast("Você foi silenciado pelo host", ToastType.ERROR)
@@ -923,7 +911,15 @@ fun StreamRoomScreen(
         }
         scope.launch {
             try {
-                ApiClient.api.postHostNotice(streamId, bodyToMap(payload))
+                ApiClient.api.postHostNotice(streamId, mapOf(
+                    "text" to text,
+                    "active" to active,
+                    "streamId" to streamId,
+                    "hostName" to (user?.name ?: streamInfo?.name ?: "Host"),
+                    "hostAvatar" to (user?.avatarUrl ?: user?.avatar ?: ""),
+                    "hostId" to (user?.id ?: ""),
+                    "interval" to 15000,
+                ))
             } catch (_: Exception) {}
             // Web: emite host_notice_update p/ toda a sala
             SocketManager.emit("host_notice_update", payload)
@@ -1177,7 +1173,7 @@ fun StreamRoomScreen(
                     userId = me.id,
                     avatar = me.avatarUrl ?: me.avatar,
                     level = me.level,
-                    age = if ((me.age ?: 0) > 0) me.age!! else 18,
+                    age = if ((me.age ?: 0) > 0) me.age ?: 18 else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
                     activeBubbleId = me.activeBubbleId ?: "",
                     activeFrameId = me.activeFrameId ?: "",
@@ -1219,8 +1215,9 @@ fun StreamRoomScreen(
 
         // 🚫 Banido pelo host / já expulso desta sessão (web: checkStreamBan + checkStreamKicked)
         if (!isBroadcaster && hid != null && !user?.id.isNullOrEmpty()) {
+            val uId = user?.id ?: return@LaunchedEffect
             try {
-                val ban = ApiClient.api.checkProtectionBan(hostId = hid, userId = user!!.id)
+                val ban = ApiClient.api.checkProtectionBan(hostId = hid, userId = uId)
                 if (ban["banned"] == true) {
                     showToast("Você foi bloqueado pelo host desta live", ToastType.ERROR)
                     kotlinx.coroutines.delay(1600)
@@ -1229,7 +1226,7 @@ fun StreamRoomScreen(
                 }
             } catch (_: Exception) {}
             try {
-                val kick = ApiClient.api.checkProtectionKick(streamId = streamId, userId = user!!.id)
+                val kick = ApiClient.api.checkProtectionKick(streamId = streamId, userId = uId)
                 if (kick["kicked"] == true) {
                     showToast("Você foi expulso desta live", ToastType.ERROR)
                     kotlinx.coroutines.delay(1600)
@@ -1315,10 +1312,6 @@ fun StreamRoomScreen(
             listeners += ev to l
             SocketManager.on(ev, l)
         }
-
-        // isBroadcaster dentro dos listeners precisa do valor ATUAL (o `val`
-        // da composição fica stale depois que streamInfo carrega).
-        fun hostNow() = isCurrentHost()
 
         // 💬 live_message — payload {id,userId,userName,avatarUrl,level,text,
         //    timestamp,isRoulette,isCaption,captionLang,activeBubbleId...}
@@ -1743,8 +1736,6 @@ fun StreamRoomScreen(
         }
     }
 
-    fun watchForFirstVideoFrame() {}
-
     // ── LiveKit (SFU) — host ───────────────────────────────────────
     // O host publica câmera + microfone no LiveKit e avisa o backend que
     // entrou. O espectador assiste pela MESMA sala (ver caminho do viewer).
@@ -1774,6 +1765,12 @@ fun StreamRoomScreen(
         hostPublishError = null
         lkLiveError = null
         isVideoPlaying = false
+        // Limpa callbacks de espectador que possam ter ficado de uma sessão
+        // anterior — senão onDisconnected/onError do host disparam o retry
+        // do viewer (função errada para a tela).
+        LiveKitLiveService.INSTANCE.onRemoteVideo = null
+        LiveKitLiveService.INSTANCE.onDisconnected = null
+        LiveKitLiveService.INSTANCE.onError = null
         runCatching { lkRoom?.disconnect() }
         lkRoom = null
         try {
@@ -1884,15 +1881,8 @@ fun StreamRoomScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            AndroidView(
-                factory = { ctx ->
-                    livekit.org.webrtc.SurfaceViewRenderer(ctx).apply {
-                        init(lkEglBase.eglBaseContext, null)
-                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
+            // Sem vídeo LiveKit ainda: fundo preto (o overlay de loading cobre).
+            Box(Modifier.fillMaxSize().background(Color.Black))
         }
 
         // Loading enquanto o vídeo não toca
@@ -2655,7 +2645,7 @@ fun StreamRoomScreen(
     // Regra: a barra "Diga oi..." é TOTALMENTE FIXA no rodapé (não sobe nem
     // desce). Ao tocar, apenas as mensagens deslizam para cima e a barra
     // branca sobe colada logo ACIMA do teclado.
-    val whiteBarHeight = 44.dp
+    val whiteBarHeight = 52.dp
     if (showUi) Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .padding(horizontal = 8.dp)
@@ -2669,7 +2659,7 @@ fun StreamRoomScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth()
-                    .heightIn(max = if (chatOpen) 125.dp else 220.dp),
+                    .heightIn(max = if (chatOpen) 180.dp else 300.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 reverseLayout = true,
                 contentPadding = PaddingValues(bottom = 0.dp),
@@ -2698,7 +2688,7 @@ fun StreamRoomScreen(
                 // subiria para fora da barra de chat.
                 val visibleMessages = messages.filter { m ->
                     when {
-                        m.violationUserId != null -> isBroadcaster
+                        !m.violationUserId.isNullOrBlank() -> isBroadcaster
                         m.type == "entry" -> isBroadcaster || m.userId == user?.id
                         m.type == "host_notice" -> true
                         else -> !(m.message ?: m.text).isNullOrBlank()
@@ -2732,7 +2722,7 @@ fun StreamRoomScreen(
                         onBanViolator = { m ->
                             // Web: handleBanViolator → api.banUserForever
                             // → POST /api/protection/ban {hostId,userId,userName,violationType}
-                            val violId = m.violationUserId ?: return@StreamChatItem
+                            val violId = m.violationUserId?.takeIf { it.isNotBlank() } ?: return@StreamChatItem
                             scope.launch {
                                 try {
                                     ApiClient.api.protectionBan(
@@ -3410,6 +3400,12 @@ fun StreamRoomScreen(
         onConfirm = {
             scope.launch {
                 try { ApiClient.api.endStream(streamId) } catch (_: Exception) {}
+                // Avisa o backend LiveKit para encerrar o registro da sala.
+                val uid = user?.id
+                val roomName = lkRoom?.name
+                if (uid != null && roomName != null) {
+                    runCatching { LiveKitTokenClient.stop(uid, roomName) }
+                }
                 onBack()
             }
         },
@@ -3506,7 +3502,7 @@ internal fun StreamChatItem(
 ) {
     when {
         // 🚨 Violação de live (captura de tela) — bolha vermelha + ban p/ host
-        msg.violationUserId != null -> {
+        !msg.violationUserId.isNullOrBlank() -> {
             if (!isBroadcaster) return
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -3633,7 +3629,9 @@ internal fun StreamChatItem(
                         msg.message ?: msg.text ?: "",
                         color = Color(0xFFECFEFF), fontSize = 11.sp,
                         fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic,
-                        modifier = Modifier.graphicsLayer { alpha = if (interim) 0.6f else 1f },
+                        softWrap = true,
+                        modifier = Modifier.weight(1f, fill = false)
+                            .graphicsLayer { alpha = if (interim) 0.6f else 1f },
                     )
                 }
             }
@@ -3671,14 +3669,14 @@ internal fun StreamChatItem(
             var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
             var translating by remember(msg.id) { mutableStateOf(false) }
             val rawMsg = msg.message ?: msg.text ?: ""
-            val displayedMsg = if (showTranslated && translatedText != null) translatedText!! else rawMsg
+            val displayedMsg = if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg
             val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.width(260.dp).heightIn(min = 52.dp)
+                Column(
+                    Modifier.widthIn(max = 280.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .then(
                             if (bubble != null) Modifier.shadow(
@@ -3749,8 +3747,7 @@ internal fun StreamChatItem(
                                     .background(Brush.horizontalGradient(
                                         listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFFA855F7))
                                     ))
-                                    .padding(horizontal = 3.dp, vertical = 1.dp)
-                                    .height(9.dp),
+                                    .padding(horizontal = 3.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text("Adm", color = Color.White, fontSize = 6.sp,
@@ -3759,16 +3756,6 @@ internal fun StreamChatItem(
                         }
                         LevelPill(msg.level ?: 1)
                         msg.age?.let { AgePill(msg.gender, it) }
-                        // Texto da mensagem
-                        Text(
-                            displayedMsg,
-                            color = Color.White, fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontStyle = if (showTranslated) FontStyle.Italic
-                                       else if (msg.isInterim == true) FontStyle.Italic
-                                       else FontStyle.Normal,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
                         // Follow "+" — web: onFollow p/ viewers (não self/host)
                         if (showFollow) {
                             Box(
@@ -3782,6 +3769,17 @@ internal fun StreamChatItem(
                             }
                         }
                     }
+                    // Texto da mensagem — fora do FlowRow para não ser cortado
+                    // quando a linha de badges é longa.
+                    Text(
+                        displayedMsg,
+                        color = Color.White, fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        softWrap = true,
+                        fontStyle = if (showTranslated) FontStyle.Italic
+                                   else if (msg.isInterim == true) FontStyle.Italic
+                                   else FontStyle.Normal,
+                    )
                 }
             }
         }
@@ -3815,49 +3813,9 @@ internal fun SystemPill(
                 Spacer(Modifier.width(4.dp))
             }
             Text(text, color = textColor, fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold)
+                fontWeight = FontWeight.SemiBold, softWrap = true,
+                modifier = Modifier.weight(1f, fill = false))
         }
-    }
-}
-
-/** 🪧 Aviso do host — réplica do HostNoticePlaque.tsx: gradiente
- *  âmbar→rosa→roxo, avatar + nome + selo AVISO + texto. Sempre o
- *  último item do chat (âncora embaixo). */
-@Composable
-internal fun HostNoticeCard(text: String, hostName: String, avatar: String?) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFFA855F7))
-                )
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            UserAvatarUrl(avatar, hostName, size = 28.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                hostName.uppercase(), color = Color.White.copy(alpha = 0.95f),
-                fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier.clip(RoundedCornerShape(999.dp))
-                    .background(Color.Black.copy(alpha = 0.3f))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text("AVISO", color = Color.White, fontSize = 9.sp,
-                    fontWeight = FontWeight.Black)
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(text, color = Color.White, fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
     }
 }
 
@@ -4289,8 +4247,6 @@ internal fun ModalGridButton(
 // Espectador: Ações do Espectador. Ícones = mesmos SVGs do web (ToolIcons).
 // ════════════════════════════════════════════════════════════════════
 internal const val MAX_PINNED_GIFTS = 5
-
-// (O publisher WHIP do SRS foi removido: a transmissão agora é 100% LiveKit.)
 
 internal data class ToolItem(
     val icon: ImageVector? = null,

@@ -53,7 +53,7 @@ fun ChatMessage(
     var translatedText by remember { mutableStateOf<String?>(null) }
     var translating by remember { mutableStateOf(false) }
     val canTranslate = !isSystemMessage && message.isNotBlank()
-    val displayedMessage = if (showTranslated && translatedText != null) translatedText!! else message
+    val displayedMessage = if (showTranslated && translatedText != null) translatedText ?: message else message
 
     // variantes de sistema
     if (isSystemMessage) {

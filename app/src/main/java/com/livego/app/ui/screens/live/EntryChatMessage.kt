@@ -226,7 +226,7 @@ fun EntryChatMessage(
 
             // Texto "entrou na sala"
             BasicText(
-                text = if (showTranslated && translatedText != null) translatedText!! else entryText,
+                text = if (showTranslated && translatedText != null) translatedText ?: entryText else entryText,
                 style = TextStyle(
                     color = bubble?.text ?: Color(0xFFD4D4D8),
                     fontSize = 11.sp,

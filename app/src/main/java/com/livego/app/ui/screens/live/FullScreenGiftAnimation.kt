@@ -64,7 +64,7 @@ fun FullScreenGiftAnimation(
     modifier: Modifier = Modifier,
 ) {
     if (payload?.gift == null) return
-    val gift = payload.gift!!
+    val gift = payload.gift
     val fromUser = payload.fromUser ?: GiftAnimationUser()
     val quantity = payload.quantity
 
@@ -111,7 +111,7 @@ fun FullScreenGiftAnimation(
     Box(Modifier.align(slotAlign).then(slotSize), contentAlignment = Alignment.Center) {
         when {
             showLottie -> GiftLottiePlayer(
-                url = lottieUrl!!, giftName = gift.name,
+                url = lottieUrl ?: "", giftName = gift.name,
                 onDuration = { realDurationMs = it.toInt() },
                 onPlaying = {},
                 onVideoEnd = { finishPlay() },

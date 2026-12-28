@@ -30,6 +30,7 @@ import com.livego.app.data.ChatMessage
 import com.livego.app.data.SocketManager
 import com.livego.app.data.TokenStore
 import com.livego.app.data.User
+import com.livego.app.ui.components.outsideTapToDismissKeyboard
 import com.livego.app.ui.screens.BlockReportModal
 import com.livego.app.ui.screens.ChatPartner
 import com.livego.app.ui.screens.PrivateMessage
@@ -519,6 +520,7 @@ fun ChatScreen(
     if (showReport) {
         AlertDialog(
             onDismissRequest = { showReport = false },
+            modifier = Modifier.outsideTapToDismissKeyboard(),
             title = { Text("Denunciar usuário") },
             text = {
                 OutlinedTextField(

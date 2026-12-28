@@ -48,8 +48,6 @@ import com.livego.app.ui.screens.RegionModal
 import com.livego.app.ui.screens.WebCountry
 import com.livego.app.ui.theme.*
 import com.livego.app.core.Env
-import org.webrtc.EglBase
-import org.webrtc.SurfaceViewRenderer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -478,8 +476,8 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
             contentScale = ContentScale.Crop,
         )
         // Vídeo ao vivo por cima da thumb (web: <video> entre img e gradient)
-        if (canPreview) {
-            LiveCardPreview(previewKey!!)
+        if (canPreview && previewKey != null) {
+            LiveCardPreview(previewKey)
         }
         // Gradiente escuro (from-black via-black/30 to-black/30)
         Box(
@@ -650,7 +648,7 @@ private fun countryNameOf(raw: String?): String {
 
 // ═══════════════════════════════════════════════════════════════════
 // Preview ao vivo nos cards — equivalente ao StreamPreviewVideo.tsx
-// do web: WHEP mudo, no máx MAX_PREVIEWS simultâneas, fila de espera.
+// do web: preview LiveKit, no max MAX_PREVIEWS simultâneas, fila de espera.
 // ═══════════════════════════════════════════════════════════════════
 
 private object StreamPreviewPool {

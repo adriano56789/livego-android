@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Density
 import com.google.gson.Gson
@@ -30,6 +29,7 @@ import com.livego.app.data.AuthStore
 import com.livego.app.data.TokenStore
 import com.livego.app.hooks.GlobalNotifications
 import com.livego.app.ui.components.ToastHost
+import com.livego.app.ui.components.outsideTapToDismissKeyboard
 import com.livego.app.ui.components.UpdateChecker
 import com.livego.app.ui.nav.LiveGoNavHost
 import com.livego.app.ui.theme.LiveGoTheme
@@ -93,7 +93,13 @@ class MainActivity : ComponentActivity() {
 
 
 
-                val focusManager = LocalFocusManager.current
+                // Touch anywhere outside a text field clears focus and closes
+                // the keyboard. Applied to the root container so it covers every
+                // screen in the main window; dialogs/bottom sheets apply the
+                // same modifier inside their own window content.
+                val rootModifier = Modifier
+                    .fillMaxSize()
+                    .outsideTapToDismissKeyboard()
                 val keyboardController = LocalSoftwareKeyboardController.current
                 val scope = rememberCoroutineScope()
 
@@ -119,10 +125,9 @@ class MainActivity : ComponentActivity() {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        // AppShell — shell global do App.tsx: overlays +
-                        // modais + banners por cima do NavHost.
+                ) { Box(rootModifier) {
+                    // AppShell — shell global do App.tsx: overlays +
+                    // modais + banners por cima do NavHost.
                         AppShell(
                             state = AppShellBridge.state,
                             isLoadingCurrentUser = false,

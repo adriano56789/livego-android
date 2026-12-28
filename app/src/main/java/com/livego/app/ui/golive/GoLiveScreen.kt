@@ -214,7 +214,7 @@ fun GoLiveScreen(
                 val saved = ApiClient.api.getBeautySettings(uid)
                 val res = (saved["cameraResolution"] ?: saved["data"]
                     ?.let { d -> (d as? Map<*, *>)?.get("cameraResolution") })?.toString()
-                if (res in RESOLUTIONS) currentRes = res!!
+                if (res in RESOLUTIONS && res != null) currentRes = res
             } catch (_: Exception) {}
         }
     }

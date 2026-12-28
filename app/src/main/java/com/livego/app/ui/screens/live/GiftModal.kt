@@ -619,7 +619,7 @@ fun GiftModal(
                                     isBroadcaster && !isAppOwner ->
                                         "Você não pode enviar presentes para si mesmo"
                                     selectedGift != null ->
-                                        "Enviar ${selectedGift!!.name} (Max: $maxCanSend)"
+                                        "Enviar ${selectedGift?.name ?: ""} (Max: $maxCanSend)"
                                     else -> "Selecione um presente"
                                 },
                                 color = Color(0xFF9CA3AF),
@@ -665,7 +665,7 @@ fun GiftModal(
 
                         val canSend = !(isBroadcaster && !isAppOwner) &&
                             selectedGift != null &&
-                            selectedGift!!.price * quantity <= userDiamonds &&
+                            (selectedGift?.price ?: 0) * quantity <= userDiamonds &&
                             !isSendingGift
                         Box(
                             Modifier

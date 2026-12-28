@@ -35,7 +35,7 @@ fun LiveBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .then(if (clickable) Modifier.clickable(onClick = onClick!!) else Modifier)
+            .then(if (clickable && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)

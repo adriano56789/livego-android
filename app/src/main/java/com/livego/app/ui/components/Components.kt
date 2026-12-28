@@ -209,7 +209,14 @@ fun AppBottomSheet(
         containerColor = BgSurface,
         contentColor = TextPrimary,
         dragHandle = { BottomSheetDefaults.DragHandle(color = TextFaint) },
-        content = content,
+        content = {
+            // Bottom sheets live in their own window — the root-level
+            // outside-tap modifier does not reach them. Wrap the content so
+            // tapping outside a text field clears focus and hides the IME.
+            Column(Modifier.fillMaxWidth().outsideTapToDismissKeyboard()) {
+                content()
+            }
+        },
     )
 }
 

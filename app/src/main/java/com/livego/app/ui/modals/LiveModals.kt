@@ -379,7 +379,8 @@ fun PrivateInviteModal(
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.fillMaxWidth().padding(20.dp)
-                .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp),
+                .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp)
+                .outsideTapToDismissKeyboard(),
         ) {
             Text("ðŸ”’ Sala Privada", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
@@ -477,7 +478,8 @@ fun PrivateChatModal(
         Column(
             Modifier.fillMaxSize().padding(16.dp)
                 .clip(RoundedCornerShape(20.dp)).background(BgSurface)
-                .padding(12.dp),
+                .padding(12.dp)
+                .outsideTapToDismissKeyboard(),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary) }
@@ -530,7 +532,8 @@ fun BlockReportModal(
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.fillMaxWidth().padding(20.dp)
-                .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp),
+                .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp)
+                .outsideTapToDismissKeyboard(),
         ) {
             Text("OpÃ§Ãµes", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
@@ -806,7 +809,8 @@ fun PandaBlueCheckout(
         Column(
             Modifier.fillMaxWidth().padding(20.dp)
                 .clip(RoundedCornerShape(24.dp)).background(BgCard).padding(20.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .outsideTapToDismissKeyboard(),
         ) {
             Text("ðŸ’³ Checkout â€” PandaBlue", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
@@ -1159,44 +1163,6 @@ fun StreamConfigForm(
                 shape = RoundedCornerShape(12.dp),
             )
         }
-    }
-}
-
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// StreamUrlConfig â€” config de URLs RTMP/HLS (web StreamUrlConfig.tsx)
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-@Composable
-fun StreamUrlConfig(
-    rtmpUrl: String,
-    streamKey: String,
-    onRtmpChange: (String) -> Unit,
-    onKeyChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("ðŸ”— ConfiguraÃ§Ã£o de stream", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = rtmpUrl, onValueChange = onRtmpChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("URL RTMP", color = TextFaint) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
-                focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
-            ),
-            shape = RoundedCornerShape(10.dp),
-        )
-        OutlinedTextField(
-            value = streamKey, onValueChange = onKeyChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Stream Key", color = TextFaint) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
-                focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
-            ),
-            shape = RoundedCornerShape(10.dp),
-        )
     }
 }
 
@@ -2139,17 +2105,3 @@ internal fun itToMap(obj: JSONObject): Map<String, Any?> {
 }
 
 internal fun bodyToMap(obj: JSONObject): Map<String, Any?> = itToMap(obj)
-
-private fun parseUsersList(resp: Map<String, Any?>): List<User> {
-    val list = (resp["friends"] ?: resp["users"] ?: resp["data"] ?: emptyList<Any>()) as? List<*> ?: return emptyList()
-    return list.mapNotNull { item ->
-        val m = item as? Map<*, *> ?: return@mapNotNull null
-        User(
-            id = (m["id"] ?: m["userId"] ?: m["_id"] ?: "").toString(),
-            name = (m["name"] ?: m["displayName"] ?: m["username"] ?: "UsuÃ¡rio").toString(),
-            username = (m["username"] ?: "").toString(),
-            avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
-            level = (m["level"] as? Number)?.toInt() ?: 1,
-        )
-    }.filter { it.id.isNotEmpty() }
-}

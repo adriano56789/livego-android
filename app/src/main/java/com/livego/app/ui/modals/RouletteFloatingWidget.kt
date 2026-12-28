@@ -49,6 +49,7 @@ import com.livego.app.hooks.KeyboardMemory
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.services.RouletteSound
 import com.livego.app.ui.components.ToastType
+import com.livego.app.ui.components.outsideTapToDismissKeyboard
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -673,7 +674,8 @@ fun RouletteModal(
                 .width(280.dp)
                 .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
+                .padding(vertical = 8.dp)
+                .outsideTapToDismissKeyboard(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // ── Cabeçalho (escondido durante o giro) ─────────────────

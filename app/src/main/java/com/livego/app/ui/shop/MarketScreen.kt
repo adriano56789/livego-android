@@ -40,6 +40,7 @@ import com.livego.app.data.AuthStore
 import com.livego.app.data.User
 import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.components.UserAvatarUrl
+import com.livego.app.ui.components.outsideTapToDismissKeyboard
 import com.livego.app.ui.modals.bodyToMap
 import com.livego.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -1158,7 +1159,8 @@ private fun PreviewBubbleDialog(
                 .background(Color(0xFF0F172A))
                 .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(20.dp)
+                .outsideTapToDismissKeyboard(),
         ) {
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
@@ -1483,7 +1485,8 @@ private fun GiftBubbleDialog(
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color.White)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(20.dp)
+                .outsideTapToDismissKeyboard(),
         ) {
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))

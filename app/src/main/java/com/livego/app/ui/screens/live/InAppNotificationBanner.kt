@@ -158,7 +158,7 @@ fun InAppNotificationBanner(
                                 .clickable { dismiss(); onSecondaryAction(n) }.padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(n.secondaryLabel!!, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(n.secondaryLabel ?: "", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

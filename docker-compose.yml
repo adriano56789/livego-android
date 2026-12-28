@@ -1,0 +1,47 @@
+# LiveGo Android — build do APK em container
+#
+# Uso:
+#   docker compose run --rm frontend            # gera ./dist/app-debug.apk
+#   API_BASE_URL=https://api.seudominio.com docker compose run --rm frontend
+#
+# Para release assinado, monte o keystore e as senhas:
+#   LIVEGO_KEYSTORE_PATH=/keystore/livego.keystore \
+#   LIVEGO_KEYSTORE_PASSWORD=... LIVEGO_KEY_PASSWORD=... \
+#   docker compose run --rm -e LIVEGO_KEYSTORE_PATH=/keystore/livego.keystore frontend assembleRelease
+services:
+  frontend:
+    build:
+      context: .
+      # stage "build" = imagem com JDK+SDK+gradle (o stage final "apk" é scratch,
+      # só serve para extrair o APK via `docker build --target apk`)
+      target: build
+      args:
+        API_BASE_URL: ${API_BASE_URL:-https://livego.lat}
+        WS_URL: ${WS_URL:-https://livego.lat}
+        LIVEKIT_URL: ${LIVEKIT_URL:-wss://rtc.livego.lat}
+    image: livego-android-builder:latest
+    working_dir: /src
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-https://livego.lat}
+      WS_URL: ${WS_URL:-https://livego.lat}
+      LIVEKIT_URL: ${LIVEKIT_URL:-wss://rtc.livego.lat}
+      # Assinatura release (opcional — debug não usa)
+      LIVEGO_KEYSTORE_PATH: ${LIVEGO_KEYSTORE_PATH:-}
+      LIVEGO_KEYSTORE_PASSWORD: ${LIVEGO_KEYSTORE_PASSWORD:-}
+      LIVEGO_KEY_ALIAS: ${LIVEGO_KEY_ALIAS:-livego-release}
+      LIVEGO_KEY_PASSWORD: ${LIVEGO_KEY_PASSWORD:-}
+      LIVEGO_KEYSTORE_MOUNT: /keystore
+    volumes:
+      - ./dist:/out
+      - ${LIVEGO_KEYSTORE_HOST_PATH:-./keystore}:/keystore:ro
+    # Build default: APK debug copiado para ./dist (TASK=assembleRelease p/ release)
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        set -e;
+        TASK="$${TASK:-assembleDebug}";
+        ./gradlew "$$TASK" --no-daemon;
+        mkdir -p /out;
+        find app/build/outputs/apk -name "*.apk" -exec cp {} /out/ \;
+        ls -la /out
+    profiles: ["build"]

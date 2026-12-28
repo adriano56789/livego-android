@@ -230,8 +230,9 @@ fun WalletScreen(
                                                 if (res["success"] == true) {
                                                     val d = (res["diamonds"] as? Number)?.toInt()
                                                         ?: ((res["data"] as? Map<*, *>)?.get("diamonds") as? Number)?.toInt()
-                                                    if (d != null && me != null) {
-                                                        AuthStore.updateUser(me!!.copy(diamonds = d))
+                                                    val current = me
+                                                    if (d != null && current != null) {
+                                                        AuthStore.updateUser(current.copy(diamonds = d))
                                                     }
                                                     android.widget.Toast.makeText(
                                                         context,
@@ -348,11 +349,6 @@ private fun PackageCard(
     }
 }
 
-
-@Composable
-private fun Brush_gold() = androidx.compose.ui.graphics.Brush.linearGradient(
-    listOf(AccentGold, Color(0xFFB8860B)),
-)
 
 // ══════════════════════════════════════════════════════════════════
 // Histórico de compras (PurchaseHistoryScreen web)
@@ -617,7 +613,8 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF141316))
                     .border(1.dp, Color(0xFF27262A), RoundedCornerShape(16.dp))
-                    .padding(20.dp),
+                    .padding(20.dp)
+                    .outsideTapToDismissKeyboard(),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Solicitar Estorno", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)

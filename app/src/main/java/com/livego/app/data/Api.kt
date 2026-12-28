@@ -603,13 +603,6 @@ interface LiveGoApi {
     @POST("api/streams/{id}/interactions")
     suspend fun streamInteraction(@Path("id") id: String, @Body body: Any): Map<String, Any?>
 
-    @GET("api/streams/{id}/urls")
-    suspend fun getStreamUrls(@Path("id") id: String): Map<String, Any?>
-
-    // saveStreamUrls — web: POST /api/streams/:id/urls {rtmpIngestUrl, srtIngestUrl, playbackUrl, streamKey}
-    @POST("api/streams/{id}/urls")
-    suspend fun saveStreamUrls(@Path("id") id: String, @Body body: Any): Map<String, Any?>
-
     @GET("api/streams/manual")
     suspend fun getManualStreams(): Map<String, Any?>
 
@@ -1070,25 +1063,6 @@ interface LiveGoApi {
 
     @POST("api/zoom/user/{userId}/reset")
     suspend fun resetZoom(@Path("userId") userId: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
-
-    @GET("api/rtc/ice-servers")
-    suspend fun getIceServers(): Map<String, Any?>
-
-    // STUN + TURN com credencial temporária HMAC emitida pelo backend.
-    @GET("api/api/ice-servers")
-    suspend fun getIceServersForStream(
-        @Query("userId") userId: String,
-        @Query("streamId") streamId: String,
-    ): Map<String, Any?>
-
-    @POST("api/rtc/v1/play")
-    suspend fun rtcPlay(@Body body: Any): Map<String, Any?>
-
-    @POST("api/rtc/v1/publish")
-    suspend fun rtcPublish(@Body body: Any): Map<String, Any?>
-
-    @POST("api/rtc/v1/stop/{id}")
-    suspend fun rtcStop(@Path("id") id: String, @Body body: Any = emptyMap<String, Any>()): Map<String, Any?>
 
     @GET("api/location/ip")
     suspend fun getIpLocation(): Map<String, Any?>
