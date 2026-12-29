@@ -749,6 +749,20 @@ fun StreamRoomScreen(
         SocketManager.sendChat(
             streamId, me.id, me.name, text, me.avatarUrl.ifBlank { me.avatar }
         )
+        // Envia o quadro equipado também no evento. O web e outros clientes
+        // leem activeFrameId do payload; sem isso ninguém vê o quadro novo.
+        SocketManager.emit(
+            "send_live_message",
+            org.json.JSONObject().apply {
+                put("streamId", streamId)
+                put("userId", me.id)
+                put("userName", me.name)
+                put("text", text)
+                put("userAvatar", me.avatarUrl.ifBlank { me.avatar })
+                put("activeFrameId", me.activeFrameId ?: "")
+                put("activeBubbleId", me.activeBubbleId ?: "")
+            },
+        )
         chatInput = ""
         // Referência chat-keyboard-sandbox: enviar fecha o teclado.
         chatOpen = false
@@ -3297,6 +3311,10 @@ fun StreamRoomScreen(
                 id = (m["userId"] ?: m["id"] ?: "").toString(),
                 name = (m["name"] ?: m["username"] ?: "").toString(),
                 avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
+                frameId = run {
+                    val f = (m["activeFrameId"] ?: m["avatarFrameId"] ?: m["frameId"]?.toString())?.toString()
+                    f?.takeIf { it.isNotBlank() }
+                },
                 level = (m["level"] as? Number)?.toInt() ?: 1,
                 value = (m["value"] as? Number)?.toInt() 
                     ?: (m["diamonds"] as? Number)?.toInt() 

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.LinkIcon
 import com.livego.app.ui.screens.icons.UserIcon
@@ -32,6 +33,7 @@ data class OnlineUserItem(
     val level: Int = 1,
     val value: Int = 0,
     val quality: Int? = null,
+    val frameId: String? = null,
 )
 
 /** Réplica de components/live/OnlineUsersModal.tsx — bottom sheet de usuários online. */
@@ -115,6 +117,19 @@ private fun OnlineUserRow(user: OnlineUserItem, rank: Int, isModerator: Boolean,
             .clickable { onClick() }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // avatar com quadro do usuário (todos veem o mesmo frame equipado)
+        Box(Modifier.size(44.dp)) {
+            if (!user.frameId.isNullOrBlank()) {
+                AvatarFrameArt(user.frameId, Modifier.size(48.dp), size = null)
+            }
+            Box(Modifier.size(44.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF9C27B0), Color(0xFFE040FB)))).padding(2.dp)) {
+                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black).padding(2.dp)) {
+                    AsyncImage(model = user.avatarUrl.ifEmpty { null }, contentDescription = user.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+            }
+            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(2.dp, Color(0xFF14161D), CircleShape))
+        }
+        Spacer(Modifier.width(12.dp))
         // rank/coroa
         Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
             if (rank == 1) Text("👑", fontSize = 20.sp)

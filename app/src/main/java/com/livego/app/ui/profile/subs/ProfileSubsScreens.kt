@@ -51,6 +51,7 @@ import com.livego.app.data.ApiClient
 import com.livego.app.data.AuthStore
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.screens.AppShellBridge
 import com.livego.app.ui.screens.BlockReportModal
 import com.livego.app.ui.screens.BlockStatus
@@ -292,7 +293,20 @@ fun BroadcasterProfileScreen(
         AppShellBridge.addToast("Denúncia enviada", ToastType.SUCCESS)
     }
 
+    // Quadro de avatar: mostra o frame equipado, mesmo que o campo
+    // activeFrameId não venha na resposta do perfil.
+    val targetUserId = userId
+    var displayFrameId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(targetUserId) {
+        if (targetUserId.isBlank()) return@LaunchedEffect
+        runCatching {
+            val uf = ApiClient.api.getUserFrames(targetUserId)
+            val id = (uf["activeFrameId"] ?: uf["currentFrameId"])?.toString()
+            if (!id.isNullOrBlank()) displayFrameId = id
+        }
+    }
     val user = u
+    val frameId = displayFrameId ?: user?.get("activeFrameId")?.toString()?.takeIf { it.isNotBlank() }
     val avatarUrl = user?.let { mStr(it["avatarUrl"]).ifBlank { mStr(it["avatar"]) } }
     val coverUrl = user?.let { mStr(it["coverUrl"]).ifBlank { mStr(it["cover"]) } }
         ?.ifBlank { avatarUrl }
@@ -447,6 +461,10 @@ fun BroadcasterProfileScreen(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 )
                             }
+                        }
+                        // Quadro do avatar, por cima da foto
+                        frameId?.let { fid ->
+                            AvatarFrameArt(fid, Modifier.align(Alignment.Center).size(124.dp), size = null)
                         }
                         // Badge escudo verificado (canto sup. dir.)
                         Box(

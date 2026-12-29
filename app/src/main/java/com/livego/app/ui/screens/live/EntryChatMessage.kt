@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.livego.app.data.User
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.services.translateText
 import com.livego.app.ui.screens.icons.PlusIcon
 import kotlinx.coroutines.launch
@@ -132,7 +133,8 @@ fun EntryChatMessage(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 // Avatar com frame
-                Box(modifier = Modifier.size(16.dp)) {
+                Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.size(16.dp)) {
                     user.activeFrameId?.let { frameId ->
                         frameColors[frameId]?.let { frameColor ->
                             Box(
@@ -171,6 +173,10 @@ fun EntryChatMessage(
                                 style = TextStyle(color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black),
                             )
                         }
+                    }
+                    }
+                    user.activeFrameId?.let { frameId ->
+                        AvatarFrameArt(frameId, Modifier.fillMaxSize(), size = null)
                     }
                 }
 

@@ -314,6 +314,7 @@ data class ChatMessage(
     val replyTo: Map<String, Any?> = emptyMap(),
     val senderName: String = "",
     val senderAvatar: String = "",
+    val senderFrameId: String = "",
     val senderAge: Int = 0,
     val senderLevel: Int = 1,
     val senderIdentification: String = "",

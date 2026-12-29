@@ -95,7 +95,7 @@ fun ChatScreen(
 
         try {
             val response = ApiClient.api.getDirectMessages(partnerId, currentUserId)
-            val fetched = response.messages.ifEmpty { response.data ?: emptyList() }
+            val fetched = if (response.messages.isEmpty()) (response.data ?: emptyList()) else response.messages
             if (!response.success && fetched.isEmpty() && response.data == null) {
                 throw IllegalStateException("O servidor não retornou o histórico da conversa.")
             }
@@ -139,9 +139,18 @@ fun ChatScreen(
             val response = ApiClient.api.getUser(partnerId)
             val rawUser = response["user"] ?: response["data"] ?: response
             val gson = Gson()
-            val loadedPartner = gson.fromJson(gson.toJson(rawUser), User::class.java)
+            var loadedPartner = gson.fromJson(gson.toJson(rawUser), User::class.java)
                 ?.takeIf { it.id.isNotBlank() }
                 ?: return@LaunchedEffect
+            // O frame equipado pode não vir no perfil; /api/users/{id}/frames
+            // é a fonte confiável. Sem isto o chat mostra o avatar sem moldura.
+            runCatching {
+                val uf = ApiClient.api.getUserFrames(loadedPartner.id)
+                val frameId = (uf["activeFrameId"] ?: uf["currentFrameId"])?.toString()
+                if (!frameId.isNullOrBlank()) {
+                    loadedPartner = loadedPartner.copy(activeFrameId = frameId)
+                }
+            }
             partner = loadedPartner
             try {
                 val responseStatus = ApiClient.api.getUserStatus(partnerId)
@@ -455,6 +464,9 @@ fun ChatScreen(
                     .ifBlank { sender.avatarUrl }
                     .ifBlank { sender.avatar },
                 senderLevel = message.level ?: sender.level,
+                senderFrameId = message.senderFrameId
+                    .ifBlank { message.activeFrameId }
+                    .ifBlank { sender.activeFrameId ?: "" },
                 dayKey = formatMessageDay(message.timestamp),
             )
         }
@@ -470,6 +482,8 @@ fun ChatScreen(
             isLive = otherUser.isLive == true,
             level = otherUser.level,
             verified = otherUser.isVerified == true,
+            // Quadro do parceiro: veio do perfil ou da lista de seguidores.
+            frameId = otherUser.activeFrameId?.takeIf { it.isNotBlank() },
         ),
         messages = displayMessages,
         isLoading = loading && messages.isEmpty(),

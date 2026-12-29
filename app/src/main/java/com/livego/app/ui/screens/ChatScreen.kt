@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import coil.compose.AsyncImage
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.hooks.rememberImeVisible
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.screens.icons.*
 import com.livego.app.ui.screens.live.limitChatText
 import java.text.SimpleDateFormat
@@ -58,7 +59,8 @@ data class ChatPartner(
     val lastSeen: String? = null,
     val isLive: Boolean = false,
     val level: Int = 1,
-    val verified: Boolean = false
+    val verified: Boolean = false,
+    val frameId: String? = null,
 )
 
 data class PrivateMessage(
@@ -75,6 +77,7 @@ data class PrivateMessage(
     val senderName: String = "",
     val senderAvatar: String = "",
     val senderLevel: Int = 1,
+    val senderFrameId: String = "",
     val dayKey: String = "",
     val activeBubbleId: String = ""
 )
@@ -189,11 +192,16 @@ fun ChatScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box {
-                    AsyncImage(
-                        model = partner.avatarUrl, contentDescription = partner.name,
-                        modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF1B191E)).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
+                    Box(Modifier.size(40.dp)) {
+                        partner.frameId?.let { fid ->
+                            AvatarFrameArt(fid, Modifier.size(44.dp), size = null)
+                        }
+                        AsyncImage(
+                            model = partner.avatarUrl, contentDescription = partner.name,
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF1B191E)).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                     if (partner.isLive) {
                         Box(
                             Modifier.align(Alignment.BottomEnd)
@@ -654,15 +662,24 @@ private fun ChatBubbleItem(
 
 @Composable
 private fun ChatMessageAvatar(message: PrivateMessage, onOpenProfile: (String) -> Unit, isMe: Boolean) {
-    AsyncImage(
-        model = message.senderAvatar.ifEmpty { null },
-        contentDescription = message.senderName,
-        modifier = Modifier.size(40.dp).clip(CircleShape)
-            .border(3.dp, Color(0xFF131317), CircleShape)
-            .offset(x = if (isMe) (-10).dp else 10.dp)
-            .clickable { onOpenProfile(message.senderId) },
-        contentScale = ContentScale.Crop,
-    )
+    Box {
+        AsyncImage(
+            model = message.senderAvatar.ifEmpty { null },
+            contentDescription = message.senderName,
+            modifier = Modifier.size(40.dp).clip(CircleShape)
+                .border(3.dp, Color(0xFF131317), CircleShape)
+                .offset(x = if (isMe) (-10).dp else 10.dp)
+                .clickable { onOpenProfile(message.senderId) },
+            contentScale = ContentScale.Crop,
+        )
+        if (message.senderFrameId.isNotBlank()) {
+            AvatarFrameArt(
+                frameId = message.senderFrameId,
+                modifier = Modifier.offset(x = if (isMe) (-10).dp else 10.dp),
+                size = 52.dp,
+            )
+        }
+    }
 }
 
 @Composable

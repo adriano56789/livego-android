@@ -1021,6 +1021,20 @@ fun VoiceRoomScreen(
             )
         )
         SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
+        // Envia o quadro equipado também no evento; quem escuta lê
+        // activeFrameId do payload.
+        SocketManager.emit(
+            "send_live_message",
+            org.json.JSONObject().apply {
+                put("streamId", roomId)
+                put("userId", uid)
+                put("userName", user?.name ?: "")
+                put("text", text)
+                put("userAvatar", user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
+                put("activeFrameId", user?.activeFrameId ?: "")
+                put("activeBubbleId", user?.activeBubbleId ?: "")
+            },
+        )
         chatInput = ""
         // Referência chat-keyboard-sandbox: enviar fecha o teclado.
         chatOpen = false
@@ -2116,6 +2130,10 @@ fun VoiceRoomScreen(
                     id = (m["userId"] ?: m["id"] ?: "").toString(),
                     name = (m["name"] ?: m["username"] ?: "").toString(),
                     avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
+                    frameId = run {
+                        val f = (m["activeFrameId"] ?: m["avatarFrameId"] ?: m["frameId"]?.toString())?.toString()
+                        f?.takeIf { it.isNotBlank() }
+                    },
                     level = (m["level"] as? Number)?.toInt() ?: 1,
                     value = (m["value"] as? Number)?.toInt() 
                     ?: (m["diamonds"] as? Number)?.toInt() 

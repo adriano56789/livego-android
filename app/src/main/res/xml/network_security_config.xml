@@ -24,7 +24,7 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">livego.lat</domain>
         <domain includeSubdomains="true">rtc.livego.lat</domain>
-        <domain includeSubdomains="true">livego.store</domain>
+        <domain includeSubdomains="true">sfu.livego.lat</domain>
         <trust-anchors>
             <certificates src="system" />
             <certificates src="user" />

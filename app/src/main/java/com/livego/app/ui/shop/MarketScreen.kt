@@ -541,6 +541,8 @@ fun MarketScreen(
     val selOwnedExp = sel?.let { ownedFrames[it.id] }
     val selIsOwned = sel != null && selOwnedExp != null && remainingDays(selOwnedExp) > 0
     val selIsEquipped = selIsOwned && sel?.id == activeFrameId
+    // O quadro escolhido pode ser o equipado mesmo quando o inventário ainda
+    // não retornou: o endpoint /api/frames/{id}/equip muda o frame ativo.
     val selRemainingLabel = if (selIsOwned) remainingLabel(selOwnedExp) else ""
 
     // Botão do footer — mesma lógica do web

@@ -68,25 +68,37 @@ fun UserAvatar(
 }
 
 @Composable
-fun UserAvatarUrl(url: String?, name: String?, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun UserAvatarUrl(
+    url: String?,
+    name: String?,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    frameId: String? = null,
+) {
     Box(modifier.size(size)) {
-        if (!url.isNullOrEmpty()) {
-            AsyncImage(
-                model = url, contentDescription = name,
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(
-                Modifier.fillMaxSize().clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(AccentPurple, AccentPink))),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    (name?.firstOrNull() ?: '?').uppercase(),
-                    color = Color.White, fontWeight = FontWeight.Black,
-                    fontSize = (size.value * 0.42f).sp,
+        Box(Modifier.size(size)) {
+            if (!url.isNullOrEmpty()) {
+                AsyncImage(
+                    model = url, contentDescription = name,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop,
                 )
+            } else {
+                Box(
+                    Modifier.fillMaxSize().clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(AccentPurple, AccentPink))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        (name?.firstOrNull() ?: '?').uppercase(),
+                        color = Color.White, fontWeight = FontWeight.Black,
+                        fontSize = (size.value * 0.42f).sp,
+                    )
+                }
+            }
+            // Quadro do avatar por cima da foto (igual ao web)
+            if (!frameId.isNullOrBlank()) {
+                AvatarFrameArt(frameId, Modifier.fillMaxSize(), size = null)
             }
         }
     }

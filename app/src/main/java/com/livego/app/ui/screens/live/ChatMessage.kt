@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.livego.app.ui.components.AvatarFrameArt
 import com.livego.app.ui.screens.icons.PlusIcon
 import com.livego.app.ui.screens.icons.SettingsIcon
 
@@ -100,13 +101,20 @@ fun ChatMessage(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             // avatar 16dp + frame
-            if (avatarUrl.isNotEmpty()) {
-                Box(Modifier.size(16.dp)) {
-                    if (frameColor != null) {
-                        Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.radialGradient(listOf(frameColor, Color.Transparent))))
+            if (avatarUrl.isNotEmpty() || activeFrameId.isNotBlank()) {
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(16.dp)) {
+                        if (frameColor != null) {
+                            Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.radialGradient(listOf(frameColor, Color.Transparent))))
+                        }
+                        Box(Modifier.padding(1.dp).fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f))) {
+                            if (avatarUrl.isNotEmpty()) {
+                                AsyncImage(model = avatarUrl, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                        }
                     }
-                    Box(Modifier.padding(1.dp).fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f))) {
-                        AsyncImage(model = avatarUrl, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (activeFrameId.isNotBlank()) {
+                        AvatarFrameArt(activeFrameId, Modifier.fillMaxSize(), size = null)
                     }
                 }
             }

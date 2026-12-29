@@ -134,7 +134,6 @@ fun MessagesScreen(
     }
     LaunchedEffect(user?.id) { load() }
 
-    // Pedidos de amizade = fãs que ainda não sigo de volta
     val followingIds = followingUsers.mapNotNull { it.id }.toSet()
     val incomingRequests = fans.filter { it.id.isNotEmpty() && it.id !in followingIds }
 

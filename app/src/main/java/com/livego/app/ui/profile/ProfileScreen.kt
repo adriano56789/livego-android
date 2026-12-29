@@ -53,7 +53,7 @@ private val MenuDivider = Color(0x801F2937)      // border-gray-800/50
 
 @Composable
 fun ProfileScreen(
-    onBack: () -> Unit,
+    onBack: () -> Unit = {},
     onOpenWallet: () -> Unit,
     onOpenEarnings: () -> Unit,
     onOpenMarket: () -> Unit,
@@ -75,8 +75,32 @@ fun ProfileScreen(
     val user by AuthStore.user.collectAsState()
     val u = user ?: return
 
+    // Quem eu sigo vem da lista real, não do campo "following".
+    var followingUsers by remember { mutableStateOf<List<User>>(emptyList()) }
+    var followingLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(u.id) {
+        try {
+            followingUsers = ApiClient.api.getFollowing(u.id)
+                .filter { it.id.isNotBlank() && it.name.isNotBlank() }
+        } catch (_: Exception) {
+            // Mantém o campo do perfil.
+        } finally {
+            followingLoading = false
+        }
+    }
+
+    val followingCount = if (followingLoading) u.following else followingUsers.size
+
+    // Fãs: a lista de fãs é a verdade; o campo "fans" do perfil pode estar atrasado.
+    var fansCount by remember { mutableIntStateOf(u.fans) }
+    LaunchedEffect(u.id) {
+        try { fansCount = ApiClient.api.getFollowers(u.id).size } catch (_: Exception) {}
+    }
+
     // Dados frescos — igual ao web (api.getUser + visitors no mount)
     var freshUser by remember { mutableStateOf<User?>(null) }
+    val d = freshUser ?: u
     var visitors by remember { mutableStateOf(visitorsCount) }
     var flagError by remember { mutableStateOf(false) }
 
@@ -89,15 +113,25 @@ fun ProfileScreen(
         } catch (_: Exception) {}
     }
 
-    val d = freshUser ?: u
     val isLiveNow = d.isLive == true ||
         (d.streamStatus == "active" && !d.currentStreamId.isNullOrBlank())
 
-    // Moldura do avatar — web: adriano ganha FrameNeonFeathers por padrão
+    // Moldura do avatar — web: adriano ganha FrameNeonFeathers por padrão.
+    // A fonte principal é o inventário /api/users/{id}/frames: o campo
+    // activeFrameId do perfil pode não voltar o quadro equipado.
     val ownerKey = "${d.name} ${d.id}".lowercase()
-    val frameId = d.activeFrameId
+    var frameId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(u.id) {
+        runCatching {
+            val uf = ApiClient.api.getUserFrames(u.id)
+            val id = (uf["activeFrameId"] ?: uf["currentFrameId"])?.toString()
+            if (!id.isNullOrBlank()) frameId = id
+        }
+    }
+    val effectiveFrameId = frameId
+        ?: d.activeFrameId
         ?: if (ownerKey.contains("adriano")) "FrameNeonFeathers" else null
-    val hasFrame = frameId != null
+    val hasFrame = effectiveFrameId != null
 
     Column(Modifier.fillMaxSize().background(ProfileBg)) {
     Column(
@@ -114,14 +148,17 @@ fun ProfileScreen(
             // Avatar XL (96px) — web: moldura z-2 ACIMA do avatar, badges z-20 no topo
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.clickable { onOpenProfile() },
+                modifier = Modifier.clickable {
+                    onOpenProfile()
+                    onBack()
+                },
             ) {
                 // 1) Foto do avatar
                 Box(
                     Modifier.size(96.dp).clip(CircleShape)
                         .background(Color(0xFF111111)),
                 ) {
-                    val avatarUrl = d.avatarUrl ?: d.avatar
+                    val avatarUrl = d.avatarUrl.ifBlank { d.avatar }
                     if (!avatarUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = avatarUrl, contentDescription = d.name,
@@ -141,7 +178,7 @@ fun ProfileScreen(
 
                 // 2) Arte da moldura (SVG idêntico ao web) — por cima do avatar
                 if (hasFrame) {
-                    AvatarFrameArt(frameId, Modifier.size(112.dp))
+                    AvatarFrameArt(effectiveFrameId, Modifier.size(112.dp))
                 }
 
                 // 3) Badges por cima de tudo (alinhados ao avatar de 96dp)
@@ -173,7 +210,7 @@ fun ProfileScreen(
                     }
 
                     // Bandeira do país (-bottom-1 -right-1 → 24px cinza)
-                    val cc = (d.country ?: "").trim().lowercase()
+                    val cc = d.country.trim().lowercase()
                     Box(
                         Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp)
                             .size(24.dp).clip(CircleShape)
@@ -250,8 +287,8 @@ fun ProfileScreen(
 
             // Stats: Seguindo / Fãs / Visitantes
             Row(Modifier.fillMaxWidth()) {
-                StatButton(formatCount(d.following), "Seguindo", Modifier.weight(1f)) { onOpenFollowing() }
-                StatButton(formatCount(d.fans), "Fãs", Modifier.weight(1f)) { onOpenFans() }
+                StatButton(formatCount(followingCount), "Seguindo", Modifier.weight(1f)) { onOpenFollowing() }
+                StatButton(formatCount(fansCount), "Fãs", Modifier.weight(1f)) { onOpenFans() }
                 StatButton(formatCount(visitors), "Visitantes", Modifier.weight(1f)) { onOpenVisitors() }
             }
         }
@@ -369,7 +406,7 @@ fun ProfileScreen(
                     ProfileMenuEntry(Icons.Default.Block, Color(0xFFEF4444), "Lista de Bloqueio", onOpenBlockList),
                     ProfileMenuEntry(Icons.Default.Shield, Color(0xFFA78BFA), "Proteção de Avatar", onOpenAvatarProtection),
                     ProfileMenuEntry(Icons.Default.WorkspacePremium, Color(0xFFEC4899), "Nível", onOpenUserLevels),
-                    ProfileMenuEntry(Icons.Default.Help, Color(0xFF60A5FA), "Perguntas Frequentes", onOpenFAQ),
+                    ProfileMenuEntry(Icons.Default.Info, Color(0xFF60A5FA), "Perguntas Frequentes", onOpenFAQ),
                     ProfileMenuEntry(Icons.Default.Settings, Color(0xFF94A3B8), "Configurações", onOpenSettings),
                 )
                 items.forEachIndexed { i, item ->
@@ -475,7 +512,7 @@ private fun formatCount(num: Any?): String {
     }
 }
 
-private val localeFormat = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale("pt", "BR")))
+private val localeFormat = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.forLanguageTag("pt-BR")))
 private fun fmtLocale(v: Double): String = localeFormat.format(v)
 
 @Composable
