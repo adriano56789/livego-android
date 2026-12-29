@@ -320,7 +320,9 @@ fun PKBattleScreen(
         user?.let {
             appendChat(ChatMessage(
                 id = "entry_self_${System.currentTimeMillis()}", type = "entry",
-                user = it.name, userId = it.id, avatar = it.avatarUrl ?: it.avatar,
+                user = it.name, userId = it.id,
+                avatar = it.avatarUrl.ifBlank { it.avatar },
+                avatarUrl = it.avatarUrl.ifBlank { it.avatar },
                 level = it.level, timestamp = System.currentTimeMillis(),
             ))
         }
@@ -331,7 +333,7 @@ fun PKBattleScreen(
         val listeners = mutableListOf<Pair<String, Emitter.Listener>>()
         fun on(ev: String, l: Emitter.Listener) { SocketManager.on(ev, l); listeners += ev to l }
 
-        SocketManager.joinStream(chatStreamId, user?.id ?: "", user?.name ?: "", user?.avatarUrl ?: user?.avatar ?: "")
+        SocketManager.joinStream(chatStreamId, user?.id ?: "", user?.name ?: "", user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
 
         on("live_message", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
@@ -351,11 +353,15 @@ fun PKBattleScreen(
             if (!seenEntryIds.add("${chatStreamId}_$juid")) return
             viewers = (viewers + 1).coerceAtLeast(1)
             if (juid == user?.id) return
+            val avatar = json.optString("userAvatar")
+                .ifBlank { json.optString("avatarUrl") }
+                .ifBlank { json.optString("avatar") }
             appendChat(ChatMessage(
                 id = "entry_${juid}_${System.currentTimeMillis()}", type = "entry",
                 user = json.optString("userName").ifBlank { json.optString("name", "Alguém") },
                 userId = juid,
-                avatar = json.optString("userAvatar").ifBlank { json.optString("avatarUrl") },
+                avatar = avatar,
+                avatarUrl = avatar,
                 level = json.optInt("userLevel", json.optInt("level", 1)),
                 timestamp = System.currentTimeMillis(),
             ))
@@ -628,15 +634,16 @@ fun PKBattleScreen(
             chatInput = ""
             return
         }
-        val text = raw.take(150)
+        val text = raw.take(60)
         appendChat(ChatMessage(
             id = "local_${System.currentTimeMillis()}", type = "chat",
             user = me.name, userId = me.id, message = text,
-            avatar = me.avatarUrl ?: me.avatar, level = me.level,
+            avatar = me.avatarUrl.ifBlank { me.avatar },
+            avatarUrl = me.avatarUrl.ifBlank { me.avatar }, level = me.level,
             timestamp = System.currentTimeMillis(), gender = me.gender, age = me.age,
             activeBubbleId = me.activeBubbleId ?: "", activeFrameId = me.activeFrameId ?: "",
         ))
-        SocketManager.sendChat(chatStreamId, me.id, me.name, text, me.avatarUrl ?: me.avatar ?: "")
+        SocketManager.sendChat(chatStreamId, me.id, me.name, text, me.avatarUrl.ifBlank { me.avatar })
         chatInput = ""
     }
 
@@ -663,7 +670,8 @@ fun PKBattleScreen(
             id = "gift_local_${System.currentTimeMillis()}", type = "chat",
             user = "Sistema", isGift = true,
             message = "${me.name} enviou $giftName x$qty",
-            avatar = me.avatarUrl ?: me.avatar,
+            avatar = me.avatarUrl.ifBlank { me.avatar },
+            avatarUrl = me.avatarUrl.ifBlank { me.avatar },
             timestamp = System.currentTimeMillis(),
         ))
         giftEvents = giftEvents + GiftEvent(
@@ -1230,7 +1238,7 @@ fun PKBattleScreen(
                 ) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
-                        onValueChange = { chatInput = it.take(150) },
+                        onValueChange = { chatInput = it.take(60) },
                         modifier = Modifier.weight(1f).padding(vertical = 11.dp)
                             .focusRequester(chatFocusRequester),
                         textStyle = androidx.compose.ui.text.TextStyle(
@@ -1548,7 +1556,7 @@ fun PKBattleScreen(
                 mutedIds = mutedIds,
                 onClose = { actionUser = null },
                 onViewProfile = { uid -> actionUser = null; onOpenProfile(uid) },
-                onMention = { uname -> chatInput = "$chatInput@$uname "; chatOpen = true },
+                onMention = { uname -> chatInput = "$chatInput@$uname ".take(60); chatOpen = true },
                 onMakeModerator = { handleMakeModerator(au) },
                 onKick = { handleKickUser(au) },
                 onMute = { handleMuteUser(au) },
@@ -1583,8 +1591,8 @@ private fun userFromChatMessage(msg: ChatMessage): User {
         id = uid,
         identification = uid,
         name = msg.user ?: "Usuário",
-        avatarUrl = msg.avatarUrl ?: msg.avatar,
-        avatar = msg.avatar,
+        avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
+        avatar = msg.avatar.ifBlank { msg.avatarUrl },
         level = msg.level ?: 1,
         gender = msg.gender,
         age = msg.age,

@@ -32,6 +32,7 @@ private val CHAT_FRAME_COLORS = mapOf(
 )
 
 /** Réplica de components/live/ChatMessage.tsx — balão de chat + variantes de sistema. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ChatMessage(
     name: String = "",
@@ -52,8 +53,9 @@ fun ChatMessage(
     var showTranslated by remember { mutableStateOf(false) }
     var translatedText by remember { mutableStateOf<String?>(null) }
     var translating by remember { mutableStateOf(false) }
-    val canTranslate = !isSystemMessage && message.isNotBlank()
-    val displayedMessage = if (showTranslated && translatedText != null) translatedText ?: message else message
+    val rawMessage = limitChatText(message)
+    val canTranslate = !isSystemMessage && rawMessage.isNotBlank()
+    val displayedMessage = limitChatText(if (showTranslated && translatedText != null) translatedText ?: rawMessage else rawMessage)
 
     // variantes de sistema
     if (isSystemMessage) {
@@ -82,99 +84,87 @@ fun ChatMessage(
 
     val frameColor = CHAT_FRAME_COLORS[activeFrameId]
 
-    Row(
+    Column(
         modifier = modifier
-            .widthIn(max = 280.dp)
+            .widthIn(max = 260.dp)
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.Black.copy(alpha = 0.45f))
             .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
             .clickable { onAvatarClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        // avatar 16dp + frame
-        if (avatarUrl.isNotEmpty()) {
-            Box(Modifier.size(16.dp)) {
-                if (frameColor != null) {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.radialGradient(listOf(frameColor, Color.Transparent))))
-                }
-                Box(Modifier.padding(1.dp).fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f))) {
-                    AsyncImage(model = avatarUrl, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                }
-            }
-            Spacer(Modifier.width(4.dp))
-        }
-        // botão traduzir
-        if (canTranslate) {
-            val active = showTranslated && translatedText != null
-            Box(
-                Modifier.size(18.dp).clip(CircleShape)
-                    .background(Color(0xFFA855F7).copy(alpha = if (active) 0.4f else 0.25f))
-                    .border(2.dp, Color(0xFFA855F7).copy(alpha = if (active) 1f else 0.6f), CircleShape)
-                    .clickable {
-                        if (showTranslated) showTranslated = false
-                        else if (translatedText != null) showTranslated = true
-                        else { translating = true; translatedText = "[traduzido]"; translating = false; showTranslated = true }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(if (translating) "…" else "A", color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
-            }
-            Spacer(Modifier.width(4.dp))
-        }
-        // nome dourado clicável p/ moderação
-        Text(
-            "$name:", color = Color(0xFFF59E0B), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            modifier = Modifier
-                .then(if (onModerationClick != null) Modifier.clickable { onModerationClick() } else Modifier)
-                .weight(1f, fill = false)
-        )
-        if (isModerator) {
-            Spacer(Modifier.width(4.dp))
-            Text(
-                "Adm", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))))
-                    .padding(horizontal = 2.dp, vertical = 1.dp)
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        // nível
-        Text(
-            "Lvl. ${level}", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF64748B)).padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-        Spacer(Modifier.width(4.dp))
-        // gênero+idade
-        val isMale = gender == "male"
-        Row(
-            Modifier.clip(RoundedCornerShape(50))
-                .background(if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(if (isMale) "♂" else "♀", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("${if (age > 0) age else 18}", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+            // avatar 16dp + frame
+            if (avatarUrl.isNotEmpty()) {
+                Box(Modifier.size(16.dp)) {
+                    if (frameColor != null) {
+                        Box(Modifier.fillMaxSize().clip(CircleShape).background(Brush.radialGradient(listOf(frameColor, Color.Transparent))))
+                    }
+                    Box(Modifier.padding(1.dp).fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.3f))) {
+                        AsyncImage(model = avatarUrl, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                }
+            }
+            // botão traduzir
+            if (canTranslate) {
+                val active = showTranslated && translatedText != null
+                Box(
+                    Modifier.size(18.dp).clip(CircleShape)
+                        .background(Color(0xFFA855F7).copy(alpha = if (active) 0.4f else 0.25f))
+                        .border(2.dp, Color(0xFFA855F7).copy(alpha = if (active) 1f else 0.6f), CircleShape)
+                        .clickable {
+                            if (showTranslated) showTranslated = false
+                            else if (translatedText != null) showTranslated = true
+                            else { translating = true; translatedText = "[traduzido]"; translating = false; showTranslated = true }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (translating) "…" else "A", color = Color(0xFFE9D5FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            // nome dourado clicável p/ moderação
+            Text(
+                "${limitChatText(name)}:", color = Color(0xFFF59E0B), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                modifier = if (onModerationClick != null) Modifier.clickable { onModerationClick() } else Modifier
+            )
+            if (isModerator) {
+                Text(
+                    "Adm", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))))
+                        .padding(horizontal = 2.dp, vertical = 1.dp)
+                )
+            }
+            // nível
+            Text(
+                "Lvl. ${level}", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF64748B)).padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+            // gênero+idade
+            AgeBadge(gender = gender, age = if (age > 0) age else 18)
+            // engrenagem de moderação
+            if (onModerationClick != null) {
+                SettingsIcon(Modifier.size(12.dp).clickable { onModerationClick() }, tint = Color.White.copy(alpha = 0.4f))
+            } else if (onFollow != null && !isFollowed) {
+                Box(
+                    Modifier.size(12.dp).clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Color(0xFFBD00FF), Color(0xFFECB2FF))))
+                        .clickable { onFollow() },
+                    contentAlignment = Alignment.Center
+                ) { PlusIcon(Modifier.size(7.dp), tint = Color.White) }
+            }
         }
-        Spacer(Modifier.width(6.dp))
+        // Texto da mensagem abaixo do cabeçalho, com quebra normal dentro do balão.
         Text(
             displayedMessage, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
+            softWrap = true,
             fontStyle = if (showTranslated) FontStyle.Italic else FontStyle.Normal,
-            modifier = Modifier.weight(1f, fill = false)
         )
-        // engrenagem de moderação
-        if (onModerationClick != null) {
-            SettingsIcon(Modifier.size(12.dp).clickable { onModerationClick() }, tint = Color.White.copy(alpha = 0.4f))
-        } else if (onFollow != null && !isFollowed) {
-            Box(
-                Modifier.size(12.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFFBD00FF), Color(0xFFECB2FF))))
-                    .clickable { onFollow() },
-                contentAlignment = Alignment.Center
-            ) { PlusIcon(Modifier.size(7.dp), tint = Color.White) }
-        }
     }
 }
 
@@ -188,7 +178,7 @@ private fun SystemBubble(message: String, purple: Boolean, onClick: () -> Unit, 
         horizontalArrangement = Arrangement.Start
     ) {
         Row(
-            Modifier.widthIn(max = 280.dp)
+            Modifier.widthIn(max = 260.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(bg)
                 .border(1.dp, border, RoundedCornerShape(10.dp))

@@ -1,7 +1,10 @@
 package com.livego.app.ui.stream
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -83,8 +86,11 @@ import com.livego.app.services.LiveGoDebug
 import com.livego.app.services.LT_LANG
 import com.livego.app.services.translateText
 import com.livego.app.ui.screens.ContributionRankingModal
+import com.livego.app.ui.screens.live.AgeBadge
 import com.livego.app.ui.screens.live.EndStreamConfirmationModal
 import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.live.MAX_CHAT_TEXT_CHARS
+import com.livego.app.ui.screens.live.limitChatText
 import com.livego.app.ui.screens.live.GiftModal
 import com.livego.app.ui.screens.live.OnlineUserItem
 import com.livego.app.ui.screens.live.OnlineUsersModal
@@ -117,6 +123,37 @@ private val GiftPink = Color(0xFFE85D68)
 private val RouletteAmber = Color(0xFFFBBF24)
 private val screenGson = Gson()
 
+/**
+ * Renderer LiveKit que usa o MESMO EglBase da Room (room.initVideoRenderer).
+ * Criar um EglBase separado deixava o preview local do host preto, porque a
+ * textura da câmera pertence ao contexto EGL da Room e não é compartilhada
+ * com um EglBase avulso.
+ */
+private class LiveKitSurfaceRenderer(context: Context) :
+    io.livekit.android.renderer.SurfaceViewRenderer(context) {
+    private var initializedRoom: io.livekit.android.room.Room? = null
+
+    fun initialize(room: io.livekit.android.room.Room) {
+        if (initializedRoom === room) return
+        room.initVideoRenderer(this)
+        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+        initializedRoom = room
+    }
+}
+
+/** Observa o primeiro frame de um VideoTrack (sem substituir o renderer). */
+private class FirstFrameVideoSink(
+    private val onFirstFrame: () -> Unit,
+) : livekit.org.webrtc.VideoSink {
+    private val first = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    override fun onFrame(frame: livekit.org.webrtc.VideoFrame) {
+        if (first.compareAndSet(false, true)) {
+            Handler(Looper.getMainLooper()).post { onFirstFrame() }
+        }
+    }
+}
+
 /** Converte payload do socket 'live_message' para ChatMessage. */
 internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
     val text = json.optString("message").ifBlank { json.optString("text") }
@@ -126,6 +163,10 @@ internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
     // (mesmo usado pelo web). Sem isso, várias mensagens do socket recebem
     // a mesma key e o LazyColumn do chat derruba o app.
     val rawMsgId = json.optString("id").ifBlank { json.optString("_id") }
+    val avatar = json.optString("avatarUrl")
+        .ifBlank { json.optString("avatar") }
+        .ifBlank { uo?.optString("avatarUrl") ?: "" }
+        .ifBlank { uo?.optString("avatar") ?: "" }
     return ChatMessage(
         id = rawMsgId.takeIf { it.isNotBlank() && it != "[Circular]" }
             .orEmpty().ifBlank { "msg_${System.currentTimeMillis()}_${(0..9999).random()}" },
@@ -135,9 +176,8 @@ internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
         },
         userId = json.optString("userId").ifBlank { json.optString("senderId") },
         message = text,
-        avatar = json.optString("avatarUrl").ifBlank { json.optString("avatar")
-            .ifBlank { uo?.optString("avatar") ?: "" } },
-        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") ?: "" },
+        avatar = avatar,
+        avatarUrl = avatar,
         level = json.optInt("level", uo?.optInt("level", 1) ?: 1),
         timestamp = json.optLong("timestamp", System.currentTimeMillis()),
         isCaption = json.optBoolean("isCaption", false),
@@ -483,8 +523,7 @@ fun StreamRoomScreen(
     // O host publica câmera/mic no LiveKit; o espectador assiste pela mesma
     // sala. Não existe mais WHEP/WHIP do SRS no caminho de vídeo.
     // EglBase do LiveKit (package próprio do SDK)
-    val lkEglBase = remember { livekit.org.webrtc.EglBase.create() }
-    var viewerRetryJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // (renderers usam o EglBase da Room via room.initVideoRenderer)
     // ── LiveKit (SFU) — mídia ao vivo ──────────────────────────────
     // O host publica câmera/mic no LiveKit; o espectador entra na mesma sala.
     // O caminho WHIP/WHEP do SRS foi removido: vídeo é 100% LiveKit.
@@ -493,11 +532,10 @@ fun StreamRoomScreen(
     var lkLiveConnected by remember { mutableStateOf(false) }
     var lkHostPublishing by remember { mutableStateOf(false) }
     // Preview do host: o próprio vídeo local publicado no LiveKit.
-    var lkLocalSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
     var lkLocalTrack by remember { mutableStateOf<io.livekit.android.room.track.LocalVideoTrack?>(null) }
-    val lkLocalEglBase = remember { livekit.org.webrtc.EglBase.create() }
+    var lkRemoteTrack by remember { mutableStateOf<io.livekit.android.room.track.RemoteVideoTrack?>(null) }
+    var viewerConnectKey by remember { mutableIntStateOf(0) }
     // SurfaceView do LiveKit para o vídeo do espectador (package próprio).
-    var lkViewerSink by remember { mutableStateOf<livekit.org.webrtc.SurfaceViewRenderer?>(null) }
     var hostMediaPermissionsGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
@@ -516,21 +554,9 @@ fun StreamRoomScreen(
     }
     DisposableEffect(Unit) {
         onDispose {
-            viewerRetryJob?.cancel()
-            viewerRetryJob = null
             runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
             runCatching { LiveKitLiveService.INSTANCE.leave() }
-            runCatching { lkEglBase.release() }
-            runCatching { lkLocalEglBase.release() }
         }
-    }
-
-    // Garante que o preview local receba o renderer assim que os dois existirem
-    // (o callback onLocalVideo pode chegar antes/depois do AndroidView).
-    LaunchedEffect(lkLocalTrack, lkLocalSink) {
-        val track = lkLocalTrack ?: return@LaunchedEffect
-        val sink = lkLocalSink ?: return@LaunchedEffect
-        runCatching { track.addRenderer(sink) }
     }
 
     // Som da live: o SDK 2.18 não expõe mute por participante remotamente,
@@ -548,114 +574,114 @@ fun StreamRoomScreen(
         hostPublishError?.let { showToast(it, ToastType.ERROR) }
     }
 
-    fun startViewerPlayback() {
-        // O espectador agora é 100% LiveKit (o LaunchedEffect conecta na sala
-        // e onRemoteVideo liga a SurfaceView). Aqui só resetamos o estado de
-        // carregamento; se o LiveKit falhou, o erro aparece em lkLiveError.
-        playError = null
-        isVideoPlaying = lkLiveConnected
-    }
-
-    // Retry contínuo (web: LivePlayer com scheduleRetry/MAX_AUTO_RETRIES):
-    // só conta como tocando quando chega o 1º frame real (frame watcher),
-    // reconecta se a sessão cair e fecha a sessão anterior antes de tentar.
-    suspend fun playViewerWithRetry() {
-        // Espectador LiveKit: se a sala cai, sai e entra de novo (com backoff).
-        var retries = 0
-        while (true) {
-            val uid = user?.id ?: return
-            startViewerPlayback()
-            // Espera até o vídeo chegar ou até a sala cair.
-            var waitedMs = 0
-            while (waitedMs < 15_000 && !isVideoPlaying && lkLiveError == null) {
-                delay(200)
-                waitedMs += 200
-            }
-            if (isVideoPlaying) {
-                retries = 0
-                delay(1000)
-                continue
-            }
-            if (retries >= 8) {
-                playError = lkLiveError ?: "Transmissão indisponível. Tente novamente."
-                return
-            }
-            retries++
-            viewerRetryDisplay = retries
-            // Sai da sala e reconecta
-            runCatching { lkRoom?.disconnect() }
-            lkRoom = null
-            delay((1500L * retries).coerceAtMost(5000L))
-        }
-    }
-
     fun restartViewerPlayback() {
-        viewerRetryJob?.cancel()
-        viewerRetryJob = scope.launch { playViewerWithRetry() }
+        // Cancela a tentativa atual e reinicia o fluxo completo (novo token,
+        // novo connect/subscribe). O antigo só esperava e nunca reconectava.
+        playError = null
+        lkLiveError = null
+        isVideoPlaying = false
+        lkLiveConnected = false
+        lkRemoteTrack = null
+        lkRoom = null
+        runCatching { LiveKitLiveService.INSTANCE.leave() }
+        viewerConnectKey++
     }
 
-    // ── LiveKit (SFU) — espectador ──────────────────────────────────
-    // ⚠️ ID DA SALA O MESMO DO BACKEND:
-    //    • POST /api/streams (GoLive → ensureDraft) cria o doc com
-    //      id = hostId e streamKey = `stream_${hostId}`;
-    //    • o backend conta presença e emite os eventos na sala `hostId`
-    //      (io.to(hostId) em handleJoinStream / leave_stream);
-    //    • entrar com `live_<streamKey>` fica numa sala vazia: não recebe
-    //      chat/presença e o vídeo nunca chega.
-    //    A sala do streamKey é DERIVADA do host id.
     // Entra na sala do host pelo LiveKit e mostra o vídeo remoto — é o
     // ÚNICO caminho de vídeo (não existe mais WHIP/WHEP).
     val viewerRoomId = streamInfo?.hostId?.takeIf { it.isNotBlank() }
         ?: streamInfo?.id?.takeIf { it.isNotBlank() && !it.startsWith("stream_") }
         ?: streamId.removePrefix("stream_").ifBlank { streamId }
 
-    LaunchedEffect(streamId, isBroadcaster, user?.id, viewerRoomId) {
+    LaunchedEffect(streamId, isBroadcaster, user?.id, viewerRoomId, viewerConnectKey) {
         if (isBroadcaster) return@LaunchedEffect
         val uid = user?.id ?: return@LaunchedEffect
-        // Volta a tentar ao entrar na sala ou depois de um erro/tecla.
-        lkLiveConnected = false
-        try {
+        var retries = 0
+        while (true) {
+            if (streamEnded) return@LaunchedEffect
+            lkLiveConnected = false
+            isVideoPlaying = false
+            lkLiveError = null
+            lkRemoteTrack = null
+            lkRoom = null
+            playError = null
+
             // Callbacks ANTES de conectar: vídeo/erro que chega durante o
             // connect não pode cair num callback null (tela preta sem erro).
+            LiveKitLiveService.INSTANCE.onLocalVideo = null
             LiveKitLiveService.INSTANCE.onRemoteVideo = { remote ->
-                // Primeiro vídeo remoto: liga a SurfaceView do LiveKit
-                // (o app tem o WebRTC do LiveKit em livekit.org.webrtc).
+                lkRemoteTrack = remote
                 lkLiveConnected = true
                 lkLiveError = null
-                val sink = lkViewerSink ?: run {
-                    val surf = livekit.org.webrtc.SurfaceViewRenderer(context).apply {
-                        init(lkEglBase.eglBaseContext, null)
-                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    }
-                    lkViewerSink = surf
-                    surf
-                }
-                runCatching { remote.addRenderer(sink) }
+                LiveGoDebug.log("VIEWER", "track remoto recebido room=$viewerRoomId track=${remote.name}")
             }
             LiveKitLiveService.INSTANCE.onDisconnected = {
                 lkLiveConnected = false
-                viewerRetryJob?.cancel()
-                viewerRetryJob = scope.launch {
-                    delay(2000)
-                    restartViewerPlayback()
-                }
+                isVideoPlaying = false
+                if (lkLiveError == null) lkLiveError = "Conexão com a transmissão foi perdida."
+                LiveGoDebug.log("VIEWER", "LiveKit desconectado room=$viewerRoomId")
             }
             LiveKitLiveService.INSTANCE.onError = { msg ->
                 lkLiveError = msg
-                viewerRetryJob?.cancel()
-                viewerRetryJob = scope.launch { restartViewerPlayback() }
+                lkLiveConnected = false
+                isVideoPlaying = false
+                LiveGoDebug.error("VIEWER", "erro LiveKit room=$viewerRoomId: $msg")
             }
-            val token = LiveKitTokenClient.join(uid, viewerRoomId)
-            val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
-                context = context,
-                url = token.url,
-                token = token.token,
-                roomId = token.roomId,
+
+            var joined = false
+            try {
+                val token = LiveKitTokenClient.join(uid, viewerRoomId)
+                val room = LiveKitLiveService.INSTANCE.subscribeAsViewer(
+                    context = context,
+                    url = token.url,
+                    token = token.token,
+                    roomId = token.roomId,
+                )
+                lkRoom = room
+                joined = true
+                LiveGoDebug.log("VIEWER", "conectado room=${token.roomId} url=${token.url}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lkLiveError = e.message ?: "Falha ao entrar no LiveKit."
+                android.util.Log.e("StreamRoomLiveKit", "Falha ao entrar na sala", e)
+                LiveGoDebug.error("VIEWER", "falha ao entrar na sala room=$viewerRoomId", e)
+            }
+
+            if (joined) {
+                // Espera o primeiro frame real; só então esconde o loading.
+                var waitedMs = 0
+                while (waitedMs < 15_000 && !isVideoPlaying && lkLiveError == null && !streamEnded) {
+                    delay(200)
+                    waitedMs += 200
+                }
+                if (isVideoPlaying && !streamEnded) {
+                    retries = 0
+                    while (isVideoPlaying && lkLiveError == null && !streamEnded) {
+                        delay(300)
+                    }
+                }
+            }
+
+            if (streamEnded) return@LaunchedEffect
+            lkLiveConnected = false
+            isVideoPlaying = false
+            lkRemoteTrack = null
+            runCatching { lkRoom?.disconnect() }
+            lkRoom = null
+            LiveKitLiveService.INSTANCE.leave()
+
+            if (retries >= 8) {
+                playError = lkLiveError ?: "Transmissão indisponível. Tente novamente."
+                return@LaunchedEffect
+            }
+            retries++
+            viewerRetryDisplay = retries
+            LiveGoDebug.log(
+                "VIEWER",
+                "retry#$retries room=$viewerRoomId motivo=${lkLiveError ?: "timeout sem primeiro frame"}",
             )
-            lkRoom = room
-        } catch (e: Exception) {
-            lkLiveError = e.message ?: "Falha ao entrar no LiveKit."
-            android.util.Log.e("StreamRoomLiveKit", "Falha ao entrar na sala", e)
+            delay((1500L * retries).coerceAtMost(5000L))
         }
     }
 
@@ -666,6 +692,7 @@ fun StreamRoomScreen(
             LiveKitLiveService.INSTANCE.onError = null
             LiveKitLiveService.INSTANCE.onLocalVideo = null
             runCatching { LiveKitLiveService.INSTANCE.leave() }
+            lkRoom = null
             runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
         }
     }
@@ -691,7 +718,7 @@ fun StreamRoomScreen(
     }
 
     fun sendMessage() {
-        val text = chatInput.trim()
+        val text = chatInput.trim().take(MAX_CHAT_TEXT_CHARS)
         if (text.isEmpty() || user?.id.isNullOrEmpty()) return
         val me = user ?: return
         // 🔇 SILÊNCIO PELO HOST (web: mutedIds → toast + não envia)
@@ -709,7 +736,8 @@ fun StreamRoomScreen(
                 user = me.name,
                 userId = me.id,
                 message = text,
-                avatar = me.avatarUrl ?: me.avatar,
+                avatar = me.avatarUrl.ifBlank { me.avatar },
+                avatarUrl = me.avatarUrl.ifBlank { me.avatar },
                 level = me.level,
                 timestamp = System.currentTimeMillis(),
                 gender = me.gender,
@@ -719,7 +747,7 @@ fun StreamRoomScreen(
             )
         )
         SocketManager.sendChat(
-            streamId, me.id, me.name, text, me.avatarUrl ?: me.avatar ?: ""
+            streamId, me.id, me.name, text, me.avatarUrl.ifBlank { me.avatar }
         )
         chatInput = ""
         // Referência chat-keyboard-sandbox: enviar fecha o teclado.
@@ -905,7 +933,7 @@ fun StreamRoomScreen(
             put("active", active)
             put("streamId", streamId)
             put("hostName", user?.name ?: streamInfo?.name ?: "Host")
-            put("hostAvatar", user?.avatarUrl ?: user?.avatar ?: "")
+            put("hostAvatar", user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
             put("hostId", user?.id ?: "")
             put("interval", 15000)
         }
@@ -916,7 +944,7 @@ fun StreamRoomScreen(
                     "active" to active,
                     "streamId" to streamId,
                     "hostName" to (user?.name ?: streamInfo?.name ?: "Host"),
-                    "hostAvatar" to (user?.avatarUrl ?: user?.avatar ?: ""),
+                    "hostAvatar" to (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
                     "hostId" to (user?.id ?: ""),
                     "interval" to 15000,
                 ))
@@ -1171,7 +1199,8 @@ fun StreamRoomScreen(
                     type = "entry",
                     user = me.name,
                     userId = me.id,
-                    avatar = me.avatarUrl ?: me.avatar,
+                    avatar = me.avatarUrl.ifBlank { me.avatar },
+                    avatarUrl = me.avatarUrl.ifBlank { me.avatar },
                     level = me.level,
                     age = if ((me.age ?: 0) > 0) me.age ?: 18 else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
@@ -1283,25 +1312,25 @@ fun StreamRoomScreen(
         // join_stream — web: emitJoinStream {streamId,userId,userName,userAvatar}
         // + efeito de entrada 1x só para VIP (joinEffectShownRef).
         fun doJoin() {
-            SocketManager.joinStream(
-                streamId, user?.id ?: "", user?.name ?: "",
-                user?.avatarUrl ?: user?.avatar ?: "",
-            )
-            if (!isBroadcaster && !joinEffectShown) {
-                joinEffectShown = true
-                val exp = user?.vipExpirationDate
+                SocketManager.joinStream(
+                    streamId, user?.id ?: "", user?.name ?: "",
+                    user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "",
+                )
+                if (!isBroadcaster && !joinEffectShown) {
+                    joinEffectShown = true
+                    val exp = user?.vipExpirationDate
                 val vipActive = user?.isVIP == true && (
                     exp.isNullOrBlank() ||
                     runCatching {
                         java.time.Instant.parse(exp).toEpochMilli() > System.currentTimeMillis()
                     }.getOrDefault(true)
                 )
-                if (vipActive) {
-                    joinEffect = Triple(
-                        user?.name ?: "Voc?",
-                        (user?.avatarUrl ?: user?.avatar ?: ""),
-                        user?.level ?: 1,
-                    )                }
+                    if (vipActive) {
+                        joinEffect = Triple(
+                            user?.name ?: "Você",
+                            (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
+                            user?.level ?: 1,
+                        )                }
             }
         }
         sock.on("connect", Emitter.Listener { scope.launch { doJoin() } })
@@ -1380,6 +1409,7 @@ fun StreamRoomScreen(
                     user = name,
                     userId = juid,
                     avatar = avatar,
+                    avatarUrl = avatar,
                     level = level,
                     age = if (age > 0) age else 18,
                     gender = gender,
@@ -1718,10 +1748,7 @@ fun StreamRoomScreen(
             }
         })
 
-        val isHost = isCurrentHost()
-        if (!isHost) {
-            restartViewerPlayback()
-        }
+        // O LaunchedEffect do viewer acima já inicia/retenta a conexão.
 
         // Mantém a sala aberta; cleanup ao sair da composição
         try {
@@ -1729,8 +1756,6 @@ fun StreamRoomScreen(
         } finally {
             listeners.forEach { (ev, l) -> SocketManager.off(ev, l) }
             SocketManager.leaveStream(streamId, user?.id ?: "")
-            viewerRetryJob?.cancel()
-            viewerRetryJob = null
             runCatching { lkRoom?.disconnect() }
             lkRoom = null
         }
@@ -1765,6 +1790,7 @@ fun StreamRoomScreen(
         hostPublishError = null
         lkLiveError = null
         isVideoPlaying = false
+        lkLocalTrack = null
         // Limpa callbacks de espectador que possam ter ficado de uma sessão
         // anterior — senão onDisconnected/onError do host disparam o retry
         // do viewer (função errada para a tela).
@@ -1784,7 +1810,7 @@ fun StreamRoomScreen(
 
             LiveKitLiveService.INSTANCE.onLocalVideo = { track ->
                 lkLocalTrack = track
-                lkLocalSink?.let { sink -> runCatching { track.addRenderer(sink) } }
+                LiveGoDebug.log("PUBLISH", "track local recebido stream=$streamId track=${track.name}")
             }
 
             val room = LiveKitLiveService.INSTANCE.publishAsHost(
@@ -1797,14 +1823,16 @@ fun StreamRoomScreen(
             )
             lkRoom = room
             lkHostPublishing = true
-            isVideoPlaying = true
+            // isVideoPlaying só vira true no primeiro frame real do renderer
+            // local (FirstFrameVideoSink em VideoLayer).
 
-            // Obtém a track de vídeo local do LiveKit e renderiza no SurfaceView do host
+            // Obtém a track de vídeo local do LiveKit; o renderer é ligado
+            // em VideoLayer quando lkRoom + lkLocalTrack existirem.
             val localTrack = room.localParticipant.videoTrackPublications.firstOrNull()?.second as? io.livekit.android.room.track.LocalVideoTrack
                 ?: lkLocalTrack
             if (localTrack != null) {
                 lkLocalTrack = localTrack
-                lkLocalSink?.let { sink -> runCatching { localTrack.addRenderer(sink) } }
+                LiveGoDebug.log("PUBLISH", "track local pronta stream=$streamId track=${localTrack.name}")
             }
 
             if (!publishAnnounced) {
@@ -1818,6 +1846,7 @@ fun StreamRoomScreen(
         } catch (e: Exception) {
             lkHostPublishing = false
             isVideoPlaying = false
+            lkLocalTrack = null
             runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
             hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
             LiveGoDebug.error("PUBLISH", "Falha ao publicar no LiveKit", e)
@@ -1858,31 +1887,80 @@ fun StreamRoomScreen(
             },
     ) {
         if (isBroadcaster) {
-            // Preview do host: o próprio vídeo local publicado no LiveKit.
-            AndroidView(
-                factory = { ctx ->
-                    val surf = lkLocalSink ?: livekit.org.webrtc.SurfaceViewRenderer(ctx).apply {
-                        init(lkLocalEglBase.eglBaseContext, null)
-                        setScalingType(livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                        lkLocalSink = this
+            // Preview do host: renderer usa o EglBase da própria Room.
+            val room = lkRoom
+            if (room != null) {
+                val renderer = remember(room) {
+                    LiveKitSurfaceRenderer(context).also { r ->
+                        runCatching { r.initialize(room) }
+                            .onFailure { LiveGoDebug.error("PUBLISH", "Falha ao iniciar renderer local", it) }
                     }
-                    lkLocalTrack?.let { track -> runCatching { track.addRenderer(surf) } }
-                    surf
-                },
-                update = { view ->
-                    lkLocalTrack?.let { track -> runCatching { track.addRenderer(view) } }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (lkLiveConnected && lkViewerSink != null) {
-            // Vídeo do espectador pela sala LiveKit (SFU).
-            AndroidView(
-                factory = { ctx -> lkViewerSink ?: livekit.org.webrtc.SurfaceViewRenderer(ctx) },
-                modifier = Modifier.fillMaxSize(),
-            )
+                }
+                DisposableEffect(renderer) {
+                    onDispose { runCatching { renderer.release() } }
+                }
+                val localTrack = lkLocalTrack
+                LaunchedEffect(renderer, localTrack) {
+                    if (localTrack == null) return@LaunchedEffect
+                    val watcher = FirstFrameVideoSink {
+                        isVideoPlaying = true
+                        lkHostPublishing = true
+                        hostPublishError = null
+                        LiveGoDebug.log("PUBLISH", "primeiro frame local renderizado stream=$streamId")
+                    }
+                    runCatching { localTrack.addRenderer(renderer) }
+                    runCatching { localTrack.addRenderer(watcher) }
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        runCatching { localTrack.removeRenderer(watcher) }
+                        runCatching { localTrack.removeRenderer(renderer) }
+                    }
+                }
+                AndroidView(
+                    factory = { renderer },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(Color.Black))
+            }
         } else {
-            // Sem vídeo LiveKit ainda: fundo preto (o overlay de loading cobre).
-            Box(Modifier.fillMaxSize().background(Color.Black))
+            // Vídeo do espectador pela sala LiveKit (SFU).
+            val room = lkRoom
+            if (room != null) {
+                val renderer = remember(room) {
+                    LiveKitSurfaceRenderer(context).also { r ->
+                        runCatching { r.initialize(room) }
+                            .onFailure { LiveGoDebug.error("VIEWER", "Falha ao iniciar renderer remoto", it) }
+                    }
+                }
+                DisposableEffect(renderer) {
+                    onDispose { runCatching { renderer.release() } }
+                }
+                val remoteTrack = lkRemoteTrack
+                LaunchedEffect(renderer, remoteTrack) {
+                    if (remoteTrack == null) return@LaunchedEffect
+                    val watcher = FirstFrameVideoSink {
+                        isVideoPlaying = true
+                        lkLiveError = null
+                        LiveGoDebug.log("VIEWER", "primeiro frame remoto renderizado stream=$streamId")
+                    }
+                    runCatching { remoteTrack.addRenderer(renderer) }
+                    runCatching { remoteTrack.addRenderer(watcher) }
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        runCatching { remoteTrack.removeRenderer(watcher) }
+                        runCatching { remoteTrack.removeRenderer(renderer) }
+                    }
+                }
+                AndroidView(
+                    factory = { renderer },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(Color.Black))
+            }
         }
 
         // Loading enquanto o vídeo não toca
@@ -2311,7 +2389,9 @@ fun StreamRoomScreen(
                             .background(Color.Black),
                     ) {
                         UserAvatarUrl(
-                            hostUser?.avatarUrl ?: hostUser?.avatar ?: streamInfo?.avatar ?: streamInfo?.avatarUrl,
+                            hostUser?.let { it.avatarUrl.ifBlank { it.avatar } }
+                                ?.ifBlank { streamInfo?.avatar.orEmpty() }
+                                ?.ifBlank { streamInfo?.avatarUrl.orEmpty() },
                             hostUser?.name ?: streamInfo?.name,
                             size = 36.dp,
                         )
@@ -2498,7 +2578,7 @@ fun StreamRoomScreen(
                                     AppShellBridge.pipStreamer = FloatingPlayerStreamer(
                                         id = st?.id ?: streamId,
                                         name = st?.name?.takeIf { it.isNotBlank() } ?: "Live",
-                                        avatarUrl = st?.avatarUrl ?: st?.avatar ?: "",
+                                        avatarUrl = st?.let { it.avatarUrl.ifBlank { it.avatar } }.orEmpty(),
                                         streamKey = st?.streamKey ?: (st?.id ?: streamId),
                                     )
                                     AppShellBridge.pipStreamId = st?.id ?: streamId
@@ -2519,17 +2599,7 @@ fun StreamRoomScreen(
 
         // Linha 2: badges AO VIVO + Privada/Pública
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFFFF3B56))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LiveSignalIcon()
-                Spacer(Modifier.width(6.dp))
-                Text("AO VIVO", color = Color.White, fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold)
-            }
+            com.livego.app.ui.screens.ui.LiveBadge()
             if (isBroadcaster) {
                 Row(
                     Modifier.clip(RoundedCornerShape(999.dp))
@@ -2674,8 +2744,10 @@ fun StreamRoomScreen(
                                 active = true,
                                 text = notice,
                                 hostName = hostUser?.name ?: streamInfo?.name ?: "Host",
-                                hostAvatar = hostUser?.avatarUrl ?: hostUser?.avatar
-                                    ?: streamInfo?.avatar ?: streamInfo?.avatarUrl ?: "",
+                                hostAvatar = hostUser?.let { it.avatarUrl.ifBlank { it.avatar } }
+                                    ?.ifBlank { streamInfo?.avatar.orEmpty() }
+                                    ?.ifBlank { streamInfo?.avatarUrl.orEmpty() }
+                                    ?: "",
                             ),
                             pulse = hostNoticePulse,
                             modifier = Modifier.padding(horizontal = 8.dp),
@@ -2710,7 +2782,8 @@ fun StreamRoomScreen(
                             if (tid == hid) return@StreamChatItem
                             userActionUser = User(
                                 id = tid, name = m.user ?: "",
-                                avatarUrl = m.avatarUrl ?: m.avatar,
+                                avatarUrl = m.avatarUrl.ifBlank { m.avatar },
+                                avatar = m.avatar.ifBlank { m.avatarUrl },
                                 level = m.level ?: 1,
                             )
                         },
@@ -2894,7 +2967,6 @@ fun StreamRoomScreen(
 
     if (showUi && chatOpen) Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .offset(y = -keyboardOffset)
             .height(52.dp)
             .background(Color.White)
             .padding(horizontal = 12.dp),
@@ -2921,7 +2993,7 @@ fun StreamRoomScreen(
                 ) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
-                        onValueChange = { chatInput = it.take(300) },
+                        onValueChange = { chatInput = it.take(MAX_CHAT_TEXT_CHARS) },
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
                             color = Color(0xFF171717), fontSize = 14.sp,
@@ -3008,7 +3080,7 @@ fun StreamRoomScreen(
                 }
                 EmojiPicker(
                     onSelect = { emoji ->
-                        chatInput = (chatInput + emoji).take(300)
+                        chatInput = (chatInput + emoji).take(MAX_CHAT_TEXT_CHARS)
                         showEmojiPicker = false
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -3424,7 +3496,7 @@ fun StreamRoomScreen(
             onClose = { userActionUser = null },
             onViewProfile = { uid -> userActionUser = null; onOpenProfile(uid) },
             onMention = { name ->
-                chatInput = (chatInput + "@$name ").take(300)
+                        chatInput = (chatInput + "@$name ").take(MAX_CHAT_TEXT_CHARS)
                 chatOpen = true
                 userActionUser = null
             },
@@ -3542,8 +3614,8 @@ internal fun StreamChatItem(
             val entryUser = User(
                 id = msg.userId ?: "",
                 name = msg.user ?: "Alguém",
-                avatarUrl = msg.avatarUrl ?: msg.avatar,
-                avatar = msg.avatar,
+                avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
+                avatar = msg.avatar.ifBlank { msg.avatarUrl },
                 level = msg.level ?: 1,
                 gender = msg.gender,
                 age = msg.age,
@@ -3668,15 +3740,15 @@ internal fun StreamChatItem(
             var showTranslated by remember(msg.id) { mutableStateOf(false) }
             var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
             var translating by remember(msg.id) { mutableStateOf(false) }
-            val rawMsg = msg.message ?: msg.text ?: ""
-            val displayedMsg = if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg
+            val rawMsg = limitChatText(msg.message ?: msg.text ?: "")
+            val displayedMsg = limitChatText(if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg)
             val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    Modifier.widthIn(max = 280.dp)
+                    Modifier.widthIn(max = 260.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .then(
                             if (bubble != null) Modifier.shadow(
@@ -3704,7 +3776,7 @@ internal fun StreamChatItem(
                     ) {
                         // Avatar 16dp (web: w-4 h-4 rounded-full)
                         if (!msg.avatarUrl.isNullOrBlank() || !msg.avatar.isNullOrBlank()) {
-                            UserAvatarUrl(msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp)
+                            UserAvatarUrl(msg.avatarUrl.ifBlank { msg.avatar }, msg.user, size = 16.dp)
                         }
                         // Ícone 'A' de tradução (ao lado do avatar) — paridade web.
                         if (canTranslate) {
@@ -3755,7 +3827,7 @@ internal fun StreamChatItem(
                             }
                         }
                         LevelPill(msg.level ?: 1)
-                        msg.age?.let { AgePill(msg.gender, it) }
+                        msg.age?.let { AgeBadge(msg.gender, it) }
                         // Follow "+" — web: onFollow p/ viewers (não self/host)
                         if (showFollow) {
                             Box(
@@ -3865,29 +3937,6 @@ internal fun LevelPill(level: Int) {
     ) {
         Text("Lvl. $level", color = Color.White, fontSize = 9.sp,
             fontWeight = FontWeight.Black)
-    }
-}
-
-@Composable
-internal fun AgePill(gender: String?, age: Int?) {
-    // Web AgeBadge: cápsula ♂/♀ + idade + "OO", #2979ff masc / #ff4081 fem
-    val isMale = gender == "male"
-    val displayAge = if (age != null && age > 0) age else 18
-    val bg = if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081)
-    Row(
-        Modifier.clip(RoundedCornerShape(999.dp))
-            .background(bg)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(if (isMale) "♂" else "♀", color = Color.White,
-            fontSize = 10.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.width(2.dp))
-        Text("$displayAge", color = Color.White,
-            fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(2.dp))
-        Text("OO", color = Color.White.copy(alpha = 0.8f),
-            fontSize = 7.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -4043,7 +4092,7 @@ internal fun BoxScope.StreamUserActionModal(
                     contentAlignment = Alignment.Center,
                 ) {
                     UserAvatarUrl(
-                        user.avatarUrl ?: user.avatar, user.name,
+                        user.avatarUrl.ifBlank { user.avatar }, user.name,
                         modifier = Modifier.size(56.dp).clip(CircleShape),
                         size = 56.dp,
                     )

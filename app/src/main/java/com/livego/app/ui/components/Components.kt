@@ -37,7 +37,7 @@ fun UserAvatar(
     online: Boolean? = null,
 ) {
     Box(modifier.size(size)) {
-        val url = user?.avatarUrl ?: user?.avatar
+        val url = user?.let { it.avatarUrl.ifBlank { it.avatar } }
         if (!url.isNullOrEmpty()) {
             AsyncImage(
                 model = url, contentDescription = user?.name,

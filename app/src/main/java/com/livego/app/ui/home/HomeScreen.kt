@@ -448,7 +448,7 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
     val cc = countryCodeOf(s.country)
     val viewers = s.onlineTotal ?: s.viewerCount ?: s.viewers ?: 0
     val title = s.message?.takeIf { it.isNotBlank() } ?: "Acabei de chegar aqui"
-    val thumb = s.coverUrl ?: s.cover ?: s.avatarUrl ?: s.avatar
+    val thumb = s.coverUrl.ifBlank { s.cover }.ifBlank { s.avatarUrl }.ifBlank { s.avatar }
 
     // Preview ao vivo (web: StreamPreviewVideo — máx 4 simultâneas,
     // streamPreviewEnabled, admin vê privadas)

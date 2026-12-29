@@ -828,7 +828,7 @@ fun LiveGoNavHost() {
 
             ConnectedAccountsUiScreen(
                 accounts = accounts,
-                avatarUrl = currentUser?.avatarUrl ?: currentUser?.avatar.orEmpty(),
+                avatarUrl = currentUser?.let { it.avatarUrl.ifBlank { it.avatar } }.orEmpty(),
                 isLoading = loading,
                 onBack = { nav.popBackStack() },
                 onDisconnect = { email ->

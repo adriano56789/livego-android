@@ -240,7 +240,7 @@ fun GoLiveScreen(
                 "tags" to listOf(selectedCategory),
                 "hostId" to uid,
                 "hostName" to realHostName,
-                "hostAvatar" to (user?.avatarUrl ?: ""),
+                "hostAvatar" to (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
                 "isPrivate" to isPrivate,
                 "entryFee" to entryFee,
             ))
@@ -750,7 +750,7 @@ fun GoLiveScreen(
                                             name = title.ifBlank {
                                                 draft.name.ifBlank { "Live de $realHostName" }
                                             },
-                                            avatar = user?.avatarUrl ?: draft.avatar,
+                                            avatar = user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: draft.avatar,
                                             coverUrl = coverUrl ?: draft.coverUrl,
                                             title = title.ifBlank { draft.title },
                                             message = description.ifBlank { draft.message },

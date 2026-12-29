@@ -35,6 +35,7 @@ import com.livego.app.ui.screens.BlockReportModal
 import com.livego.app.ui.screens.ChatPartner
 import com.livego.app.ui.screens.PrivateMessage
 import com.livego.app.ui.screens.ChatScreen as ChatScreenUi
+import com.livego.app.ui.screens.live.MAX_CHAT_TEXT_CHARS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -246,7 +247,7 @@ fun ChatScreen(
     }
 
     fun onInputChanged(value: String) {
-        input = value
+        input = value.take(MAX_CHAT_TEXT_CHARS)
         error = null
         val now = System.currentTimeMillis()
         if (now - lastTypingSentAt > 900) {
@@ -266,7 +267,7 @@ fun ChatScreen(
             error = "Faça login para enviar mensagens."
             return
         }
-        val text = (greeting ?: input).trim()
+        val text = (greeting ?: input).trim().take(MAX_CHAT_TEXT_CHARS)
         val imageUri = selectedImage
         if (text.isEmpty() && imageUri == null) return
 
@@ -448,8 +449,11 @@ fun ChatScreen(
                 replyToImageUrl = reply?.get("imageUrl")?.toString().orEmpty(),
                 replyToSenderName = reply?.get("senderName")?.toString().orEmpty(),
                 senderName = message.senderName ?: message.user ?: sender.name,
-                senderAvatar = message.senderAvatar ?: message.avatarUrl ?: message.avatar
-                    ?: sender.avatarUrl ?: sender.avatar.orEmpty(),
+                senderAvatar = message.senderAvatar
+                    .ifBlank { message.avatarUrl }
+                    .ifBlank { message.avatar }
+                    .ifBlank { sender.avatarUrl }
+                    .ifBlank { sender.avatar },
                 senderLevel = message.level ?: sender.level,
                 dayKey = formatMessageDay(message.timestamp),
             )
@@ -460,7 +464,7 @@ fun ChatScreen(
         partner = ChatPartner(
             id = otherUser.id,
             name = otherUser.name,
-            avatarUrl = otherUser.avatarUrl ?: otherUser.avatar.orEmpty(),
+            avatarUrl = otherUser.avatarUrl.ifBlank { otherUser.avatar },
             isOnline = otherUser.isOnline == true,
             lastSeen = partnerLastSeen,
             isLive = otherUser.isLive == true,

@@ -29,6 +29,14 @@ import com.livego.app.services.translateText
 import com.livego.app.ui.screens.icons.PlusIcon
 import kotlinx.coroutines.launch
 
+const val MAX_CHAT_TEXT_CHARS = 60
+
+fun limitChatText(text: String, max: Int = MAX_CHAT_TEXT_CHARS): String {
+    val trimmed = text.trim()
+    return if (trimmed.length <= max) trimmed else trimmed.take(max - 1).trimEnd() + "…"
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun EntryChatMessage(
     user: User,
@@ -118,115 +126,146 @@ fun EntryChatMessage(
                     .border(0.5.dp, bubble.border, RoundedCornerShape(2.dp)),
             )
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            // Avatar com frame
-            Box(modifier = Modifier.size(16.dp)) {
-                user.activeFrameId?.let { frameId ->
-                    frameColors[frameId]?.let { frameColor ->
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FlowRow(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // Avatar com frame
+                Box(modifier = Modifier.size(16.dp)) {
+                    user.activeFrameId?.let { frameId ->
+                        frameColors[frameId]?.let { frameColor ->
+                            Box(
+                                modifier = Modifier
+                                    .size(19.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(frameColor, Color.Transparent, frameColor)
+                                        )
+                                    )
+                            )
+                        }
+                    }
+                    val avatarModel = user.avatarUrl.ifBlank { user.avatar }
+                    if (avatarModel.isNotBlank()) {
+                        AsyncImage(
+                            model = avatarModel,
+                            contentDescription = user.name,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop,
+                            error = painterResource(id = android.R.drawable.ic_menu_gallery),
+                        )
+                    } else {
                         Box(
                             modifier = Modifier
-                                .size(19.dp)
+                                .size(16.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(frameColor, Color.Transparent, frameColor)
-                                    )
-                                )
-                        )
+                                .background(Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFFEC4899)))),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BasicText(
+                                text = (user.name.firstOrNull() ?: '?').uppercase(),
+                                style = TextStyle(color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black),
+                            )
+                        }
                     }
                 }
-                AsyncImage(
-                    model = user.avatarUrl ?: user.avatar,
-                    contentDescription = user.name,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = painterResource(id = android.R.drawable.ic_menu_gallery),
-                )
-            }
 
-            // Botão traduzir "A"
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFA855F7).copy(alpha = if (showTranslated) 0.4f else 0.25f))
-                    .border(2.dp, Color(0xFFA855F7).copy(alpha = if (showTranslated) 1f else 0.6f), CircleShape)
-                    .clickable { handleTranslate() },
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = if (translating) "…" else "A",
-                    style = TextStyle(
-                        color = Color(0xFFE9D5FF),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                    ),
-                )
-            }
-
-            // Nome em dourado
-            BasicText(
-                text = user.name,
-                style = TextStyle(
-                    color = bubble?.accent ?: Color(0xFFF59E0B),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    shadow = Shadow(Color.Black, blurRadius = 1.5f),
-                ),
-                modifier = Modifier.weight(1f, fill = false),
-            )
-
-            // Badge de nível
-            Box(
-                modifier = Modifier
-                    .background(Color(0xFF64748B), RoundedCornerShape(4.dp))
-                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            ) {
-                BasicText(
-                    text = "Lvl. ${user.level ?: 1}",
-                    style = TextStyle(
-                        color = Color.White,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Black,
-                    ),
-                )
-            }
-
-            // Badge gênero + idade
-            AgeBadge(gender = user.gender, age = user.age)
-
-            // Badge Adm
-            if (isModerator) {
+                // Botão traduzir "A"
                 Box(
                     modifier = Modifier
-                        .background(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF8B5CF6)),
-                            ),
-                            shape = RoundedCornerShape(3.dp),
-                        )
-                        .padding(horizontal = 2.dp, vertical = 1.dp),
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFA855F7).copy(alpha = if (showTranslated) 0.4f else 0.25f))
+                        .border(2.dp, Color(0xFFA855F7).copy(alpha = if (showTranslated) 1f else 0.6f), CircleShape)
+                        .clickable { handleTranslate() },
+                    contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
-                        text = "Adm",
+                        text = if (translating) "…" else "A",
                         style = TextStyle(
-                            color = Color.White,
-                            fontSize = 6.sp,
+                            color = Color(0xFFE9D5FF),
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Black,
                         ),
                     )
                 }
+
+                // Nome em dourado
+                BasicText(
+                    text = limitChatText(user.name),
+                    style = TextStyle(
+                        color = bubble?.accent ?: Color(0xFFF59E0B),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        shadow = Shadow(Color.Black, blurRadius = 1.5f),
+                    ),
+                )
+
+                // Badge de nível
+                Box(
+                    modifier = Modifier
+                        .background(Color(0xFF64748B), RoundedCornerShape(4.dp))
+                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    BasicText(
+                        text = "Lvl. ${user.level ?: 1}",
+                        style = TextStyle(
+                            color = Color.White,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Black,
+                        ),
+                    )
+                }
+
+                // Badge gênero + idade
+                AgeBadge(gender = user.gender, age = user.age)
+
+                // Badge Adm
+                if (isModerator) {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF8B5CF6)),
+                                ),
+                                shape = RoundedCornerShape(3.dp),
+                            )
+                            .padding(horizontal = 2.dp, vertical = 1.dp),
+                    ) {
+                        BasicText(
+                            text = "Adm",
+                            style = TextStyle(
+                                color = Color.White,
+                                fontSize = 6.sp,
+                                fontWeight = FontWeight.Black,
+                            ),
+                        )
+                    }
+                }
+
+                // Botão seguir
+                if (showFollowButton) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFA855F7))
+                            .clickable { onFollow(user) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlusIcon(Modifier.size(8.dp), tint = Color.White)
+                    }
+                }
             }
 
-            // Texto "entrou na sala"
+            // Texto "entrou na sala" abaixo do cabeçalho (largura total, quebra normal)
             BasicText(
-                text = if (showTranslated && translatedText != null) translatedText ?: entryText else entryText,
+                text = limitChatText(if (showTranslated && translatedText != null) translatedText ?: entryText else entryText),
                 style = TextStyle(
                     color = bubble?.text ?: Color(0xFFD4D4D8),
                     fontSize = 11.sp,
@@ -236,20 +275,6 @@ fun EntryChatMessage(
                     else androidx.compose.ui.text.font.FontStyle.Normal,
                 ),
             )
-
-            // Botão seguir
-            if (showFollowButton) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFA855F7))
-                        .clickable { onFollow(user) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PlusIcon(Modifier.size(8.dp), tint = Color.White)
-                }
-            }
         }
     }
 }
@@ -259,43 +284,38 @@ fun AgeBadge(gender: String?, age: Int?) {
     val isMale = gender == "male"
     val displayAge = if (age != null && age > 0) age else 18
 
-    Box(
+    Row(
         modifier = Modifier
-            .background(
-                if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081),
-                RoundedCornerShape(12.dp),
-            )
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081))
             .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            BasicText(
-                text = if (isMale) "♂" else "♀",
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                ),
-            )
-            BasicText(
-                text = "$displayAge",
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-            BasicText(
-                text = "OO",
-                style = TextStyle(
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 7.5.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
-        }
+        BasicText(
+            text = if (isMale) "♂" else "♀",
+            style = TextStyle(
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+            ),
+        )
+        BasicText(
+            text = "$displayAge",
+            style = TextStyle(
+                color = Color.White,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        BasicText(
+            text = "OO",
+            style = TextStyle(
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 7.5.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
     }
 }
 

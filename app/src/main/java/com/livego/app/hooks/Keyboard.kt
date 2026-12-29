@@ -2,6 +2,7 @@ package com.livego.app.hooks
 
 import android.content.Context
 import android.graphics.Rect
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
@@ -50,57 +51,29 @@ object KeyboardMemory {
  */
 @Composable
 fun rememberKeyboardInset(): State<Int> {
-    val density = LocalDensity.current
     val context = LocalContext.current
     val view = LocalView.current
     val state = remember { mutableIntStateOf(0) }
-    val resizedBySystem = remember { mutableStateOf(false) }
-
-    val insets = WindowInsets.ime
-    val imePx = with(density) { insets.getBottom(this).toInt() }
-    val currentImePx by rememberUpdatedState(imePx)
 
     DisposableEffect(view) {
-        val root = view.rootView
-        val maxVisible = intArrayOf(0)
-        val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        val listener = ViewTreeObserver.OnGlobalLayoutListener {
+            if (!view.isAttachedToWindow) return@OnGlobalLayoutListener
             val rect = Rect()
-            root.getWindowVisibleDisplayFrame(rect)
-            val visible = rect.height()
-            val rootH = root.height
-            if (visible > maxVisible[0]) maxVisible[0] = visible
-
-            // Nesta app a Activity não redimensiona a janela quando o teclado
-            // abre/recolhe (adjustResize com keyboardHidden em configChanges):
-            // o View mantém a altura cheia e a área visível encolhe. Então a
-            // altura do teclado é sempre a diferença entre a altura visível
-            // máxima e a atual. A checagem de "janela redimensionada" fica
-            // só para os aparelhos que realmente encolhem a janela.
-            val keyboardOpen = rootH > 0 && visible < rootH - 1
-            val resized = (rootH > 0 && kotlin.math.abs(rootH - visible) < (rootH * 0.12f)) &&
-                !keyboardOpen
-            resizedBySystem.value = resized
-
-            // Altura do teclado = altura visivel maxima menos a visivel atual.
-            // No passado isso era 0 quando a janela encolhia pela janela
-            // inteira, que e o caso normal com keyboardHidden em configChanges.
-            val globalKb = if (resized) 0 else (maxVisible[0] - visible).coerceAtLeast(0)
-            val kb = if (resized) 0 else maxOf(currentImePx, globalKb)
-            // O IME fecha sozinho no fim do KeyEvent de "send".
-            if (kb != state.intValue) state.intValue = kb
-            if (kb > 0) KeyboardMemory.remember(context, kb)
+            view.getWindowVisibleDisplayFrame(rect)
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            val viewBottom = loc[1] + view.height
+            // Quantidade da janela do app realmente coberta pelo teclado.
+            // Se adjustResize redimensionou a janela, o conteúdo já termina
+            // acima do teclado e o overlap é 0 — não podemos somar offset de
+            // novo (era isso que fazia a barra "Diga oi..." flutuar no chat).
+            val overlap = (viewBottom - rect.bottom).coerceAtLeast(0)
+            if (overlap != state.intValue) state.intValue = overlap
+            if (overlap > 0) KeyboardMemory.remember(context, overlap)
         }
-        root.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        view.viewTreeObserver.addOnGlobalLayoutListener(listener)
         listener.onGlobalLayout()
-        onDispose { root.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
-    }
-
-    // WindowInsets.ime é a fonte imediata (abre E fecha), mas só é aplicada
-    // quando o sistema NÃO redimensionou a janela.
-    LaunchedEffect(imePx, resizedBySystem.value) {
-        if (imePx > 0) KeyboardMemory.remember(context, imePx)
-        val kb = if (resizedBySystem.value) 0 else imePx
-        if (kb != state.intValue) state.intValue = kb
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
     }
 
     return rememberUpdatedState(state.intValue)
@@ -113,8 +86,32 @@ fun rememberKeyboardInset(): State<Int> {
 @Composable
 fun rememberImeVisible(): State<Boolean> {
     val density = LocalDensity.current
+    val view = LocalView.current
     val imePx = with(density) { WindowInsets.ime.getBottom(this) }
-    return rememberUpdatedState(imePx > 0)
+    val visibleByInsets by rememberUpdatedState(imePx > 0)
+    val visible = remember { mutableStateOf(false) }
+    val maxVisible = remember { intArrayOf(0) }
+
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnGlobalLayoutListener {
+            if (!view.isAttachedToWindow) return@OnGlobalLayoutListener
+            val rect = Rect()
+            view.getWindowVisibleDisplayFrame(rect)
+            val current = rect.height()
+            if (current > maxVisible[0]) maxVisible[0] = current
+            val threshold = (maxVisible[0] * 0.15f).toInt().coerceAtLeast(120)
+            val byFrame = maxVisible[0] > 0 && current < maxVisible[0] - threshold
+            val open = visibleByInsets || byFrame
+            if (visible.value != open) visible.value = open
+        }
+        view.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        listener.onGlobalLayout()
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
+    LaunchedEffect(visibleByInsets) {
+        if (visibleByInsets && !visible.value) visible.value = true
+    }
+    return visible
 }
 
 class KeyboardRise(private val focusRequester: androidx.compose.ui.focus.FocusRequester, private val focusManager: androidx.compose.ui.focus.FocusManager) {

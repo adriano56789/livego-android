@@ -55,7 +55,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import com.livego.app.ui.screens.ContributionRankingModal
+import com.livego.app.ui.screens.live.AgeBadge
 import com.livego.app.ui.screens.live.EntryChatMessage
+import com.livego.app.ui.screens.live.MAX_CHAT_TEXT_CHARS
+import com.livego.app.ui.screens.live.limitChatText
 import com.livego.app.ui.screens.live.BUBBLE_THEMES
 import com.livego.app.ui.screens.live.HostNoticePlaque as HostNoticeCard
 import com.livego.app.ui.screens.live.HostNoticeState as PlaqueState
@@ -266,7 +269,7 @@ fun VoiceRoomScreen(
             userId = uid,
             isHost = isHost,
             hostName = user?.name ?: hostName,
-            hostAvatar = user?.avatarUrl ?: user?.avatar ?: hostAvatar ?: "",
+            hostAvatar = user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: hostAvatar ?: "",
         )
     }
     DisposableEffect(hostNoticeCtl) {
@@ -455,8 +458,8 @@ fun VoiceRoomScreen(
                         userId = mm["userId"]?.toString() ?: "",
                         message = mm["text"]?.toString() ?: "",
                         text = mm["text"]?.toString() ?: "",
-                        avatar = mm["avatarUrl"]?.toString() ?: "",
-                        avatarUrl = mm["avatarUrl"]?.toString() ?: "",
+                        avatar = (mm["avatarUrl"] ?: mm["avatar"])?.toString() ?: "",
+                        avatarUrl = (mm["avatarUrl"] ?: mm["avatar"])?.toString() ?: "",
                         level = (mm["level"] as? Number)?.toInt() ?: 1,
                         timestamp = mm["timestamp"],
                         activeBubbleId = mm["activeBubbleId"]?.toString() ?: "",
@@ -488,8 +491,8 @@ fun VoiceRoomScreen(
                     type = "entry",
                     user = me.name,
                     userId = me.id,
-                    avatar = me.avatarUrl ?: me.avatar,
-                    avatarUrl = me.avatarUrl ?: me.avatar,
+                    avatar = me.avatarUrl.ifBlank { me.avatar },
+                    avatarUrl = me.avatarUrl.ifBlank { me.avatar },
                     level = me.level ?: 1,
                     age = if ((me.age ?: 0) > 0) me.age ?: 18 else 18,
                     gender = me.gender?.ifBlank { "not_specified" } ?: "not_specified",
@@ -559,9 +562,14 @@ fun VoiceRoomScreen(
                             json.optString("username").ifBlank { uo?.optString("name") ?: "Usuário" } },
                         userId = json.optString("userId").ifBlank { json.optString("senderId") },
                         message = text,
-                        avatar = json.optString("avatarUrl").ifBlank { json.optString("avatar")
-                            .ifBlank { uo?.optString("avatar") ?: "" } },
-                        avatarUrl = json.optString("avatarUrl").ifBlank { uo?.optString("avatarUrl") ?: "" },
+                        avatar = json.optString("avatarUrl")
+                            .ifBlank { json.optString("avatar") }
+                            .ifBlank { uo?.optString("avatarUrl") ?: "" }
+                            .ifBlank { uo?.optString("avatar") ?: "" },
+                        avatarUrl = json.optString("avatarUrl")
+                            .ifBlank { json.optString("avatar") }
+                            .ifBlank { uo?.optString("avatarUrl") ?: "" }
+                            .ifBlank { uo?.optString("avatar") ?: "" },
                         level = json.optInt("level", uo?.optInt("level", 1) ?: 1),
                         isCaption = json.optBoolean("isCaption", false),
                         isInterim = json.optBoolean("isInterim", false),
@@ -653,6 +661,7 @@ fun VoiceRoomScreen(
                         user = name,
                         userId = juid,
                         avatar = avatar,
+                        avatarUrl = avatar,
                         level = level,
                         age = if (age > 0) age else 18,
                         gender = gender,
@@ -990,7 +999,7 @@ fun VoiceRoomScreen(
 
     // ── Ações ─────────────────────────────────────────────────────
     fun sendMessage() {
-        val text = chatInput.trim()
+        val text = chatInput.trim().take(MAX_CHAT_TEXT_CHARS)
         if (text.isEmpty() || uid.isEmpty()) return
         // Web/StreamRoom: append otimista com bolha/quadro equipados, para o
         // "quadro de boia" aparecer também ao enviar a mensagem.
@@ -1001,8 +1010,8 @@ fun VoiceRoomScreen(
                 user = user?.name ?: "",
                 userId = uid,
                 message = text,
-                avatar = user?.avatarUrl ?: user?.avatar ?: "",
-                avatarUrl = user?.avatarUrl ?: user?.avatar ?: "",
+                avatar = user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "",
+                avatarUrl = user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "",
                 level = user?.level ?: 1,
                 timestamp = System.currentTimeMillis(),
                 gender = user?.gender ?: "",
@@ -1011,7 +1020,7 @@ fun VoiceRoomScreen(
                 activeFrameId = user?.activeFrameId ?: "",
             )
         )
-        SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.avatarUrl ?: user?.avatar ?: "")
+        SocketManager.sendChat(roomId, uid, user?.name ?: "", text, user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
         chatInput = ""
         // Referência chat-keyboard-sandbox: enviar fecha o teclado.
         chatOpen = false
@@ -1027,7 +1036,7 @@ fun VoiceRoomScreen(
         heartSeq += 1
         floatingHearts = floatingHearts + heartSeq
         if (uid.isNotEmpty()) {
-            SocketManager.sendChat(roomId, uid, user?.name ?: "", "❤️", user?.avatarUrl ?: "")
+            SocketManager.sendChat(roomId, uid, user?.name ?: "", "❤️", user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
         }
     }
 
@@ -1239,8 +1248,8 @@ fun VoiceRoomScreen(
                         "id" to uid,
                         "name" to (user?.name ?: ""),
                         "userName" to (user?.name ?: ""),
-                        "avatarUrl" to (user?.avatarUrl ?: ""),
-                        "avatar" to (user?.avatarUrl ?: ""),
+                        "avatarUrl" to (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
+                        "avatar" to (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
                         "level" to (user?.level ?: 1),
                         "value" to added,
                     )).sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
@@ -1291,7 +1300,7 @@ fun VoiceRoomScreen(
                 val res = ApiClient.api.voiceCohostRespond(rid, mapOf(
                     "userId" to uid, "respond" to "accept",
                     "userName" to (user?.name ?: ""),
-                    "avatar" to (user?.avatarUrl ?: ""),
+                    "avatar" to (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
                     "level" to (user?.level ?: 1),
                 ))
                 // Web: só confirma com res.success; erro mostra mensagem.
@@ -1625,15 +1634,7 @@ fun VoiceRoomScreen(
 
             // Badges AO VIVO + Privada/Pública
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(999.dp)).background(LiveRed)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
-                    Spacer(Modifier.width(5.dp))
-                    Text("AO VIVO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                }
+                com.livego.app.ui.screens.ui.LiveBadge()
                 Row(
                     Modifier.clip(RoundedCornerShape(999.dp))
                         .background(Color.Black.copy(alpha = 0.5f))
@@ -1945,13 +1946,13 @@ fun VoiceRoomScreen(
         // Barra BRANCA do input — sobe/desce colada no teclado.
         if (showUi && chatOpen) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(horizontal = 8.dp)
-                .offset(y = -keyboardOffset).height(44.dp)
+                .height(44.dp)
                 .clip(RoundedCornerShape(999.dp)).background(Color.White)
                 .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(
                         value = chatInput,
-                        onValueChange = { chatInput = it.take(300) },
+                        onValueChange = { chatInput = it.take(MAX_CHAT_TEXT_CHARS) },
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
                             color = Color(0xFF171717), fontSize = 14.sp),
@@ -2155,7 +2156,7 @@ fun VoiceRoomScreen(
                 rouletteNotify = !rouletteNotify
                 if (rouletteNotify) {
                     SocketManager.sendChat(roomId, uid, user?.name ?: "",
-                        "🎡 Roleta disponível no chat!", user?.avatarUrl ?: "")
+                        "🎡 Roleta disponível no chat!", user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: "")
                 }
             },
             onCoHost = { showTools = false; inviteMode = InviteMode.COHOST },
@@ -2221,7 +2222,7 @@ fun VoiceRoomScreen(
                 onClose = { userActionUser = null },
                 onViewProfile = { id -> userActionUser = null; onOpenProfile(id) },
                 onMention = { name ->
-                    chatInput = (chatInput + "@$name ").take(300)
+                    chatInput = (chatInput + "@$name ").take(MAX_CHAT_TEXT_CHARS)
                     chatOpen = true
                     userActionUser = null
                 },
@@ -2441,8 +2442,8 @@ private fun VrChatItem(
             val entryUser = User(
                 id = msg.userId ?: "",
                 name = msg.user ?: "Alguém",
-                avatarUrl = msg.avatarUrl ?: msg.avatar,
-                avatar = msg.avatar,
+                avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
+                avatar = msg.avatar.ifBlank { msg.avatarUrl },
                 level = msg.level ?: 1,
                 gender = msg.gender,
                 age = msg.age,
@@ -2470,14 +2471,16 @@ private fun VrChatItem(
             val textColor = if (isGift) Color(0xFFEDE9FE) else Color(0xFFFEF3C7)
             Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(bg)
+                    Modifier.widthIn(max = 260.dp)
+                        .clip(RoundedCornerShape(10.dp)).background(bg)
                         .border(1.dp, border, RoundedCornerShape(10.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text("Sistema:", color = nameColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(4.dp))
                     Text(msg.message ?: msg.text ?: "", color = textColor, fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold)
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f, fill = false))
                 }
             }
         }
@@ -2498,8 +2501,8 @@ private fun VrChatItem(
             var showTranslated by remember(msg.id) { mutableStateOf(false) }
             var translatedText by remember(msg.id) { mutableStateOf<String?>(null) }
             var translating by remember(msg.id) { mutableStateOf(false) }
-            val rawMsg = msg.message ?: msg.text ?: ""
-            val displayedMsg = if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg
+            val rawMsg = limitChatText(msg.message ?: msg.text ?: "")
+            val displayedMsg = limitChatText(if (showTranslated && translatedText != null) translatedText ?: rawMsg else rawMsg)
             val canTranslate = rawMsg.isNotBlank()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -2507,7 +2510,7 @@ private fun VrChatItem(
             ) {
                 // Web: clique no avatar abre o perfil (presentes não navegam).
                 UserAvatarUrl(
-                    msg.avatarUrl ?: msg.avatar, msg.user, size = 16.dp,
+                    msg.avatarUrl.ifBlank { msg.avatar }, msg.user, size = 16.dp,
                     modifier = if (msg.isGift == true) Modifier
                     else Modifier.clickable { onAvatarClick(msg) },
                 )
@@ -2539,6 +2542,7 @@ private fun VrChatItem(
                 }
                 Box(
                     Modifier.weight(1f, fill = false)
+                        .widthIn(max = 260.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .then(
                             if (bubble != null) Modifier.shadow(
@@ -2559,48 +2563,52 @@ private fun VrChatItem(
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text("${msg.user ?: "?"}:", color = Color(0xFFF59E0B),
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            modifier = if (canModerate) Modifier.clickable { onModerate(msg) }
-                            else Modifier)
-                        if (msg.isModerator == true) {
-                            Box(Modifier.clip(RoundedCornerShape(4.dp))
-                                .background(Brush.horizontalGradient(
-                                    listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                Text("Adm", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text("${msg.user ?: "?"}:", color = Color(0xFFF59E0B),
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = if (canModerate) Modifier.clickable { onModerate(msg) }
+                                else Modifier)
+                            if (msg.isModerator == true) {
+                                Box(Modifier.clip(RoundedCornerShape(4.dp))
+                                    .background(Brush.horizontalGradient(
+                                        listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)) {
+                                    Text("Adm", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                }
                             }
+                            // Web: engrenagem de moderação (host/adm em modo moderação).
+                            if (canModerate) {
+                                Box(
+                                    Modifier.size(12.dp).clip(CircleShape)
+                                        .clickable { onModerate(msg) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("⚙", color = Color.White.copy(alpha = 0.5f), fontSize = 8.sp)
+                                }
+                            } else if (showFollow && !isFollowed) {
+                                // Web: botão "+" para seguir quem falou no chat.
+                                Box(
+                                    Modifier.size(12.dp).clip(CircleShape)
+                                        .background(Brush.linearGradient(
+                                            listOf(Color(0xFFBD00FF), Color(0xFFECB2FF))))
+                                        .clickable { onFollow(msg) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Filled.Add, "Seguir", tint = Color.White,
+                                        modifier = Modifier.size(8.dp))
+                                }
+                            }
+                            VrLevelPill(msg.level ?: 1)
+                            msg.age?.let { AgeBadge(msg.gender, it) }
                         }
-                        // Web: engrenagem de moderação (host/adm em modo moderação).
-                        if (canModerate) {
-                            Box(
-                                Modifier.size(12.dp).clip(CircleShape)
-                                    .clickable { onModerate(msg) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("⚙", color = Color.White.copy(alpha = 0.5f), fontSize = 8.sp)
-                            }
-                        } else if (showFollow && !isFollowed) {
-                            // Web: botão "+" para seguir quem falou no chat.
-                            Box(
-                                Modifier.size(12.dp).clip(CircleShape)
-                                    .background(Brush.linearGradient(
-                                        listOf(Color(0xFFBD00FF), Color(0xFFECB2FF))))
-                                    .clickable { onFollow(msg) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.Filled.Add, "Seguir", tint = Color.White,
-                                    modifier = Modifier.size(8.dp))
-                            }
-                        }
-                        VrLevelPill(msg.level ?: 1)
-                        msg.age?.let { VrAgePill(msg.gender, it) }
+                        // Texto abaixo do cabeçalho, ocupando a largura do balão.
                         Text(displayedMsg, color = Color.White,
                             fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            softWrap = true,
                             fontStyle = if (showTranslated) FontStyle.Italic
                                        else if (msg.isInterim == true) FontStyle.Italic
                                        else FontStyle.Normal)
@@ -2618,8 +2626,8 @@ private fun userFromChatMessage(msg: ChatMessage): User {
         id = id,
         identification = id,
         name = msg.user ?: msg.username ?: "Usuário",
-        avatarUrl = msg.avatarUrl ?: msg.avatar,
-        avatar = msg.avatar,
+        avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
+        avatar = msg.avatar.ifBlank { msg.avatarUrl },
         level = msg.level ?: 1,
         gender = msg.gender,
         age = msg.age,
@@ -2634,18 +2642,6 @@ private fun VrLevelPill(level: Int) {
         .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
         .padding(horizontal = 5.dp, vertical = 1.dp)) {
         Text("Lvl. $level", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
-    }
-}
-
-@Composable
-private fun VrAgePill(gender: String?, age: Int?) {
-    val isMale = gender == "male"
-    val displayAge = if (age != null && age > 0) age else 18
-    Box(Modifier.clip(RoundedCornerShape(999.dp))
-        .background(if (isMale) Color(0xFF2979FF) else Color(0xFFFF4081))
-        .padding(horizontal = 6.dp, vertical = 2.dp)) {
-        Text("${if (isMale) "♂" else "♀"} $displayAge", color = Color.White,
-            fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 

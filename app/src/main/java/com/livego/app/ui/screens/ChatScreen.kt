@@ -44,6 +44,7 @@ import coil.compose.AsyncImage
 import com.livego.app.hooks.rememberKeyboardInset
 import com.livego.app.hooks.rememberImeVisible
 import com.livego.app.ui.screens.icons.*
+import com.livego.app.ui.screens.live.limitChatText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -509,7 +510,7 @@ private fun ChatBubbleItem(
     val imageOnly = msg.imageUrl.isNotEmpty() && msg.text.isBlank()
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val bubbleMaxWidth = maxWidth * 0.8f
+        val bubbleMaxWidth = minOf(maxWidth * 0.8f, 260.dp)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
@@ -606,7 +607,7 @@ private fun ChatBubbleItem(
                         }
                         if (msg.text.isNotBlank()) {
                             Text(
-                                msg.text,
+                                limitChatText(msg.text),
                                 color = Color(0xFFF3F4F6), // gray-100 (web)
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,

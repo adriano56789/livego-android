@@ -143,7 +143,7 @@ fun LiveGoFooterNav(
             // PERFIL (avatar circular com borda)
             NavSlot(Modifier.weight(1f), active = activeTab == "profile", onClick = onProfile) {
                 UserAvatarUrl(
-                    user?.avatarUrl ?: user?.avatar, user?.name,
+                    user?.let { it.avatarUrl.ifBlank { it.avatar } }, user?.name,
                     size = 24.dp,
                     modifier = Modifier.border(
                         1.dp,

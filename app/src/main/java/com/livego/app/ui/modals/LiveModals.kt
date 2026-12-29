@@ -43,6 +43,8 @@ import com.livego.app.data.SocketManager
 import com.livego.app.data.User
 import com.livego.app.ui.components.*
 import com.livego.app.ui.screens.live.GiftSvgHelper
+import com.livego.app.ui.screens.live.MAX_CHAT_TEXT_CHARS
+import com.livego.app.ui.screens.live.limitChatText
 import com.livego.app.ui.theme.*
 import coil.compose.AsyncImage
 import io.socket.emitter.Emitter
@@ -500,13 +502,13 @@ fun PrivateChatModal(
                                 .background(if (mine) AccentPink else BgCard)
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                         ) {
-                            Text((m["text"] ?: "").toString(), color = Color.White, fontSize = 13.sp)
+                            Text(limitChatText((m["text"] ?: "").toString()), color = Color.White, fontSize = 13.sp)
                         }
                     }
                 }
             }
             ChatKeyboardBar(
-                value = input, onValueChange = { input = it },
+                value = input, onValueChange = { input = it.take(MAX_CHAT_TEXT_CHARS) },
                 onSend = { if (input.isNotBlank()) { onSend(input); input = "" } },
                 placeholder = "Mensagem privada...",
             )

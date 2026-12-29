@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.livego.app.ui.screens.icons.*
+import com.livego.app.ui.screens.live.limitChatText
 
 // Modelo de design-only — espelha o tipo Streamer do StreamRoom.tsx.
 data class WebStreamer(
@@ -422,7 +423,7 @@ private fun StreamChatItem(msg: StreamChatMsg) {
             modifier = Modifier.size(32.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
             contentScale = ContentScale.Crop
         )
-        Column {
+        Column(Modifier.widthIn(max = 260.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(msg.senderName, color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 ProfileLevelBadge(level = msg.senderLevel)
@@ -445,7 +446,7 @@ private fun StreamChatItem(msg: StreamChatMsg) {
                         .background(Color.Black.copy(alpha = 0.45f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(msg.text, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp)
+                    Text(limitChatText(msg.text), color = Color.White, fontSize = 14.sp, lineHeight = 19.sp, softWrap = true)
                 }
             }
         }

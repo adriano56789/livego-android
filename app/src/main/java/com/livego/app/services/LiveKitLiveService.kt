@@ -198,6 +198,13 @@ class LiveKitLiveService internal constructor() {
             throw e
         }
 
+        if (!awaitConnected(newRoom)) {
+            leave()
+            val msg = "Não foi possível conectar à transmissão (sala=$roomId)."
+            onError?.invoke(msg)
+            throw IllegalStateException(msg)
+        }
+
         // Caso o host já esteja transmitindo antes de o espectador entrar
         for (participant in newRoom.remoteParticipants.values) {
             val remoteVideo = participant.getTrackPublication(Track.Source.CAMERA)?.track as? RemoteVideoTrack
