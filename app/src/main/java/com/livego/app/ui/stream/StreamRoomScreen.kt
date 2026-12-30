@@ -1778,7 +1778,7 @@ fun StreamRoomScreen(
     // ── LiveKit (SFU) — host ───────────────────────────────────────
     // O host publica câmera + microfone no LiveKit e avisa o backend que
     // entrou. O espectador assiste pela MESMA sala (ver caminho do viewer).
-    LaunchedEffect(isBroadcaster, streamId, user?.id, hostMediaPermissionsGranted, hostPublishRetry) {
+    LaunchedEffect(isBroadcaster, streamId) {
         if (!isBroadcaster) {
             // Sai da sala ao parar de ser o host
             LiveKitLiveService.INSTANCE.leave()
@@ -1790,6 +1790,7 @@ fun StreamRoomScreen(
             isVideoPlaying = false
             return@LaunchedEffect
         }
+        if (lkRoom != null || lkHostPublishing) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
             hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
             hostMediaPermissionLauncher.launch(
