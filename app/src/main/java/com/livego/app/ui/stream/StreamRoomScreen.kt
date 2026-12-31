@@ -444,6 +444,16 @@ fun StreamRoomScreen(
     }
     var unreadChat by remember { mutableIntStateOf(0) }
     var privateUnread by remember { mutableIntStateOf(0) }
+    var chatModalPartnerId by remember { mutableStateOf<String?>(null) }
+    fun openPrivateChatModal() {
+        val targetId = hostUser?.id?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.hostId?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
+            ?: ""
+        privateUnread = 0
+        unreadChat = 0
+        if (targetId.isNotBlank()) chatModalPartnerId = targetId else onOpenChat(targetId)
+    }
     // Dedup de legendas finais (web: knownMessageIdsRef)
     val seenCaptionKeys = remember { mutableSetOf<String>() }
     var hostNotice by remember { mutableStateOf<String?>(null) }
@@ -2931,10 +2941,7 @@ fun StreamRoomScreen(
                     }
                     // Chat privado — p-1 MessageIcon w-5 white/80 + dot vermelho
                     Box(
-                        Modifier.clickable {
-                            privateUnread = 0; unreadChat = 0
-                            onOpenChat(hostUser?.id ?: streamInfo?.hostId ?: "")
-                        }.padding(4.dp),
+                        Modifier.clickable { openPrivateChatModal() }.padding(4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -3364,7 +3371,7 @@ fun StreamRoomScreen(
         // Web: onOpenPrivateChat abre o privado COM O HOST da live
         onPrivateChat = {
             showTools = false
-            com.livego.app.ui.screens.AppShellBridge.state.isPrivateChatModalOpen = true
+            openPrivateChatModal()
         },
         onTranslation = { showTools = false; showTranslationSettings = true },
         onShare = { handleShareLive() },
@@ -3562,6 +3569,9 @@ fun StreamRoomScreen(
     // composição inteira (vídeo, header, chat, modais) fica presa dentro de
     // ModalsLayer(), que nunca é chamada no nível superior → tela preta.
     }
+    androidx.activity.compose.BackHandler(enabled = chatModalPartnerId != null) {
+        chatModalPartnerId = null
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
 
         VideoLayer()
@@ -3574,6 +3584,14 @@ fun StreamRoomScreen(
         HeartsLayer()
         EffectsLayer()
         ModalsLayer()
+
+        chatModalPartnerId?.let { partnerId ->
+            com.livego.app.ui.messages.ChatScreen(
+                partnerId = partnerId,
+                onBack = { chatModalPartnerId = null },
+                onOpenProfile = onOpenProfile,
+            )
+        }
     }
 }
 
