@@ -148,15 +148,21 @@ fun ChatScreen(
     // (que olha a altura real) e não o imePx para decidir fechar/abrir.
     val imeVisible by rememberImeVisible()
     var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imeVisible, composerOpen) {
+    LaunchedEffect(imeVisible, composerOpen, selectedImageUri, replyTo) {
         if (imeVisible) {
             imeWasVisible = true
-        } else if (composerOpen && imeWasVisible) {
+        } else if (composerOpen && imeWasVisible && selectedImageUri.isNullOrBlank() && replyTo == null) {
             // O teclado foi recolhido pelo sistema de verdade -> volta à barra fixa.
             composerOpen = false
             imeWasVisible = false
         }
         if (!composerOpen) imeWasVisible = false
+    }
+    // Mantém o compositor aberto ao selecionar uma foto ou responder uma mensagem.
+    LaunchedEffect(selectedImageUri, replyTo) {
+        if (!selectedImageUri.isNullOrBlank() || replyTo != null) {
+            composerOpen = true
+        }
     }
     // Abre o teclado e mantém a última mensagem visível acima da barra.
     LaunchedEffect(composerOpen) {
@@ -339,6 +345,10 @@ fun ChatScreen(
         PrivateChatClosedBar(
             modifier = Modifier.align(Alignment.BottomCenter),
             onClick = { composerOpen = true },
+            onPickImage = {
+                composerOpen = true
+                onPickImage()
+            },
         )
     }
 
@@ -463,6 +473,7 @@ fun ChatScreen(
 private fun PrivateChatClosedBar(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onPickImage: () -> Unit = onClick,
 ) {
     Row(
         modifier = modifier
@@ -482,7 +493,7 @@ private fun PrivateChatClosedBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clickable { onPickImage() }, contentAlignment = Alignment.Center) {
                 GalleryIcon(Modifier.size(20.dp), tint = Color(0xFF888691))
             }
             Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp)) {

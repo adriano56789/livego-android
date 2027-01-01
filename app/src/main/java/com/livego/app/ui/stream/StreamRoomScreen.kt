@@ -445,14 +445,55 @@ fun StreamRoomScreen(
     var unreadChat by remember { mutableIntStateOf(0) }
     var privateUnread by remember { mutableIntStateOf(0) }
     var chatModalPartnerId by remember { mutableStateOf<String?>(null) }
+    var privateChatListOpen by remember { mutableStateOf(false) }
+    var privateConversations by remember {
+        mutableStateOf<List<com.livego.app.ui.screens.PrivateChatConversation>>(emptyList())
+    }
+    LaunchedEffect(privateChatListOpen, user?.id) {
+        if (!privateChatListOpen) return@LaunchedEffect
+        val currentUserId = user?.id?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        try {
+            val loaded = ApiClient.api.getUserMessages(currentUserId)
+            privateConversations = loaded.mapNotNull { convo ->
+                val partner = listOf(convo.friend, convo.partner, convo.otherUser, convo.participant)
+                    .firstOrNull { it.id.isNotBlank() && it.id != currentUserId }
+                val partnerId = partner?.id?.takeIf { it.isNotBlank() }
+                    ?: convo.otherUserId.takeIf { it.isNotBlank() && it != currentUserId }
+                    ?: convo.participantId.takeIf { it.isNotBlank() && it != currentUserId }
+                    ?: convo.userId.takeIf { it.isNotBlank() && it != currentUserId }
+                    ?: return@mapNotNull null
+                val rawTime = convo.lastMessageAt ?: convo.updatedAt ?: convo.timestamp
+                val formattedTime = formatPrivateConvoTime(rawTime)
+                com.livego.app.ui.screens.PrivateChatConversation(
+                    id = convo.id.ifBlank { partnerId },
+                    friend = com.livego.app.ui.screens.PrivateChatFriend(
+                        id = partnerId,
+                        name = partner?.name?.ifBlank { "Usuário" } ?: "Usuário",
+                        avatarUrl = partner?.let { it.avatarUrl.ifBlank { it.avatar } }.orEmpty(),
+                        level = partner?.level ?: 1,
+                    ),
+                    lastMessage = convo.lastMessage.ifBlank { convo.lastMessageText },
+                    timestamp = formattedTime,
+                    unreadCount = convo.unreadCount.takeIf { it > 0 } ?: convo.unread,
+                )
+            }
+        } catch (_: Exception) {
+            privateConversations = emptyList()
+        }
+    }
     fun openPrivateChatModal() {
+        val currentUserId = user?.id?.trim().orEmpty()
         val targetId = hostUser?.id?.takeIf { it.isNotBlank() }
             ?: streamInfo?.hostId?.takeIf { it.isNotBlank() }
-            ?: streamInfo?.id?.takeIf { it.isNotBlank() }
+            ?: streamInfo?.id?.takeIf { it.isNotBlank() && !it.startsWith("stream_") }
             ?: ""
         privateUnread = 0
         unreadChat = 0
-        if (targetId.isNotBlank()) chatModalPartnerId = targetId else onOpenChat(targetId)
+        if (targetId.isBlank() || (currentUserId.isNotEmpty() && targetId == currentUserId)) {
+            privateChatListOpen = true
+        } else {
+            chatModalPartnerId = targetId
+        }
     }
     // Dedup de legendas finais (web: knownMessageIdsRef)
     val seenCaptionKeys = remember { mutableSetOf<String>() }
@@ -1177,8 +1218,9 @@ fun StreamRoomScreen(
         hid?.let {
             try {
                 val hu = ApiClient.api.getUser(it)
+                val rawHost = hu["user"] ?: hu["data"] ?: hu
                 hostUser = screenGson.fromJson(
-                    screenGson.toJson(hu), User::class.java
+                    screenGson.toJson(rawHost), User::class.java
                 )
             } catch (_: Exception) {}
         }
@@ -3569,8 +3611,12 @@ fun StreamRoomScreen(
     // composição inteira (vídeo, header, chat, modais) fica presa dentro de
     // ModalsLayer(), que nunca é chamada no nível superior → tela preta.
     }
-    androidx.activity.compose.BackHandler(enabled = chatModalPartnerId != null) {
-        chatModalPartnerId = null
+    androidx.activity.compose.BackHandler(enabled = chatModalPartnerId != null || privateChatListOpen) {
+        if (chatModalPartnerId != null) {
+            chatModalPartnerId = null
+        } else {
+            privateChatListOpen = false
+        }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
 
@@ -3585,13 +3631,76 @@ fun StreamRoomScreen(
         EffectsLayer()
         ModalsLayer()
 
-        chatModalPartnerId?.let { partnerId ->
-            com.livego.app.ui.messages.ChatScreen(
-                partnerId = partnerId,
-                onBack = { chatModalPartnerId = null },
-                onOpenProfile = onOpenProfile,
-            )
+        if (privateChatListOpen) {
+            Box(
+                Modifier.fillMaxSize().clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+            ) {
+                com.livego.app.ui.screens.PrivateChatModal(
+                    isOpen = true,
+                    conversations = privateConversations,
+                    onClose = { privateChatListOpen = false },
+                    onStartChat = { friend ->
+                        privateChatListOpen = false
+                        if (friend.id.isNotBlank()) chatModalPartnerId = friend.id
+                    },
+                )
+            }
         }
+
+        chatModalPartnerId?.let { partnerId ->
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color(0xFF131317))
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+            ) {
+                com.livego.app.ui.messages.ChatScreen(
+                    partnerId = partnerId,
+                    onBack = { chatModalPartnerId = null },
+                    onOpenProfile = onOpenProfile,
+                    onOpenLive = { uid ->
+                        if (uid == hostUser?.id || uid == streamInfo?.hostId) {
+                            chatModalPartnerId = null
+                        } else {
+                            onOpenProfile(uid)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun formatPrivateConvoTime(value: Any?): String {
+    val raw = value?.toString()?.trim().orEmpty()
+    if (raw.isEmpty()) return ""
+    return try {
+        val ms = when (value) {
+            is Number -> value.toLong()
+            else -> raw.toLongOrNull() ?: run {
+                val iso = if (raw.contains('T')) raw else raw.replace(' ', 'T')
+                val withZone = if (iso.contains('Z') || iso.substringAfter('T').any { it == '+' || it == '-' }) iso else "${iso}Z"
+                java.time.Instant.parse(withZone.take(25)).toEpochMilli()
+            }
+        }
+        val cal = java.util.Calendar.getInstance().apply { time = java.util.Date(ms) }
+        val today = java.util.Calendar.getInstance()
+        if (cal.get(java.util.Calendar.YEAR) == today.get(java.util.Calendar.YEAR) &&
+            cal.get(java.util.Calendar.DAY_OF_YEAR) == today.get(java.util.Calendar.DAY_OF_YEAR)
+        ) {
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(cal.time)
+        } else {
+            java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(cal.time)
+        }
+    } catch (_: Exception) {
+        raw.take(16)
     }
 }
 

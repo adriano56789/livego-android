@@ -337,6 +337,8 @@ fun LiveGoNavHost() {
                     emitLiveStartedAfterConnection(id, base, user)
                 },
                 onBack = { nav.popBackStack() },
+                onOpenProfile = { uid -> nav.navigate(Routes.broadcaster(uid)) },
+                onOpenChat = { uid -> nav.navigate(Routes.chat(uid)) },
                 onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
                 onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
