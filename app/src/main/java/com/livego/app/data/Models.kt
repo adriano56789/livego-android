@@ -42,16 +42,16 @@ class LocationStringDeserializer : JsonDeserializer<String?> {
  * `replyTo` no backend vem como objeto OU string vazia ("") quando não há
  * reply — Gson não converte STRING → Map. Devolve null para não-objetos.
  */
-class ReplyToMapDeserializer : JsonDeserializer<Map<String, Any?>?> {
+class ReplyToMapDeserializer : JsonDeserializer<Map<String, Any?>> {
     override fun deserialize(
         json: JsonElement?,
         typeOfT: Type?,
         context: JsonDeserializationContext?,
-    ): Map<String, Any?>? {
-        if (json == null || json.isJsonNull || !json.isJsonObject) return null
+    ): Map<String, Any?> {
+        if (json == null || json.isJsonNull || !json.isJsonObject) return emptyMap()
         return runCatching {
             context?.deserialize(json, Map::class.java) as? Map<String, Any?>
-        }.getOrNull()
+        }.getOrNull() ?: emptyMap()
     }
 }
 
@@ -63,6 +63,7 @@ data class User(
     val displayName: String = "",
     val username: String = "",
     val email: String = "",
+    val language: String = "pt",
     @JsonAdapter(ReplyToMapDeserializer::class)
     val cadastral: Map<String, Any?> = emptyMap(),
     val avatarUrl: String = "",
@@ -93,8 +94,8 @@ data class User(
     val age: Int = 25,
     val bio: String = "",
     val isOnline: Boolean = false,
-    val activeBubbleId: String? = null,
-    val activeFrameId: String? = null,
+    val activeBubbleId: String = "",
+    val activeFrameId: String = "",
     val country: String = "br",
     val city: String = "",
     val state: String = "",
@@ -341,19 +342,19 @@ data class Gift(
 data class LoginRequest(val email: String, val password: String)
 data class AuthResponse(
     val success: Boolean = false,
-    val token: String? = null,
-    val user: User? = null,
-    val error: String? = null,
+    val token: String = "",
+    val user: User = User(),
+    val error: String = "",
 )
 
 data class StreamsResponse(
     val code: Int = 0,
-    val msg: String? = null,
-    val data: StreamsData? = null,
+    val msg: String = "",
+    val data: StreamsData = StreamsData(),
 )
 data class StreamsData(
     val streams: List<Streamer> = emptyList(),
-    val nextCursor: String? = null,
+    val nextCursor: String = "",
     val hasMore: Boolean = false,
 )
 

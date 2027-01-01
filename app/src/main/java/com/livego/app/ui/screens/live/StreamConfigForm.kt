@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -41,7 +43,7 @@ fun StreamConfigForm(
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("+", color = Color(0xFFD1D5DB), fontSize = 24.sp, fontWeight = FontWeight.Light)
-                    Text("Capa", color = Color(0xFFD1D5DB), fontSize = 10.sp)
+                    Text(trRaw("Capa"), color = Color(0xFFD1D5DB), fontSize = 10.sp)
                 }
             }
         }
@@ -49,7 +51,7 @@ fun StreamConfigForm(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.TextField(
                 value = streamTitle, onValueChange = { if (!isInviteMode) onTitleChange(it) },
-                placeholder = { Text("Título da live", color = Color(0xFF6B7280), fontSize = 18.sp) },
+                placeholder = { Text(trRaw("Título da live"), color = Color(0xFF6B7280), fontSize = 18.sp) },
                 readOnly = isInviteMode,
                 singleLine = true,
                 colors = androidx.compose.material3.TextFieldDefaults.colors(
@@ -62,7 +64,7 @@ fun StreamConfigForm(
             )
             androidx.compose.material3.TextField(
                 value = streamDescription, onValueChange = { if (!isInviteMode) onDescriptionChange(it) },
-                placeholder = { Text("Descrição (opcional)", color = Color(0xFF6B7280), fontSize = 14.sp) },
+                placeholder = { Text(trRaw("Descrição (opcional)"), color = Color(0xFF6B7280), fontSize = 14.sp) },
                 readOnly = isInviteMode,
                 singleLine = true,
                 colors = androidx.compose.material3.TextFieldDefaults.colors(
@@ -80,7 +82,7 @@ fun StreamConfigForm(
                 .background(Color(0xFF374151).copy(alpha = 0.8f))
                 .clickable { onSave() }.padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
-            Text("Salvar", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Salvar"), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

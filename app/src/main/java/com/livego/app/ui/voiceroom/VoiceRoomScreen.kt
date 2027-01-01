@@ -1,5 +1,7 @@
 package com.livego.app.ui.voiceroom
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -250,7 +252,7 @@ fun VoiceRoomScreen(
     }
     val onStage = slots.count { it.userId != null }
     val maxSlots = ((room?.get("maxSlots") ?: room?.get("max_slots")) as? Number)?.toInt() ?: 8
-    val roomName = (room?.get("name") as? String) ?: "Sala de Voz"
+    val roomName = (room?.get("name") as? String) ?: trRaw("Sala de Voz")
     val hostName = (room?.get("hostName") ?: room?.get("host_name")
         ?: room?.get("name"))?.toString() ?: "Host"
     val hostAvatar = (room?.get("hostAvatar") ?: room?.get("host_avatar"))?.toString()
@@ -324,7 +326,7 @@ fun VoiceRoomScreen(
         if (!isHost) return
         val next = !autoFollowEnabled
         autoFollowEnabled = next
-        showToast(if (next) "Seguir automático ativado" else "Seguir automático desativado",
+        showToast(if (next) trRaw("Seguir automático ativado") else trRaw("Seguir automático desativado"),
             ToastType.SUCCESS)
         scope.launch {
             try {
@@ -334,7 +336,7 @@ fun VoiceRoomScreen(
                 )
             } catch (_: Exception) {
                 autoFollowEnabled = !next
-                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+                showToast(trRaw("Erro ao alterar configuração."), ToastType.ERROR)
             }
         }
     }
@@ -343,7 +345,7 @@ fun VoiceRoomScreen(
         if (!isHost) return
         val next = !autoInviteEnabled
         autoInviteEnabled = next
-        showToast(if (next) "Convite automático ativado" else "Convite automático desativado",
+        showToast(if (next) trRaw("Convite automático ativado") else trRaw("Convite automático desativado"),
             ToastType.SUCCESS)
         scope.launch {
             try {
@@ -353,7 +355,7 @@ fun VoiceRoomScreen(
                 )
             } catch (_: Exception) {
                 autoInviteEnabled = !next
-                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+                showToast(trRaw("Erro ao alterar configuração."), ToastType.ERROR)
             }
         }
     }
@@ -398,7 +400,7 @@ fun VoiceRoomScreen(
             VoiceSlotData(
                 index = (m["index"] as? Number)?.toInt() ?: 0,
                 userId = (m["userId"] ?: m["user_id"])?.toString(),
-                userName = (m["userName"] ?: m["user_name"] ?: m["name"])?.toString() ?: "",
+                userName = (m[trRaw("userName")] ?: m["user_name"] ?: m["name"])?.toString() ?: "",
                 avatar = (m["avatar"] ?: m["avatarUrl"] ?: m["avatar_url"])?.toString(),
                 level = (m["level"] as? Number)?.toInt() ?: 1,
                 isSpeaking = m["isSpeaking"] as? Boolean == true || m["speaking"] as? Boolean == true,
@@ -454,7 +456,7 @@ fun VoiceRoomScreen(
                     ChatMessage(
                         id = safeId,
                         type = mm["type"]?.toString()?.ifBlank { "chat" } ?: "chat",
-                        user = ((mm["userName"] ?: mm["userId"])?.toString() ?: ""),
+                        user = ((mm[trRaw("userName")] ?: mm["userId"])?.toString() ?: ""),
                         userId = mm["userId"]?.toString() ?: "",
                         message = mm["text"]?.toString() ?: "",
                         text = mm["text"]?.toString() ?: "",
@@ -558,8 +560,8 @@ fun VoiceRoomScreen(
                         id = json.optString("_id").ifBlank { json.optString("id") }
                             .ifBlank { "msg_${System.currentTimeMillis()}_${(0..9999).random()}" },
                         type = json.optString("type", "chat"),
-                        user = json.optString("userName").ifBlank {
-                            json.optString("username").ifBlank { uo?.optString("name") ?: "Usuário" } },
+                        user = json.optString(trRaw("userName")).ifBlank {
+                            json.optString("username").ifBlank { uo?.optString("name") ?: trRaw("Usuário") } },
                         userId = json.optString("userId").ifBlank { json.optString("senderId") },
                         message = text,
                         avatar = json.optString("avatarUrl")
@@ -604,11 +606,11 @@ fun VoiceRoomScreen(
                     .ifBlank { userObj?.optString("user_id") ?: "" }
                 if (juid.isBlank()) return@launch
                 if (!seenEntryIds.add("${roomId}_$juid")) return@launch
-                val name = json.optString("userName")
+                val name = json.optString(trRaw("userName"))
                     .ifBlank { json.optString("name") }
                     .ifBlank { userObj?.optString("name") ?: "" }
                     .ifBlank { userObj?.optString("user_name") ?: "" }
-                    .ifBlank { "Alguém" }
+                    .ifBlank { trRaw("Alguém") }
                 val avatar = json.optString("avatarUrl")
                     .ifBlank { json.optString("avatar") }
                     .ifBlank { json.optString("userAvatar") }
@@ -700,8 +702,8 @@ fun VoiceRoomScreen(
                 onlineUsers = onlineUsers + mapOf(
                     "userId" to vid,
                     "id" to vid,
-                    "name" to u.optString("name").ifBlank { u.optString("userName").ifBlank { vid } },
-                    "userName" to u.optString("userName").ifBlank { u.optString("name") },
+                    "name" to u.optString("name").ifBlank { u.optString(trRaw("userName")).ifBlank { vid } },
+                    "userName" to u.optString(trRaw("userName")).ifBlank { u.optString("name") },
                     "avatarUrl" to u.optString("avatarUrl").ifBlank { u.optString("avatar") },
                     "avatar" to u.optString("avatar").ifBlank { u.optString("avatarUrl") },
                     "level" to u.optInt("level", 1),
@@ -730,7 +732,7 @@ fun VoiceRoomScreen(
                         scope.launch {
                             try {
                                 sfu.start(roomId, uid, nowOn)
-                                if (nowOn) showToast("Você está no palco!", ToastType.SUCCESS)
+                                if (nowOn) showToast(trRaw("Você está no palco!"), ToastType.SUCCESS)
                             } catch (_: Exception) {}
                         }
                     }
@@ -779,7 +781,7 @@ fun VoiceRoomScreen(
             if (evRoom.isNotBlank() && evRoom != roomId) return@Listener
             // Web: toast "Sala encerrada" e fecha a sala.
             scope.launch {
-                showToast("A sala de voz foi encerrada", ToastType.INFO)
+                showToast(trRaw("A sala de voz foi encerrada"), ToastType.INFO)
                 sfu.stop()
                 SocketManager.leaveStream(roomId, uid)
                 onBack()
@@ -801,8 +803,9 @@ fun VoiceRoomScreen(
             if (evRoom.isNotBlank() && evRoom != roomId) return
             val giftObj = json.optJSONObject("gift")
             val giftName = giftObj?.optString("name").orEmpty().ifBlank {
-                json.optString("giftName").ifBlank { json.optString("name") }
-            }.ifBlank { "Presente" }
+                json.optString("giftName")
+            }
+            if (giftName.isBlank()) return
             val giftIcon = giftObj?.optString("icon").orEmpty().ifBlank {
                 json.optString("giftIcon").ifBlank { "🎁" }
             }
@@ -816,7 +819,7 @@ fun VoiceRoomScreen(
                 }
             }
             val senderName = from?.optString("name").orEmpty().ifBlank {
-                json.optString("senderName").ifBlank { json.optString("userName", "Usuário") }
+                json.optString("senderName").ifBlank { json.optString(trRaw("userName"), trRaw("Usuário")) }
             }
             val senderAvatar = from?.optString("avatarUrl").orEmpty().ifBlank {
                 json.optString("senderAvatar").ifBlank {
@@ -906,7 +909,7 @@ fun VoiceRoomScreen(
             val json = args?.firstOrNull() as? JSONObject
             scope.launch {
                 if (json?.optString("userId") == uid || json?.optString("id") == uid) {
-                    showToast("Você foi removido da sala", ToastType.WARNING)
+                    showToast(trRaw("Você foi removido da sala"), ToastType.WARNING)
                     onBack()
                 }
             }
@@ -922,17 +925,17 @@ fun VoiceRoomScreen(
                     val isMod = j.optBoolean("isModerator", false)
                     moderatorIds = if (isMod) (moderatorIds + mid).distinct()
                     else moderatorIds - mid
-                    val uname = j.optString("userName").ifBlank {
+                    val uname = j.optString(trRaw("userName")).ifBlank {
                         j.optString("actorId", mid)
                     }
                     if (mid == uid) {
                         showToast(
-                            if (isMod) "Você agora é administrador" else "Você não é mais administrador",
+                            if (isMod) trRaw("Você agora é administrador") else trRaw("Você não é mais administrador"),
                             if (isMod) ToastType.SUCCESS else ToastType.INFO,
                         )
                     } else {
                         showToast(
-                            if (isMod) "$uname agora é administrador" else "$uname não é mais administrador",
+                            if (isMod) trRaw("$uname agora é administrador") else trRaw("$uname não é mais administrador"),
                             if (isMod) ToastType.SUCCESS else ToastType.INFO,
                         )
                     }
@@ -946,7 +949,7 @@ fun VoiceRoomScreen(
             }
         })
         on("live_message_blocked", Emitter.Listener { args ->
-            scope.launch { showToast("Mensagem bloqueada", ToastType.WARNING) }
+            scope.launch { showToast(trRaw("Mensagem bloqueada"), ToastType.WARNING) }
         })
 
         // 7. Voz — entra na sala de áudio
@@ -1071,7 +1074,7 @@ fun VoiceRoomScreen(
             try {
                 ApiClient.api.toggleFollow(targetId)
                 followedChatUsers = followedChatUsers + targetId
-                showToast("Seguindo usuário", ToastType.SUCCESS)
+                showToast(trRaw("Seguindo usuário"), ToastType.SUCCESS)
             } catch (_: Exception) {}
         }
     }
@@ -1084,15 +1087,15 @@ fun VoiceRoomScreen(
                 if (res["success"] as? Boolean == true) {
                     isLocked = false
                     entryFeeOpen = false
-                    showToast("Pagamento confirmado! Bem-vindo à sala.", ToastType.SUCCESS)
+                    showToast(trRaw("Pagamento confirmado! Bem-vindo à sala."), ToastType.SUCCESS)
                     (res["remainingDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                     // Entra de verdade após pagar
                     try { ApiClient.api.joinVoiceRoom(roomId) } catch (_: Exception) {}
                 } else {
-                    showToast(res["message"]?.toString() ?: "Erro no pagamento", ToastType.ERROR)
+                    showToast(res["message"]?.toString() ?: trRaw("Erro no pagamento"), ToastType.ERROR)
                 }
             } catch (_: Exception) {
-                showToast("Erro no pagamento", ToastType.ERROR)
+                showToast(trRaw("Erro no pagamento"), ToastType.ERROR)
             } finally { isPaying = false }
         }
     }
@@ -1111,7 +1114,7 @@ fun VoiceRoomScreen(
     // 🛡️ Moderação — paridade com StreamRoom/UserActionModal.tsx.
     fun handleKickUser(target: User) {
         if (target.id in setOf("adriano", "98501723", ":98501723")) {
-            showToast("Não é possível expulsar o dono", ToastType.ERROR)
+            showToast(trRaw("Não é possível expulsar o dono"), ToastType.ERROR)
             return
         }
         scope.launch {
@@ -1120,7 +1123,7 @@ fun VoiceRoomScreen(
                     roomId,
                     mapOf("userId" to target.id, "kickerId" to uid),
                 )
-                showToast("${target.name} foi expulso", ToastType.INFO)
+                showToast(trRaw("${target.name} foi expulso"), ToastType.INFO)
             } catch (_: Exception) {}
         }
         slots = slots.map { slot ->
@@ -1148,8 +1151,8 @@ fun VoiceRoomScreen(
         }
         moderatorIds = if (isModNow) moderatorIds - target.id else moderatorIds + target.id
         showToast(
-            if (isModNow) "${target.name} removido dos moderadores."
-            else "${target.name} agora é moderador!",
+            if (isModNow) trRaw("${target.name} removido dos moderadores.")
+            else trRaw("${target.name} agora é moderador!"),
             if (isModNow) ToastType.INFO else ToastType.SUCCESS,
         )
     }
@@ -1159,8 +1162,8 @@ fun VoiceRoomScreen(
         val isMutedNow = target.id in mutedIds
         mutedIds = if (isMutedNow) mutedIds - target.id else mutedIds + target.id
         showToast(
-            if (isMutedNow) "${target.name} pode falar novamente."
-            else "${target.name} foi silenciado.",
+            if (isMutedNow) trRaw("${target.name} pode falar novamente.")
+            else trRaw("${target.name} foi silenciado."),
             ToastType.INFO,
         )
         scope.launch {
@@ -1197,9 +1200,9 @@ fun VoiceRoomScreen(
                 // Web: setIsMuted(false) + toast "no palco".
                 isMuted = false
                 sfu.setMuted(false)
-                showToast("Você está no palco!", ToastType.SUCCESS)
+                showToast(trRaw("Você está no palco!"), ToastType.SUCCESS)
             } catch (e: Exception) {
-                showToast("Não foi possível subir no palco", ToastType.ERROR)
+                showToast(trRaw("Não foi possível subir no palco"), ToastType.ERROR)
             }
         }
     }
@@ -1217,7 +1220,7 @@ fun VoiceRoomScreen(
                 sfu.stop()
                 if (micPerm) scope.launch { try { sfu.start(roomId, uid, false) } catch (_: Exception) {} }
                 // Web: toast "offStage".
-                showToast("Você saiu do palco", ToastType.INFO)
+                showToast(trRaw("Você saiu do palco"), ToastType.INFO)
             } catch (_: Exception) {}
         }
     }
@@ -1238,7 +1241,7 @@ fun VoiceRoomScreen(
                     ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
                     ?: (res["userDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                 giftEvents = giftEvents + GiftEvent(
-                    senderName = user?.name ?: "Você",
+                    senderName = user?.name ?: trRaw("Você"),
                     giftName = gname,
                     giftIcon = (gift["icon"] ?: gift["emoji"] ?: "🎁").toString(),
                     quantity = qty,
@@ -1277,7 +1280,7 @@ fun VoiceRoomScreen(
                         isFollowed = true
                     } catch (_: Exception) {}
                 }
-                showToast("Presente enviado!", ToastType.SUCCESS)
+                showToast(trRaw("Presente enviado!"), ToastType.SUCCESS)
                 // Ranking "Live" atualizado após o presente.
                 try {
                     val rk = ApiClient.api.voiceRoomRanking(roomId)
@@ -1290,7 +1293,7 @@ fun VoiceRoomScreen(
                     } ?: emptyList()
                 } catch (_: Exception) {}
             } catch (_: Exception) {
-                showToast("Falha ao enviar presente", ToastType.ERROR)
+                showToast(trRaw("Falha ao enviar presente"), ToastType.ERROR)
             }
         }
     }
@@ -1323,16 +1326,16 @@ fun VoiceRoomScreen(
                     if (ns.isNotEmpty()) slots = ns
                     isMuted = false
                     sfu.setMuted(false)
-                    showToast("Você subiu no palco!", ToastType.SUCCESS)
+                    showToast(trRaw("Você subiu no palco!"), ToastType.SUCCESS)
                 } else {
                     showToast(
                         (res["error"] ?: res["message"])?.toString()
-                            ?: "Falha ao aceitar convite",
+                            ?: trRaw("Falha ao aceitar convite"),
                         ToastType.ERROR,
                     )
                 }
             } catch (_: Exception) {
-                showToast("Falha ao aceitar convite", ToastType.ERROR)
+                showToast(trRaw("Falha ao aceitar convite"), ToastType.ERROR)
             } finally {
                 inviteResponding = false
                 stageInvite = null
@@ -1393,7 +1396,7 @@ fun VoiceRoomScreen(
                     CircularProgressIndicator(color = HostCyan, strokeWidth = 3.dp,
                         modifier = Modifier.size(40.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text("Entrando na sala...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                    Text(trRaw("Entrando na sala..."), color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
                 }
             }
         }
@@ -1413,9 +1416,9 @@ fun VoiceRoomScreen(
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(48.dp)) }
                 Spacer(Modifier.height(24.dp))
-                Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text(trRaw("Sala Privada"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
-                Text("Esta sala de voz é privada. Pague a taxa para entrar.",
+                Text(trRaw("Esta sala de voz é privada. Pague a taxa para entrar."),
                     color = MutedTxt, fontSize = 14.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 32.dp))
                 Spacer(Modifier.height(24.dp))
@@ -1430,7 +1433,7 @@ fun VoiceRoomScreen(
                     Spacer(Modifier.width(8.dp))
                     Text("$entryFee", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(8.dp))
-                    Text("taxa de entrada", color = MutedTxt, fontSize = 12.sp)
+                    Text(trRaw("taxa de entrada"), color = MutedTxt, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(24.dp))
                 Box(
@@ -1440,12 +1443,12 @@ fun VoiceRoomScreen(
                         .clickable { handlePayEntry() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (isPaying) "Pagando..." else "💎 Pagar e entrar",
+                    Text(if (isPaying) trRaw("Pagando...") else trRaw("💎 Pagar e entrar"),
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Saldo: ${userDiamonds}💎", color = MutedTxt, fontSize = 12.sp)
+                Text(trRaw("Saldo: ${userDiamonds}💎"), color = MutedTxt, fontSize = 12.sp)
                 Spacer(Modifier.height(16.dp))
-                Text("Sair", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
+                Text(trRaw("Sair"), color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
                     textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
                     modifier = Modifier.clickable { onBack() })
             }
@@ -1473,10 +1476,10 @@ fun VoiceRoomScreen(
                         UserAvatarUrl(hostAvatar, hostName, size = 64.dp)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Entrar na sala de @$hostName?", color = Color.White,
+                    Text(trRaw("Entrar na sala de @$hostName?"), color = Color.White,
                         fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
-                    Text("Esta é uma sala privada. Pague a taxa de entrada para participar.",
+                    Text(trRaw("Esta é uma sala privada. Pague a taxa de entrada para participar."),
                         color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
                         textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
@@ -1489,13 +1492,13 @@ fun VoiceRoomScreen(
                     ) {
                         Text("💎", fontSize = 22.sp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Taxa de entrada", color = Color.White.copy(alpha = 0.7f),
+                        Text(trRaw("Taxa de entrada"), color = Color.White.copy(alpha = 0.7f),
                             fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Text("$entryFee", color = Color.White, fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Seu saldo: ${userDiamonds}💎", color = Color.White.copy(alpha = 0.4f),
+                    Text(trRaw("Seu saldo: ${userDiamonds}💎"), color = Color.White.copy(alpha = 0.4f),
                         fontSize = 11.sp)
                     Spacer(Modifier.height(16.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1505,7 +1508,7 @@ fun VoiceRoomScreen(
                                 .background(Color.White.copy(alpha = 0.06f))
                                 .clickable { entryFeeOpen = false; onBack() },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Sair", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold) }
+                        ) { Text(trRaw("Sair"), color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold) }
                         Box(
                             Modifier.weight(1f).height(46.dp)
                                 .clip(RoundedCornerShape(999.dp))
@@ -1514,11 +1517,11 @@ fun VoiceRoomScreen(
                                 .clickable(enabled = !isPaying) { handlePayEntry() },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(if (isPaying) "..." else "Pagar e entrar",
+                            Text(if (isPaying) "..." else trRaw("Pagar e entrar"),
                                 color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Text("Recarregar diamantes", color = HostCyan, fontSize = 12.sp,
+                    Text(trRaw("Recarregar diamantes"), color = HostCyan, fontSize = 12.sp,
                         modifier = Modifier.clickable { onOpenWallet() }.padding(top = 10.dp))
                 }
             }
@@ -1533,8 +1536,8 @@ fun VoiceRoomScreen(
             ) {
                 Text("🔴", fontSize = 44.sp)
                 Spacer(Modifier.height(12.dp))
-                Text("Sala encerrada", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("O chat continua disponível", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                Text(trRaw("Sala encerrada"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("O chat continua disponível"), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
             }
         }
 
@@ -1579,10 +1582,10 @@ fun VoiceRoomScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EyeIcon(Modifier.size(12.dp), tint = Color.White.copy(alpha = 0.7f))
                             Spacer(Modifier.width(4.dp))
-                            Text("$roomViewers assistindo", color = Color.White.copy(alpha = 0.7f),
+                            Text(trRaw("$roomViewers assistindo"), color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             Text("  ·  ", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp)
-                            Text("Nível $hostLevel", color = Color.White.copy(alpha = 0.7f),
+                            Text(trRaw("Nível $hostLevel"), color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                     }
@@ -1593,7 +1596,7 @@ fun VoiceRoomScreen(
                                 .background(Brush.linearGradient(listOf(Color(0xFFBD00FF), Color(0xFFE7006E))))
                                 .clickable { handleFollow() },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Default.Add, "Seguir", tint = Color.White, modifier = Modifier.size(16.dp)) }
+                        ) { Icon(Icons.Default.Add, trRaw("Seguir"), tint = Color.White, modifier = Modifier.size(16.dp)) }
                     }
                 }
                 Spacer(Modifier.width(10.dp))
@@ -1605,7 +1608,7 @@ fun VoiceRoomScreen(
                             RankedAvatar(
                                 rank = i + 1,
                                 avatarUrl = (u["avatarUrl"] ?: u["avatar"])?.toString(),
-                                name = (u["name"] ?: u["userName"])?.toString(),
+                                name = (u["name"] ?: u[trRaw("userName")])?.toString(),
                                 size = 28.dp,
                             )
                         }
@@ -1640,7 +1643,7 @@ fun VoiceRoomScreen(
                             },
                             modifier = Modifier.size(40.dp).clip(CircleShape).background(GlassBtn),
                         ) {
-                            Icon(Icons.Default.Close, "Sair", tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Close, trRaw("Sair"), tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -1660,7 +1663,7 @@ fun VoiceRoomScreen(
                         Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(11.dp))
                         Spacer(Modifier.width(4.dp))
                     }
-                    Text(if (isPrivate) "Privada" else "Pública", color = Color.White,
+                    Text(if (isPrivate) trRaw("Privada") else trRaw("Pública"), color = Color.White,
                         fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
@@ -1693,7 +1696,7 @@ fun VoiceRoomScreen(
                     Spacer(Modifier.width(16.dp))
                     Row(Modifier.clickable { handleLike() },
                         verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Favorite, "Curtir",
+                        Icon(Icons.Default.Favorite, trRaw("Curtir"),
                             tint = if (isLiked) Color(0xFFFB7185) else Color.White,
                             modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
@@ -1725,7 +1728,7 @@ fun VoiceRoomScreen(
                 ) {
                     Box(Modifier.size(4.dp).clip(CircleShape).background(LiveRed))
                     Spacer(Modifier.width(4.dp))
-                    Text("Ao vivo", color = Color.White.copy(alpha = 0.5f),
+                    Text(trRaw("Ao vivo"), color = Color.White.copy(alpha = 0.5f),
                         fontSize = 8.sp, letterSpacing = 1.sp)
                     Spacer(Modifier.width(6.dp))
                     Text(roomName, color = Color.White.copy(alpha = 0.4f),
@@ -1745,7 +1748,7 @@ fun VoiceRoomScreen(
                         onClick = {},
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("Apresentador", color = HostCyan, fontSize = 8.sp,
+                    Text(trRaw("Apresentador"), color = HostCyan, fontSize = 8.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                         modifier = Modifier.clip(RoundedCornerShape(999.dp))
                             .background(HostCyan.copy(alpha = 0.1f))
@@ -1774,10 +1777,10 @@ fun VoiceRoomScreen(
                 }
                 Spacer(Modifier.height(if (chatOpen) 6.dp else 10.dp))
                 Text(
-                    "$onStage/${maxSlots + 1} no palco · $roomViewers ouvindo",
+                    trRaw("$onStage/${maxSlots + 1} no palco · $roomViewers ouvindo"),
                     color = Color.White.copy(alpha = 0.35f), fontSize = 9.sp,
                 )
-                Text("Toque em um slot vazio para subir ao palco",
+                Text(trRaw("Toque em um slot vazio para subir ao palco"),
                     color = Color.White.copy(alpha = 0.25f), fontSize = 8.sp)
             }
         }
@@ -1873,7 +1876,7 @@ fun VoiceRoomScreen(
                     ) {
                         Text("↓", color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(4.dp))
-                        Text("Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}",
+                        Text(trRaw("Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}"),
                             color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1907,7 +1910,7 @@ fun VoiceRoomScreen(
                         Icon(Icons.Outlined.ChatBubbleOutline, null,
                             tint = Color(0xFF737373), modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Diga oi...", color = Color(0xFF737373), fontSize = 16.sp,
+                        Text(trRaw("Diga oi..."), color = Color(0xFF737373), fontSize = 16.sp,
                             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(8.dp))
@@ -1915,7 +1918,7 @@ fun VoiceRoomScreen(
                         Box(Modifier.size(36.dp).clip(CircleShape)
                             .clickable { handleLike() },
                             contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Favorite, "Curtir",
+                            Icon(Icons.Default.Favorite, trRaw("Curtir"),
                                 tint = if (isLiked) Color(0xFFFB7185) else Color(0xFFF87171),
                                 modifier = Modifier.size(22.dp))
                         }
@@ -1929,7 +1932,7 @@ fun VoiceRoomScreen(
                         Box(Modifier.size(32.dp).clip(CircleShape)
                             .clickable { onOpenChat(hostId) },
                             contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.ChatBubbleOutline, "Chat privado",
+                            Icon(Icons.Outlined.ChatBubbleOutline, trRaw("Chat privado"),
                                 tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
                             if (unreadChat > 0) {
                                 Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape)
@@ -1976,7 +1979,7 @@ fun VoiceRoomScreen(
                         decorationBox = { inner ->
                             Box {
                                 if (chatInput.isEmpty()) {
-                                    Text("Diga oi...", color = Color(0xFF737373), fontSize = 14.sp)
+                                    Text(trRaw("Diga oi..."), color = Color(0xFF737373), fontSize = 14.sp)
                                 }
                                 inner()
                             }
@@ -1987,14 +1990,14 @@ fun VoiceRoomScreen(
                         .background(if (chatInput.isNotBlank()) Color(0xFFF43F5E) else Color(0xFFE5E5E5))
                         .clickable(enabled = chatInput.isNotBlank()) { sendMessage() },
                         contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Enviar", tint = Color.White,
+                        Icon(Icons.AutoMirrored.Filled.Send, trRaw("Enviar"), tint = Color.White,
                             modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(6.dp))
                     Box(Modifier.size(32.dp).clip(CircleShape)
                         .clickable { chatOpen = false; chatInput = ""; focusManager.clearFocus() },
                         contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF737373),
+                        Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF737373),
                             modifier = Modifier.size(18.dp))
                     }
                 }
@@ -2024,7 +2027,7 @@ fun VoiceRoomScreen(
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(if (isMuted) "Mudo" else "Falando",
+                    Text(if (isMuted) trRaw("Mudo") else trRaw("Falando"),
                         color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp)
                 }
                 // Descer (se não for host slot)
@@ -2041,7 +2044,7 @@ fun VoiceRoomScreen(
                                 fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.height(2.dp))
-                        Text("Descer", color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp)
+                        Text(trRaw("Descer"), color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp)
                     }
                 }
             }
@@ -2065,7 +2068,7 @@ fun VoiceRoomScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(label.ifBlank { (gift["name"] ?: "Presente").toString() },
+                                Text(label.ifBlank { (gift["name"] ?: trRaw("Presente")).toString() },
                                     color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.widthIn(max = 90.dp))
@@ -2132,7 +2135,7 @@ fun VoiceRoomScreen(
                     avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
                     frameId = run {
                         val f = (m["activeFrameId"] ?: m["avatarFrameId"] ?: m["frameId"]?.toString())?.toString()
-                        f?.takeIf { it.isNotBlank() }
+                        f?.takeIf { it.isNotBlank() }.orEmpty()
                     },
                     level = (m["level"] as? Number)?.toInt() ?: 1,
                     value = (m["value"] as? Number)?.toInt() 
@@ -2140,7 +2143,7 @@ fun VoiceRoomScreen(
                     ?: (m["coins"] as? Number)?.toInt() 
                     ?: (m["totalCoins"] as? Number)?.toInt() 
                     ?: (m["contribution"] as? Number)?.toInt() ?: 0,
-                    quality = (m["quality"] as? Number)?.toInt(),
+                    quality = (m["quality"] as? Number)?.toInt() ?: 0,
                 )
             },
             moderatorIds = moderatorIds,
@@ -2181,8 +2184,8 @@ fun VoiceRoomScreen(
             onBattle = { showTools = false; inviteMode = InviteMode.BATTLE },
             onCall = { showTools = false; inviteMode = InviteMode.CALL },
             onInvite = { showTools = false; inviteMode = InviteMode.COHOST },
-            onBeauty = { showTools = false; showToast("Embelezamento indisponível na sala de voz", ToastType.INFO) },
-            onClarity = { showTools = false; showToast("Clareza indisponível na sala de voz", ToastType.INFO) },
+            onBeauty = { showTools = false; showToast(trRaw("Embelezamento indisponível na sala de voz"), ToastType.INFO) },
+            onClarity = { showTools = false; showToast(trRaw("Clareza indisponível na sala de voz"), ToastType.INFO) },
             onPrivateChat = { showTools = false; com.livego.app.ui.screens.AppShellBridge.state.isPrivateChatModalOpen = true },
             onTranslation = { showTools = false; showTranslationSettings = true },
             onShare = { showTools = false; handleShareRoom() },
@@ -2200,10 +2203,10 @@ fun VoiceRoomScreen(
             },
             onHostNoticeTextChange = { hostNoticeText = it.take(140) },
             onSavePinnedGifts = { entries -> pinnedGifts = entries },
-            onSwitchCamera = { showToast("Câmera indisponível na sala de voz", ToastType.INFO) },
+            onSwitchCamera = { showToast(trRaw("Câmera indisponível na sala de voz"), ToastType.INFO) },
             onToast = { msg, type -> showToast(msg, type) },
-            onReport = { showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS) },
-            onHelp = { showToast("Central de ajuda: livego.lat/ajuda", ToastType.INFO) },
+            onReport = { showToast(trRaw("Denúncia enviada. Obrigado pelo feedback!"), ToastType.SUCCESS) },
+            onHelp = { showToast(trRaw("Central de ajuda: livego.lat/ajuda"), ToastType.INFO) },
         )
 
         GiftModal(
@@ -2289,7 +2292,7 @@ fun VoiceRoomScreen(
                 streamId = roomId,
                 mode = mode,
                 currentUser = user,
-                onInviteSent = { u -> toast = ToastData("Convite enviado para ${u.name}", ToastType.SUCCESS) },
+                onInviteSent = { u -> toast = ToastData(trRaw("Convite enviado para ${u.name}"), ToastType.SUCCESS) },
                 onOpenTimerSettings = {},
                 onToast = { m, t -> toast = ToastData(m, t) },
             )
@@ -2297,7 +2300,7 @@ fun VoiceRoomScreen(
 
         // Convite para subir no palco
         stageInvite?.let { inv ->
-            val invName = (inv["inviterName"] ?: inv["inviter_name"] ?: "Usuário").toString()
+            val invName = (inv["inviterName"] ?: inv["inviter_name"] ?: trRaw("Usuário")).toString()
             val invAvatar = (inv["inviterAvatar"] ?: inv["inviter_avatar"])?.toString()
             androidx.compose.ui.window.Dialog(onDismissRequest = { stageInvite = null }) {
                 Column(
@@ -2317,11 +2320,11 @@ fun VoiceRoomScreen(
                         UserAvatarUrl(invAvatar, invName, size = 54.dp)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("@$invName convidou você para o palco",
+                    Text(trRaw("@$invName convidou você para o palco"),
                         color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
-                    Text("Você poderá falar com microfone nesta sala.",
+                    Text(trRaw("Você poderá falar com microfone nesta sala."),
                         color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
                     Text(roomName, color = HostCyan.copy(alpha = 0.7f), fontSize = 10.sp,
                         modifier = Modifier.padding(top = 6.dp)
@@ -2337,7 +2340,7 @@ fun VoiceRoomScreen(
                                 .background(Color.White.copy(alpha = 0.06f))
                                 .clickable(enabled = !inviteResponding) { handleDeclineStageInvite() },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Recusar", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold) }
+                        ) { Text(trRaw("Recusar"), color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold) }
                         Box(
                             Modifier.weight(1f).height(42.dp)
                                 .clip(RoundedCornerShape(999.dp))
@@ -2348,7 +2351,7 @@ fun VoiceRoomScreen(
                             if (inviteResponding) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
-                                Text("Aceitar", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(trRaw("Aceitar"), color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2432,7 +2435,7 @@ private fun VrSlotAvatar(
                 modifier = Modifier.padding(top = 3.dp).widthIn(max = 72.dp),
             )
         } else if (!filled) {
-            Text("Subir", color = Color.White.copy(alpha = 0.3f), fontSize = 8.sp,
+            Text(trRaw("Subir"), color = Color.White.copy(alpha = 0.3f), fontSize = 8.sp,
                 modifier = Modifier.padding(top = 3.dp))
         }
     }
@@ -2459,7 +2462,7 @@ private fun VrChatItem(
             val cur = currentUser ?: return
             val entryUser = User(
                 id = msg.userId ?: "",
-                name = msg.user ?: "Alguém",
+                name = msg.user ?: trRaw("Alguém"),
                 avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
                 avatar = msg.avatar.ifBlank { msg.avatarUrl },
                 level = msg.level ?: 1,
@@ -2494,7 +2497,7 @@ private fun VrChatItem(
                         .border(1.dp, border, RoundedCornerShape(10.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
-                    Text("Sistema:", color = nameColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(trRaw("Sistema:"), color = nameColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(4.dp))
                     Text(msg.message ?: msg.text ?: "", color = textColor, fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -2504,7 +2507,7 @@ private fun VrChatItem(
         }
         msg.isCaption == true -> {
             Box(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
-                Text("${msg.user ?: "Legenda"}: ${msg.message ?: msg.text ?: ""}",
+                Text("${msg.user ?: trRaw("Legenda")}: ${msg.message ?: msg.text ?: ""}",
                     color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp))
                         .background(Color.Black.copy(alpha = 0.6f))
@@ -2546,7 +2549,7 @@ private fun VrChatItem(
                                 else {
                                     translating = true
                                     scope.launch {
-                                        val res = com.livego.app.services.translateText(rawMsg, "pt")
+                                        val res = com.livego.app.services.translateText(rawMsg, trRaw("pt"))
                                         translating = false
                                         if (res != null) { translatedText = res; showTranslated = true }
                                     }
@@ -2595,7 +2598,7 @@ private fun VrChatItem(
                                     .background(Brush.horizontalGradient(
                                         listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                    Text("Adm", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                    Text(trRaw("Adm"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
                                 }
                             }
                             // Web: engrenagem de moderação (host/adm em modo moderação).
@@ -2616,7 +2619,7 @@ private fun VrChatItem(
                                         .clickable { onFollow(msg) },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Icons.Filled.Add, "Seguir", tint = Color.White,
+                                    Icon(Icons.Filled.Add, trRaw("Seguir"), tint = Color.White,
                                         modifier = Modifier.size(8.dp))
                                 }
                             }
@@ -2643,7 +2646,7 @@ private fun userFromChatMessage(msg: ChatMessage): User {
     return User(
         id = id,
         identification = id,
-        name = msg.user ?: msg.username ?: "Usuário",
+        name = msg.user ?: msg.username ?: trRaw("Usuário"),
         avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
         avatar = msg.avatar.ifBlank { msg.avatarUrl },
         level = msg.level ?: 1,
@@ -2659,7 +2662,7 @@ private fun VrLevelPill(level: Int) {
     Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF64748B))
         .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
         .padding(horizontal = 5.dp, vertical = 1.dp)) {
-        Text("Lvl. $level", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Text(trRaw("Lvl. $level"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
 

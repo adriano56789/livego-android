@@ -1,5 +1,7 @@
 package com.livego.app.ui.stream
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -171,8 +173,8 @@ internal fun parseLiveMessage(json: JSONObject): ChatMessage? {
         id = rawMsgId.takeIf { it.isNotBlank() && it != "[Circular]" }
             .orEmpty().ifBlank { "msg_${System.currentTimeMillis()}_${(0..9999).random()}" },
         type = json.optString("type", "chat"),
-        user = json.optString("userName").ifBlank {
-            json.optString("username").ifBlank { uo?.optString("name") ?: "Usuário" }
+        user = json.optString(trRaw("userName")).ifBlank {
+            json.optString("username").ifBlank { uo?.optString("name") ?: trRaw("Usuário") }
         },
         userId = json.optString("userId").ifBlank { json.optString("senderId") },
         message = text,
@@ -468,7 +470,7 @@ fun StreamRoomScreen(
                     id = convo.id.ifBlank { partnerId },
                     friend = com.livego.app.ui.screens.PrivateChatFriend(
                         id = partnerId,
-                        name = partner?.name?.ifBlank { "Usuário" } ?: "Usuário",
+                        name = partner?.name?.ifBlank { trRaw("Usuário") } ?: trRaw("Usuário"),
                         avatarUrl = partner?.let { it.avatarUrl.ifBlank { it.avatar } }.orEmpty(),
                         level = partner?.level ?: 1,
                     ),
@@ -600,7 +602,7 @@ fun StreamRoomScreen(
             grants[Manifest.permission.CAMERA] == true &&
                 grants[Manifest.permission.RECORD_AUDIO] == true
         if (!hostMediaPermissionsGranted) {
-            hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
+            hostPublishError = trRaw("Permita o acesso à câmera e ao microfone para iniciar a transmissão.")
         }
     }
     DisposableEffect(Unit) {
@@ -669,7 +671,7 @@ fun StreamRoomScreen(
             LiveKitLiveService.INSTANCE.onDisconnected = {
                 lkLiveConnected = false
                 isVideoPlaying = false
-                if (lkLiveError == null) lkLiveError = "Conexão com a transmissão foi perdida."
+                if (lkLiveError == null) lkLiveError = trRaw("Conexão com a transmissão foi perdida.")
                 LiveGoDebug.log("VIEWER", "LiveKit desconectado room=$viewerRoomId")
             }
             LiveKitLiveService.INSTANCE.onError = { msg ->
@@ -723,14 +725,14 @@ fun StreamRoomScreen(
             LiveKitLiveService.INSTANCE.leave()
 
             if (retries >= 8) {
-                playError = lkLiveError ?: "Transmissão indisponível. Tente novamente."
+                playError = lkLiveError ?: trRaw("Transmissão indisponível. Tente novamente.")
                 return@LaunchedEffect
             }
             retries++
             viewerRetryDisplay = retries
             LiveGoDebug.log(
                 "VIEWER",
-                "retry#$retries room=$viewerRoomId motivo=${lkLiveError ?: "timeout sem primeiro frame"}",
+                "retry#$retries room=$viewerRoomId motivo=${lkLiveError ?: trRaw("timeout sem primeiro frame")}",
             )
             delay((1500L * retries).coerceAtMost(5000L))
         }
@@ -774,7 +776,7 @@ fun StreamRoomScreen(
         val me = user ?: return
         // 🔇 SILÊNCIO PELO HOST (web: mutedIds → toast + não envia)
         if (me.id in mutedIds) {
-            showToast("Você foi silenciado pelo host", ToastType.ERROR)
+            showToast(trRaw("Você foi silenciado pelo host"), ToastType.ERROR)
             chatInput = ""
             return
         }
@@ -849,7 +851,7 @@ fun StreamRoomScreen(
     fun handleKickUser(target: User) {
         // 🔐 PROTEÇÃO DO DONO (web: APP_OWNER_ID — verificação dupla)
         if (target.id in setOf("adriano", "98501723", ":98501723")) {
-            showToast("Não é possível expulsar o dono", ToastType.ERROR)
+            showToast(trRaw("Não é possível expulsar o dono"), ToastType.ERROR)
             return
         }
         scope.launch {
@@ -858,7 +860,7 @@ fun StreamRoomScreen(
                     streamId,
                     mapOf("userId" to target.id, "kickerId" to (user?.id ?: ""))
                 )
-                showToast("${target.name} foi expulso", ToastType.INFO)
+                showToast(trRaw("${target.name} foi expulso"), ToastType.INFO)
             } catch (_: Exception) {}
         }
     }
@@ -875,8 +877,8 @@ fun StreamRoomScreen(
         }
         moderatorIds = if (isModNow) moderatorIds - target.id else moderatorIds + target.id
         showToast(
-            if (isModNow) "${target.name} removido como admin"
-            else "${target.name} agora é admin da sala",
+            if (isModNow) trRaw("${target.name} removido como admin")
+            else trRaw("${target.name} agora é admin da sala"),
             if (isModNow) ToastType.INFO else ToastType.SUCCESS,
         )
     }
@@ -886,8 +888,8 @@ fun StreamRoomScreen(
         val shouldUnmute = target.id in mutedIds
         mutedIds = if (shouldUnmute) mutedIds - target.id else mutedIds + target.id
         showToast(
-            if (shouldUnmute) "Silêncio de ${target.name} removido"
-            else "${target.name} foi silenciado",
+            if (shouldUnmute) trRaw("Silêncio de ${target.name} removido")
+            else trRaw("${target.name} foi silenciado"),
             ToastType.INFO,
         )
         scope.launch {
@@ -909,7 +911,7 @@ fun StreamRoomScreen(
         if (!isBroadcaster) return
         val newMuted = !micMuted
         micMuted = newMuted // otimista (web: updateLiveSession imediato)
-        showToast(if (newMuted) "Microfone desativado." else "Microfone ativado.",
+        showToast(if (newMuted) trRaw("Microfone desativado.") else trRaw("Microfone ativado."),
             ToastType.SUCCESS)
         scope.launch {
             try {
@@ -919,7 +921,7 @@ fun StreamRoomScreen(
                 )
             } catch (_: Exception) {
                 micMuted = !newMuted // reverte
-                showToast("Falha ao alternar o microfone.", ToastType.ERROR)
+                showToast(trRaw("Falha ao alternar o microfone."), ToastType.ERROR)
             }
         }
     }
@@ -929,15 +931,15 @@ fun StreamRoomScreen(
             // Espectador: mudo local (web: isLocalMuted)
             soundMuted = !soundMuted
             showToast(
-                if (soundMuted) "Áudio da live silenciado"
-                else "Áudio da live ativado",
+                if (soundMuted) trRaw("Áudio da live silenciado")
+                else trRaw("Áudio da live ativado"),
                 ToastType.INFO,
             )
             return
         }
         val newMuted = !soundMuted
         soundMuted = newMuted // otimista
-        showToast(if (newMuted) "Som da live desativado" else "Som da live ativado",
+        showToast(if (newMuted) trRaw("Som da live desativado") else trRaw("Som da live ativado"),
             ToastType.INFO)
         scope.launch {
             try {
@@ -947,7 +949,7 @@ fun StreamRoomScreen(
                 )
             } catch (_: Exception) {
                 soundMuted = !newMuted
-                showToast("Erro ao alterar o som.", ToastType.ERROR)
+                showToast(trRaw("Erro ao alterar o som."), ToastType.ERROR)
             }
         }
     }
@@ -956,7 +958,7 @@ fun StreamRoomScreen(
         if (!isBroadcaster) return
         val next = !autoFollowEnabled
         autoFollowEnabled = next // otimista
-        showToast(if (next) "Seguir automático ativado" else "Seguir automático desativado",
+        showToast(if (next) trRaw("Seguir automático ativado") else trRaw("Seguir automático desativado"),
             ToastType.SUCCESS)
         scope.launch {
             try {
@@ -966,7 +968,7 @@ fun StreamRoomScreen(
                 )
             } catch (_: Exception) {
                 autoFollowEnabled = !next
-                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+                showToast(trRaw("Erro ao alterar configuração."), ToastType.ERROR)
             }
         }
     }
@@ -975,7 +977,7 @@ fun StreamRoomScreen(
         if (!isBroadcaster) return
         val next = !autoInviteEnabled
         autoInviteEnabled = next // otimista
-        showToast(if (next) "Convite automático ativado" else "Convite automático desativado",
+        showToast(if (next) trRaw("Convite automático ativado") else trRaw("Convite automático desativado"),
             ToastType.SUCCESS)
         scope.launch {
             try {
@@ -985,7 +987,7 @@ fun StreamRoomScreen(
                 )
             } catch (_: Exception) {
                 autoInviteEnabled = !next
-                showToast("Erro ao alterar configuração.", ToastType.ERROR)
+                showToast(trRaw("Erro ao alterar configuração."), ToastType.ERROR)
             }
         }
     }
@@ -1039,7 +1041,7 @@ fun StreamRoomScreen(
         SocketManager.emit("roulette_notify_update", JSONObject().apply {
             put("streamId", streamId); put("active", next)
         })
-        showToast(if (next) "Roleta no chat ativada" else "Roleta no chat desativada",
+        showToast(if (next) trRaw("Roleta no chat ativada") else trRaw("Roleta no chat desativada"),
             if (next) ToastType.SUCCESS else ToastType.INFO)
     }
 
@@ -1089,13 +1091,13 @@ fun StreamRoomScreen(
                 if (res["success"] as? Boolean == true) {
                     isLocked = false
                     canPreviewOnly = false
-                    showToast("Pagamento confirmado! Aproveite a live.", ToastType.SUCCESS)
+                    showToast(trRaw("Pagamento confirmado! Aproveite a live."), ToastType.SUCCESS)
                     (res["remainingDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
                 } else {
-                    showToast(res["message"]?.toString() ?: "Erro no pagamento", ToastType.ERROR)
+                    showToast(res["message"]?.toString() ?: trRaw("Erro no pagamento"), ToastType.ERROR)
                 }
             } catch (_: Exception) {
-                showToast("Erro no pagamento", ToastType.ERROR)
+                showToast(trRaw("Erro no pagamento"), ToastType.ERROR)
             } finally {
                 isPaying = false
             }
@@ -1120,13 +1122,13 @@ fun StreamRoomScreen(
                 (res["updatedSender"] as? Map<*, *>)?.get("diamonds")
                     ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
                     ?: (res["userDiamonds"] as? Number)?.toInt()?.let { userDiamonds = it }
-                showToast("Presente enviado!", ToastType.SUCCESS)
+                showToast(trRaw("Presente enviado!"), ToastType.SUCCESS)
                 // Web: refreshStreamRoomData() atualiza rankingData.live após o presente.
                 try {
                     liveRanking = ApiClient.api.getRankingForPeriod("live", user?.id)
                 } catch (_: Exception) {}
             } catch (e: Exception) {
-                showToast("Falha ao enviar presente", ToastType.ERROR)
+                showToast(trRaw("Falha ao enviar presente"), ToastType.ERROR)
             }
         }
     }
@@ -1243,7 +1245,7 @@ fun StreamRoomScreen(
                     ChatMessage(
                         id = safeId,
                         type = "chat",
-                        user = ((mm["userName"] ?: mm["userId"])?.toString() ?: ""),
+                        user = ((mm[trRaw("userName")] ?: mm["userId"])?.toString() ?: ""),
                         userId = mm["userId"]?.toString() ?: "",
                         message = mm["text"]?.toString() ?: "",
                         avatar = mm["avatarUrl"]?.toString() ?: "",
@@ -1314,7 +1316,7 @@ fun StreamRoomScreen(
             try {
                 val ban = ApiClient.api.checkProtectionBan(hostId = hid, userId = uId)
                 if (ban["banned"] == true) {
-                    showToast("Você foi bloqueado pelo host desta live", ToastType.ERROR)
+                    showToast(trRaw("Você foi bloqueado pelo host desta live"), ToastType.ERROR)
                     kotlinx.coroutines.delay(1600)
                     onBack()
                     return@LaunchedEffect
@@ -1323,7 +1325,7 @@ fun StreamRoomScreen(
             try {
                 val kick = ApiClient.api.checkProtectionKick(streamId = streamId, userId = uId)
                 if (kick["kicked"] == true) {
-                    showToast("Você foi expulso desta live", ToastType.ERROR)
+                    showToast(trRaw("Você foi expulso desta live"), ToastType.ERROR)
                     kotlinx.coroutines.delay(1600)
                     onBack()
                     return@LaunchedEffect
@@ -1393,7 +1395,7 @@ fun StreamRoomScreen(
                 )
                     if (vipActive) {
                         joinEffect = Triple(
-                            user?.name ?: "Você",
+                            user?.name ?: trRaw("Você"),
                             (user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: ""),
                             user?.level ?: 1,
                         )                }
@@ -1443,7 +1445,7 @@ fun StreamRoomScreen(
             onlineCount = (onlineCount + 1).coerceAtLeast(1)
             viewers = (viewers + 1).coerceAtLeast(1)
             if (juid == user?.id) return // pr?prio j? semeado no mount
-            val name = json.optString("userName")
+            val name = json.optString(trRaw("userName"))
                 .ifBlank { json.optString("name") }
                 .ifBlank { userObj?.optString("name") ?: "" }
                 .ifBlank { userObj?.optString("user_name") ?: "" }
@@ -1544,7 +1546,7 @@ fun StreamRoomScreen(
                     ChatMessage(
                         id = msgId,
                         type = "chat",
-                        user = json.optString("userName").ifEmpty { "Legenda" },
+                        user = json.optString(trRaw("userName")).ifEmpty { trRaw("Legenda") },
                         userId = capUserId,
                         message = display,
                         isCaption = true,
@@ -1561,7 +1563,7 @@ fun StreamRoomScreen(
             scope.launch {
                 showToast(
                     json?.optString("reason")?.ifBlank { null }
-                        ?: "Você foi proibido de falar",
+                        ?: trRaw("Você foi proibido de falar"),
                     ToastType.ERROR,
                 )
             }
@@ -1605,7 +1607,7 @@ fun StreamRoomScreen(
                     val giftObj = json.optJSONObject("gift")
                     val giftName = giftObj?.optString("name")?.ifBlank { null }
                         ?: json.optString("giftName").ifBlank { null }
-                        ?: json.optString("name")
+                        ?: ""
                     if (giftName.isBlank()) return@launch
                     val fromObj = json.optJSONObject("from")
                     val fromId = fromObj?.optString("id")?.ifBlank { null }
@@ -1618,18 +1620,58 @@ fun StreamRoomScreen(
                     }
                     val gkey = "${fromId}_${giftName}_${qty}_$ts"
                     if (!seenGiftKeys.add(gkey)) return@launch
+                    val sName = fromObj?.optString("name")?.ifBlank { null }
+                        ?: json.optString("senderName")
+                        .ifBlank { json.optString(trRaw("userName"), trRaw("Alguém")) }
+                    val sAvatar = fromObj?.optString("avatarUrl")?.ifBlank { null }
+                        ?: json.optString("senderAvatar").ifBlank { "" }
+                    val sId = fromId.orEmpty()
+
+                    val toObj = json.optJSONObject("to") ?: json.optJSONObject("toUser")
+                    val recName = toObj?.optString("name")?.ifBlank { null }
+                        ?: json.optString("recipientName").ifBlank { null }
+                        ?: json.optString("toUserName").ifBlank { hostUser?.name ?: streamInfo?.name ?: "" }
+
                     giftEvents = giftEvents + GiftEvent(
-                        senderName = fromObj?.optString("name")?.ifBlank { null }
-                            ?: json.optString("senderName")
-                            .ifBlank { json.optString("userName", "Alguém") },
+                        senderName = sName,
                         giftName = giftName,
                         giftIcon = giftObj?.optString("icon")?.ifBlank { null }
                             ?: json.optString("giftIcon", "🎁"),
                         quantity = qty,
-                        senderAvatar = fromObj?.optString("avatarUrl")?.ifBlank { null }
-                            ?: json.optString("senderAvatar").ifBlank { "" },
+                        senderAvatar = sAvatar,
+                        recipientName = recName,
                     )
                     if (giftEvents.size > 5) giftEvents = giftEvents.takeLast(5)
+
+                    val giftPrice = json.optInt("price", 0).takeIf { it > 0 }
+                        ?: giftObj?.optInt("price", 0) ?: 0
+                    val addedVal = (giftPrice * qty).coerceAtLeast(qty)
+
+                    if (sId.isNotBlank()) {
+                        val senderHasRow = onlineUsers.any {
+                            (it["userId"] ?: it["id"] ?: "").toString() == sId
+                        }
+                        if (senderHasRow) {
+                            onlineUsers = onlineUsers.map { u ->
+                                if ((u["userId"] ?: u["id"] ?: "").toString() == sId) {
+                                    val old = (u["value"] as? Number)?.toInt()
+                                        ?: (u["diamonds"] as? Number)?.toInt() ?: 0
+                                    u + mapOf("value" to old + addedVal)
+                                } else u
+                            }.sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+                        } else {
+                            onlineUsers = (onlineUsers + mapOf(
+                                "userId" to sId,
+                                "id" to sId,
+                                "name" to sName,
+                                "userName" to sName,
+                                "avatarUrl" to sAvatar,
+                                "avatar" to sAvatar,
+                                "level" to json.optInt("senderLevel", 1),
+                                "value" to addedVal,
+                            )).sortedByDescending { (it["value"] as? Number)?.toInt() ?: 0 }
+                        }
+                    }
                 }
             })
         }
@@ -1705,7 +1747,7 @@ fun StreamRoomScreen(
                         json.optString("from")
                     },
                     "fromName" to json.optString("fromUserName").ifBlank {
-                        json.optString("fromName", "Usuário")
+                        json.optString("fromName", trRaw("Usuário"))
                     },
                     "streamId" to json.optString("streamId"),
                 )
@@ -1747,7 +1789,7 @@ fun StreamRoomScreen(
             scope.launch {
                 if (json.optString("userId") == user?.id) {
                     showToast(
-                        json.optString("reason").ifBlank { "Você foi expulso da live" },
+                        json.optString("reason").ifBlank { trRaw("Você foi expulso da live") },
                         ToastType.ERROR,
                     )
                     kotlinx.coroutines.delay(1200)
@@ -1844,7 +1886,7 @@ fun StreamRoomScreen(
         }
         if (lkRoom != null || lkHostPublishing) return@LaunchedEffect
         if (!hostMediaPermissionsGranted) {
-            hostPublishError = "Permita o acesso à câmera e ao microfone para iniciar a transmissão."
+            hostPublishError = trRaw("Permita o acesso à câmera e ao microfone para iniciar a transmissão.")
             hostMediaPermissionLauncher.launch(
                 arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
             )
@@ -1915,7 +1957,7 @@ fun StreamRoomScreen(
             isVideoPlaying = false
             lkLocalTrack = null
             runCatching { com.livego.app.live.LiveForegroundService.stop(context) }
-            hostPublishError = e.message ?: "Não foi possível iniciar a transmissão."
+            hostPublishError = e.message ?: trRaw("Não foi possível iniciar a transmissão.")
             LiveGoDebug.error("PUBLISH", "Falha ao publicar no LiveKit", e)
             android.util.Log.e("StreamRoomLiveKit", "Falha ao publicar no LiveKit", e)
         }
@@ -2043,7 +2085,7 @@ fun StreamRoomScreen(
                         modifier = Modifier.size(40.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Carregando live...", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                    Text(trRaw("Carregando live..."), color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
                 } else {
                     Text(
                         playError.orEmpty(),
@@ -2054,7 +2096,7 @@ fun StreamRoomScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { restartViewerPlayback() }) {
-                        Text("Tentar novamente")
+                        Text(trRaw("Tentar novamente"))
                     }
                 }
             }
@@ -2072,7 +2114,7 @@ fun StreamRoomScreen(
                         modifier = Modifier.size(40.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Conectando transmissão...", color = Color.White, fontSize = 14.sp)
+                    Text(trRaw("Conectando transmissão..."), color = Color.White, fontSize = 14.sp)
                 } else {
                     Text(
                         hostPublishError.orEmpty(),
@@ -2083,7 +2125,7 @@ fun StreamRoomScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { hostPublishRetry++ }) {
-                        Text("Tentar novamente")
+                        Text(trRaw("Tentar novamente"))
                     }
                 }
             }
@@ -2120,10 +2162,10 @@ fun StreamRoomScreen(
                         fontFamily = FontFamily.Serif)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Live encerrada", color = Color.White,
+                Text(trRaw("Live encerrada"), color = Color.White,
                     fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text("O chat continua disponível", color = Color.White.copy(alpha = 0.6f),
+                Text(trRaw("O chat continua disponível"), color = Color.White.copy(alpha = 0.6f),
                     fontSize = 13.sp)
             }
         }
@@ -2174,7 +2216,7 @@ fun StreamRoomScreen(
                 }
                 // VS + placar — web: scoreA : scoreB + countdown sempre
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("VS", color = PkPink, fontSize = 9.sp, fontWeight = FontWeight.Black,
+                    Text(trRaw("VS"), color = PkPink, fontSize = 9.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.clip(RoundedCornerShape(4.dp))
                             .background(PkPink.copy(alpha = 0.15f))
                             .padding(horizontal = 6.dp, vertical = 1.dp))
@@ -2243,10 +2285,10 @@ fun StreamRoomScreen(
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(48.dp)) }
             Spacer(Modifier.height(24.dp))
-            Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(trRaw("Sala Privada"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Esta live é privada. Pague a taxa de entrada para assistir.",
+                trRaw("Esta live é privada. Pague a taxa de entrada para assistir."),
                 color = MutedTxt, fontSize = 14.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 32.dp),
             )
@@ -2262,7 +2304,7 @@ fun StreamRoomScreen(
                 Spacer(Modifier.width(8.dp))
                 Text("${entryFee}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.width(8.dp))
-                Text("taxa de entrada", color = MutedTxt, fontSize = 12.sp)
+                Text(trRaw("taxa de entrada"), color = MutedTxt, fontSize = 12.sp)
             }
             Spacer(Modifier.height(24.dp))
             Button(
@@ -2282,14 +2324,14 @@ fun StreamRoomScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (isPaying) "Pagando..." else "💎 Pagar e assistir",
+                        if (isPaying) trRaw("Pagando...") else trRaw("💎 Pagar e assistir"),
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     )
                 }
             }
             user?.let {
                 Spacer(Modifier.height(16.dp))
-                Text("Seu saldo: ${it.diamonds}💎", color = MutedTxt, fontSize = 12.sp)
+                Text(trRaw("Seu saldo: ${it.diamonds}💎"), color = MutedTxt, fontSize = 12.sp)
             }
         }
     }
@@ -2310,9 +2352,9 @@ fun StreamRoomScreen(
             ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Prévia da sala privada", color = Color.White,
+                Text(trRaw("Prévia da sala privada"), color = Color.White,
                     fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("Pague ${entryFee}💎 para entrar", color = MutedTxt, fontSize = 12.sp)
+                Text(trRaw("Pague ${entryFee}💎 para entrar"), color = MutedTxt, fontSize = 12.sp)
             }
             Button(
                 onClick = { handlePayEntry() },
@@ -2330,7 +2372,7 @@ fun StreamRoomScreen(
                         ))
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                 ) {
-                    Text(if (isPaying) "..." else "💎 Entrar",
+                    Text(if (isPaying) "..." else trRaw("💎 Entrar"),
                         color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -2355,10 +2397,10 @@ fun StreamRoomScreen(
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Default.Lock, null, tint = GoldLive, modifier = Modifier.size(40.dp)) }
             Spacer(Modifier.height(16.dp))
-            Text("Verificação 18+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(trRaw("Verificação 18+"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Esta live contém conteúdo para adultos. Verifique sua idade para assistir.",
+                trRaw("Esta live contém conteúdo para adultos. Verifique sua idade para assistir."),
                 color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 40.dp),
@@ -2371,12 +2413,12 @@ fun StreamRoomScreen(
                     ))
                     .padding(horizontal = 32.dp, vertical = 14.dp),
             ) {
-                Text("Verificar para assistir", color = Color.White,
+                Text(trRaw("Verificar para assistir"), color = Color.White,
                     fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                "Sair da live",
+                trRaw("Sair da live"),
                 color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp,
                 textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
                 modifier = Modifier.clickable { onBack() },
@@ -2472,7 +2514,7 @@ fun StreamRoomScreen(
                     // Nome + verified + cadeado + qualidade
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            hostUser?.name ?: streamInfo?.name ?: "Host",
+                            hostUser?.name ?: streamInfo?.name ?: trRaw("Host"),
                             color = Color.White, fontSize = 14.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -2494,7 +2536,7 @@ fun StreamRoomScreen(
                             modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "${onlineCount.coerceAtLeast(1)} assistindo · Nível ${hostUser?.level ?: 1}",
+                            trRaw("${onlineCount.coerceAtLeast(1)} assistindo · Nível ${hostUser?.level ?: 1}"),
                             color = Color.White.copy(alpha = 0.7f),
                             fontSize = 11.sp, fontWeight = FontWeight.Medium,
                         )
@@ -2511,7 +2553,7 @@ fun StreamRoomScreen(
                             .clickable { handleFollow() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.Add, "Seguir", tint = Color.White,
+                        Icon(Icons.Default.Add, trRaw("Seguir"), tint = Color.White,
                             modifier = Modifier.size(16.dp))
                     }
                 }
@@ -2593,7 +2635,7 @@ fun StreamRoomScreen(
                                     modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    if (viewerQuality == "auto") "Auto" else viewerQuality,
+                                    if (viewerQuality == "auto") trRaw("Auto") else viewerQuality,
                                     color = Color.White.copy(alpha = 0.7f),
                                     fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 )
@@ -2607,7 +2649,7 @@ fun StreamRoomScreen(
                                             RoundedCornerShape(12.dp))
                                         .padding(vertical = 6.dp),
                                 ) {
-                                    listOf("auto" to "Auto", "480p" to "480p — HD",
+                                    listOf("auto" to "Auto", "480p" to trRaw("480p — HD"),
                                         "360p" to "360p", "240p" to "240p").forEach { (q, label) ->
                                         Text(
                                             label,
@@ -2657,7 +2699,7 @@ fun StreamRoomScreen(
                             .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
                             .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
                     ) {
-                        Icon(Icons.Default.Close, "Fechar", tint = Color.White,
+                        Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color.White,
                             modifier = Modifier.size(20.dp))
                     }
                 }
@@ -2682,7 +2724,7 @@ fun StreamRoomScreen(
                         Spacer(Modifier.width(4.dp))
                     }
                     Text(
-                        if (streamInfo?.isPrivate == true) "Privada" else "Pública",
+                        if (streamInfo?.isPrivate == true) trRaw("Privada") else trRaw("Pública"),
                         color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
                     )
                 }
@@ -2700,7 +2742,7 @@ fun StreamRoomScreen(
                         Spacer(Modifier.width(4.dp))
                     }
                     Text(
-                        if (streamInfo?.isPrivate == true) "Privada" else "Pública",
+                        if (streamInfo?.isPrivate == true) trRaw("Privada") else trRaw("Pública"),
                         color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
                     )
                 }
@@ -2751,7 +2793,7 @@ fun StreamRoomScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Default.Favorite, "Curtir",
+                        Icons.Default.Favorite, trRaw("Curtir"),
                         tint = if (isLiked) Color(0xFFF43F5E) else Color.White,
                         modifier = Modifier.size(12.dp),
                     )
@@ -2878,9 +2920,9 @@ fun StreamRoomScreen(
                                     )
                                     // Web: remove as msgs de violação desse usuário
                                     messages = messages.filter { it.violationUserId != violId }
-                                    showToast("Usuário banido das lives", ToastType.SUCCESS)
+                                    showToast(trRaw("Usuário banido das lives"), ToastType.SUCCESS)
                                 } catch (_: Exception) {
-                                    showToast("Falha ao banir usuário", ToastType.ERROR)
+                                    showToast(trRaw("Falha ao banir usuário"), ToastType.ERROR)
                                 }
                             }
                         },
@@ -2908,7 +2950,7 @@ fun StreamRoomScreen(
                         tint = Color(0xFFFBBF24), modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}",
+                        trRaw("Novas mensagens${if (unreadChat > 0) " ($unreadChat)" else ""}"),
                         color = Color.White, fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -2948,7 +2990,7 @@ fun StreamRoomScreen(
                     Icon(Icons.Outlined.ChatBubbleOutline, null,
                         tint = Color(0xFFA3A3A3), modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Diga oi...", color = Color(0xFFA3A3A3),
+                    Text(trRaw("Diga oi..."), color = Color(0xFFA3A3A3),
                         fontSize = 18.sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -2964,7 +3006,7 @@ fun StreamRoomScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Default.Favorite, "Curtir",
+                            Icons.Default.Favorite, trRaw("Curtir"),
                             tint = if (isLiked) Color(0xFFFF4949) else Color(0xFFF87171),
                             modifier = Modifier.size(20.dp),
                         )
@@ -2978,7 +3020,7 @@ fun StreamRoomScreen(
                             .clickable { showGiftModal = true },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.CardGiftcard, "Presente",
+                        Icon(Icons.Default.CardGiftcard, trRaw("Presente"),
                             tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     // Chat privado — p-1 MessageIcon w-5 white/80 + dot vermelho
@@ -2987,7 +3029,7 @@ fun StreamRoomScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Outlined.Message, "Chat privado",
+                            Icons.AutoMirrored.Outlined.Message, trRaw("Chat privado"),
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(20.dp),
                         )
@@ -3072,7 +3114,7 @@ fun StreamRoomScreen(
                         decorationBox = { inner ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (chatInput.isEmpty()) {
-                                    Text("Diga oi...", color = Color(0xFF737373),
+                                    Text(trRaw("Diga oi..."), color = Color(0xFF737373),
                                         fontSize = 14.sp)
                                 }
                                 inner()
@@ -3090,7 +3132,7 @@ fun StreamRoomScreen(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.EmojiEmotions, "Emojis",
+                    Icon(Icons.Outlined.EmojiEmotions, trRaw("Emojis"),
                         tint = Color(0xFF525252), modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(6.dp))
@@ -3104,7 +3146,7 @@ fun StreamRoomScreen(
                         .clickable(enabled = chatInput.isNotBlank()) { sendMessage() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "Enviar",
+                    Icon(Icons.AutoMirrored.Filled.Send, trRaw("Enviar"),
                         tint = if (chatInput.isNotBlank()) Color.White
                                else Color(0xFFA3A3A3),
                         modifier = Modifier.size(16.dp))
@@ -3116,7 +3158,7 @@ fun StreamRoomScreen(
                         .clickable { chatOpen = false; chatInput = ""; focusManager.clearFocus() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.KeyboardArrowDown, "Fechar",
+                    Icon(Icons.Default.KeyboardArrowDown, trRaw("Fechar"),
                         tint = Color(0xFFA3A3A3), modifier = Modifier.size(16.dp))
                 }
             }
@@ -3139,7 +3181,7 @@ fun StreamRoomScreen(
                         .clickable { showEmojiPicker = false },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Emojis", color = Color(0xFF374151), fontSize = 12.sp,
+                    Text(trRaw("Emojis"), color = Color(0xFF374151), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold)
                 }
                 EmojiPicker(
@@ -3177,7 +3219,7 @@ fun StreamRoomScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            label.ifBlank { (gift["name"] ?: "Presente").toString() },
+                            label.ifBlank { (gift["name"] ?: trRaw("Presente")).toString() },
                             color = Color.White, fontSize = 10.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -3274,15 +3316,15 @@ fun StreamRoomScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    if (inv["type"] == "call") "📞 Convite de chamada" else "🤝 Convite para live",
+                    if (inv["type"] == "call") trRaw("📞 Convite de chamada") else trRaw("🤝 Convite para live"),
                     color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     buildString {
-                        append((inv["fromName"] ?: "Usuário").toString())
-                        append(if (inv["type"] == "call") " convidou você para uma chamada"
-                               else " convidou você para a live")
+                        append((inv["fromName"] ?: trRaw("Usuário")).toString())
+                        append(if (inv["type"] == "call") trRaw(" convidou você para uma chamada")
+                               else trRaw(" convidou você para a live"))
                     },
                     color = Color(0xFFD4D4D8), fontSize = 12.sp,
                     textAlign = TextAlign.Center,
@@ -3309,7 +3351,7 @@ fun StreamRoomScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Recusar", color = Color.White,
+                        Text(trRaw("Recusar"), color = Color.White,
                             fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                     // Aceitar — web: bg-green-500
@@ -3332,7 +3374,7 @@ fun StreamRoomScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Aceitar", color = Color.White,
+                        Text(trRaw("Aceitar"), color = Color.White,
                             fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -3363,7 +3405,7 @@ fun StreamRoomScreen(
                 avatarUrl = (m["avatarUrl"] ?: m["avatar"] ?: "").toString(),
                 frameId = run {
                     val f = (m["activeFrameId"] ?: m["avatarFrameId"] ?: m["frameId"]?.toString())?.toString()
-                    f?.takeIf { it.isNotBlank() }
+                    f?.takeIf { it.isNotBlank() }.orEmpty()
                 },
                 level = (m["level"] as? Number)?.toInt() ?: 1,
                 value = (m["value"] as? Number)?.toInt() 
@@ -3371,7 +3413,7 @@ fun StreamRoomScreen(
                     ?: (m["coins"] as? Number)?.toInt() 
                     ?: (m["totalCoins"] as? Number)?.toInt() 
                     ?: (m["contribution"] as? Number)?.toInt() ?: 0,
-                quality = (m["quality"] as? Number)?.toInt(),
+                quality = (m["quality"] as? Number)?.toInt() ?: 0,
             )
         },
         moderatorIds = moderatorIds.toList(),
@@ -3429,16 +3471,16 @@ fun StreamRoomScreen(
             // No LiveKit a troca de câmera é feita trocando a track local;
             // por ora avisa que não está disponível no caminho ao vivo.
             toast = ToastData(
-                "Troca de câmera não disponível na transmissão LiveKit.",
+                trRaw("Troca de câmera não disponível na transmissão LiveKit."),
                 ToastType.INFO,
             )
         },
         onToast = { msg, type -> toast = ToastData(msg, type) },
         onReport = {
-            showToast("Denúncia enviada. Obrigado pelo feedback!", ToastType.SUCCESS)
+            showToast(trRaw("Denúncia enviada. Obrigado pelo feedback!"), ToastType.SUCCESS)
         },
         onHelp = {
-            showToast("Central de ajuda: livego.lat/ajuda", ToastType.INFO)
+            showToast(trRaw("Central de ajuda: livego.lat/ajuda"), ToastType.INFO)
         },
     )
     com.livego.app.ui.screens.TranslationSettingsModal(
@@ -3497,7 +3539,7 @@ fun StreamRoomScreen(
             streamId = streamId,
             mode = mode,
             currentUser = user,
-            onInviteSent = { u -> toast = ToastData("Convite enviado para ${u.name}", ToastType.SUCCESS) },
+            onInviteSent = { u -> toast = ToastData(trRaw("Convite enviado para ${u.name}"), ToastType.SUCCESS) },
             onOpenTimerSettings = { },
             onToast = { msg, type -> toast = ToastData(msg, type) },
         )
@@ -3735,13 +3777,13 @@ internal fun StreamChatItem(
                     Text("⚠️", fontSize = 12.sp)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        msg.message ?: "${msg.violationUserName ?: msg.violationUserId} violou as regras",
+                        msg.message ?: trRaw("${msg.violationUserName ?: msg.violationUserId} violou as regras"),
                         color = Color(0xFFFECACA), fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Banir",
+                        trRaw("Banir"),
                         color = Color.White, fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(999.dp))
@@ -3759,7 +3801,7 @@ internal fun StreamChatItem(
             val cur = currentUser ?: return
             val entryUser = User(
                 id = msg.userId ?: "",
-                name = msg.user ?: "Alguém",
+                name = msg.user ?: trRaw("Alguém"),
                 avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
                 avatar = msg.avatar.ifBlank { msg.avatarUrl },
                 level = msg.level ?: 1,
@@ -3840,7 +3882,7 @@ internal fun StreamChatItem(
                 ) {
                     Text("🎙️", fontSize = 10.sp)
                     Spacer(Modifier.width(4.dp))
-                    Text("${msg.user ?: "Legenda"}:", color = Color(0xFF67E8F9),
+                    Text("${msg.user ?: trRaw("Legenda")}:", color = Color(0xFF67E8F9),
                         fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(4.dp))
                     Text(
@@ -3937,7 +3979,7 @@ internal fun StreamChatItem(
                                         else {
                                             translating = true
                                             scope.launch {
-                                                val res = com.livego.app.services.translateText(rawMsg, "pt")
+                                                val res = com.livego.app.services.translateText(rawMsg, trRaw("pt"))
                                                 translating = false
                                                 if (res != null) { translatedText = res; showTranslated = true }
                                             }
@@ -3968,7 +4010,7 @@ internal fun StreamChatItem(
                                     .padding(horizontal = 3.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("Adm", color = Color.White, fontSize = 6.sp,
+                                Text(trRaw("Adm"), color = Color.White, fontSize = 6.sp,
                                     fontWeight = FontWeight.Black)
                             }
                         }
@@ -4013,7 +4055,7 @@ internal fun SystemPill(
     bg: Color,
     border: Color,
     text: String,
-    prefix: String? = "Sistema:",
+    prefix: String? = trRaw("Sistema:"),
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -4081,7 +4123,7 @@ internal fun LevelPill(level: Int) {
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Lvl. $level", color = Color.White, fontSize = 9.sp,
+        Text(trRaw("Lvl. $level"), color = Color.White, fontSize = 9.sp,
             fontWeight = FontWeight.Black)
     }
 }
@@ -4152,11 +4194,11 @@ private fun AgeVerifyDialog(onVerified: () -> Unit, onExit: () -> Unit) {
         ) {
             Text("🔞", fontSize = 40.sp)
             Spacer(Modifier.height(12.dp))
-            Text("Verificação etária", color = Color.White,
+            Text(trRaw("Verificação etária"), color = Color.White,
                 fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Para assistir a este conteúdo, confirme que você tem 18 anos ou mais.",
+                trRaw("Para assistir a este conteúdo, confirme que você tem 18 anos ou mais."),
                 color = MutedTxt, fontSize = 14.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
@@ -4166,12 +4208,12 @@ private fun AgeVerifyDialog(onVerified: () -> Unit, onExit: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBD00FF)),
             ) {
-                Text("Confirmar — tenho 18+", color = Color.White,
+                Text(trRaw("Confirmar — tenho 18+"), color = Color.White,
                     fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onExit) {
-                Text("Sair", color = MutedTxt)
+                Text(trRaw("Sair"), color = MutedTxt)
             }
         }
     }
@@ -4246,7 +4288,7 @@ internal fun BoxScope.StreamUserActionModal(
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                user.name ?: user.username ?: "usuário",
+                user.name ?: user.username ?: trRaw("usuário"),
                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -4266,19 +4308,19 @@ internal fun BoxScope.StreamUserActionModal(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ModalStatRow("Nível") { ModalLevelBadge(displayLevel) }
-                ModalStatRow("Seguidores") {
+                ModalStatRow(trRaw("Nível")) { ModalLevelBadge(displayLevel) }
+                ModalStatRow(trRaw("Seguidores")) {
                     Text("${user.fans}", color = Color(0xFFE4E4E7),
                         fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
-                ModalStatRow("Função") {
+                ModalStatRow(trRaw("Função")) {
                     when {
                         isStreamer -> Box(
                             Modifier.clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF26E3FF))
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
-                            Text("HOST", color = Color(0xFF09090B), fontSize = 9.sp,
+                            Text(trRaw("HOST"), color = Color(0xFF09090B), fontSize = 9.sp,
                                 fontWeight = FontWeight.Black)
                         }
                         isAlreadyModerator -> Box(
@@ -4290,14 +4332,14 @@ internal fun BoxScope.StreamUserActionModal(
                                 )
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
-                            Text("ADM", color = Color.White, fontSize = 9.sp,
+                            Text(trRaw("ADM"), color = Color.White, fontSize = 9.sp,
                                 fontWeight = FontWeight.Black)
                         }
-                        else -> Text("Usuário", color = Color(0xFFD4D4D8),
+                        else -> Text(trRaw("Usuário"), color = Color(0xFFD4D4D8),
                             fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                ModalStatRow("Emblemas") {
+                ModalStatRow(trRaw("Emblemas")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         ModalLevelBadge(displayLevel)
@@ -4310,7 +4352,7 @@ internal fun BoxScope.StreamUserActionModal(
                                 )
                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                         ) {
-                            Text("VIP", color = Color(0xFF09090B), fontSize = 8.sp,
+                            Text(trRaw("VIP"), color = Color(0xFF09090B), fontSize = 8.sp,
                                 fontWeight = FontWeight.Black)
                         }
                     }
@@ -4321,10 +4363,10 @@ internal fun BoxScope.StreamUserActionModal(
             // Grid 2x2 + botao full-width — web: grid-cols-2 gap-2.5
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ModalGridButton("👤", "Ver perfil", Modifier.weight(1f)) {
+                    ModalGridButton("👤", trRaw("Ver perfil"), Modifier.weight(1f)) {
                         onViewProfile(user.id)
                     }
-                    ModalGridButton("@", "Mencionar", Modifier.weight(1f)) {
+                    ModalGridButton("@", trRaw("Mencionar"), Modifier.weight(1f)) {
                         onMention(user.name ?: user.username ?: user.id)
                     }
                 }
@@ -4332,7 +4374,7 @@ internal fun BoxScope.StreamUserActionModal(
                     // Colocar como Administrador — só o host (canManageMods)
                     ModalGridButton(
                         if (isAlreadyModerator) "⭐" else "🌟",
-                        if (isAlreadyModerator) "Remover admin" else "Tornar admin",
+                        if (isAlreadyModerator) trRaw("Remover admin") else trRaw("Tornar admin"),
                         Modifier.weight(1f),
                         enabled = canManageMods,
                         accent = if (isAlreadyModerator) Color(0xFFC084FC)
@@ -4341,7 +4383,7 @@ internal fun BoxScope.StreamUserActionModal(
                     // Silenciar / Reativar — canMute
                     ModalGridButton(
                         if (isMuted) "🎙️" else "🔇",
-                        if (isMuted) "Reativar voz" else "Silenciar",
+                        if (isMuted) trRaw("Reativar voz") else trRaw("Silenciar"),
                         Modifier.weight(1f),
                         enabled = canMute,
                         accent = if (isMuted) Color(0xFF34D399) else Color(0xFFFBBF24),
@@ -4365,7 +4407,7 @@ internal fun BoxScope.StreamUserActionModal(
                         Text(if (isProtected) "🛡️" else "🚫",
                             fontSize = 16.sp)
                         Text(
-                            if (isProtected) "Host" else "Expulsar",
+                            if (isProtected) trRaw("Host") else trRaw("Expulsar"),
                             color = Color(0xFFD4D4D8), fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                         )
@@ -4403,7 +4445,7 @@ internal fun ModalLevelBadge(level: Int) {
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Lvl. $level", color = text, fontSize = 9.sp,
+        Text(trRaw("Lvl. $level"), color = text, fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold)
     }
 }
@@ -4525,7 +4567,7 @@ internal fun StreamToolsModal(
 
     fun giftKey(g: Map<String, Any?>) =
         (g["id"] ?: g["_id"] ?: g["name"] ?: "").toString()
-    fun giftName(g: Map<String, Any?>) = (g["name"] ?: "Presente").toString()
+    fun giftName(g: Map<String, Any?>) = (g["name"] ?: trRaw("Presente")).toString()
     fun giftIcon(g: Map<String, Any?>): String {
         val ic = (g["icon"] ?: g["emoji"] ?: "").toString()
         return ic.ifBlank { "🎁" }
@@ -4538,23 +4580,23 @@ internal fun StreamToolsModal(
     fun toggleHostNotice() {
         val next = !hostNoticeActive
         if (next && hostNoticeText.isBlank()) {
-            toast(ToastType.ERROR, "Digite o texto da plaquinha antes de ativar.")
+            toast(ToastType.ERROR, trRaw("Digite o texto da plaquinha antes de ativar."))
             return
         }
         onHostNoticeToggle(next)
         toast(if (next) ToastType.SUCCESS else ToastType.INFO,
-            if (next) "Plaquinha ativada no chat!" else "Plaquinha desativada.")
+            if (next) trRaw("Plaquinha ativada no chat!") else trRaw("Plaquinha desativada."))
     }
 
     // Web: handleSaveHostNoticeText
     fun saveHostNotice() {
         val trimmed = hostNoticeText.trim()
         if (trimmed.isEmpty()) {
-            toast(ToastType.ERROR, "Digite o texto da plaquinha primeiro.")
+            toast(ToastType.ERROR, trRaw("Digite o texto da plaquinha primeiro."))
             return
         }
         onHostNoticeSave(trimmed)
-        toast(ToastType.SUCCESS, "Texto da plaquinha salvo!")
+        toast(ToastType.SUCCESS, trRaw("Texto da plaquinha salvo!"))
     }
 
     // Web: handleToggleGift
@@ -4563,7 +4605,7 @@ internal fun StreamToolsModal(
             isSel(g) -> selGifts.filter { giftKey(it.first) != giftKey(g) }
             selGifts.size < MAX_PINNED_GIFTS -> selGifts + (g to giftName(g))
             else -> {
-                toast(ToastType.ERROR, "Limite de $MAX_PINNED_GIFTS presentes fixados atingido.")
+                toast(ToastType.ERROR, trRaw("Limite de $MAX_PINNED_GIFTS presentes fixados atingido."))
                 selGifts
             }
         }
@@ -4572,14 +4614,14 @@ internal fun StreamToolsModal(
     // Web: handleSavePinnedGifts
     fun savePinnedGifts() {
         if (selGifts.isEmpty()) {
-            toast(ToastType.ERROR, "Selecione ao menos um presente para fixar na tela.")
+            toast(ToastType.ERROR, trRaw("Selecione ao menos um presente para fixar na tela."))
             return
         }
         val normalized = selGifts.map { (g, label) ->
             g to label.trim().ifBlank { giftName(g) }
         }
         onSavePinnedGifts(normalized)
-        toast(ToastType.SUCCESS, "${normalized.size} presente(s) fixado(s) na tela!")
+        toast(ToastType.SUCCESS, trRaw("${normalized.size} presente(s) fixado(s) na tela!"))
         onClose()
     }
 
@@ -4587,7 +4629,7 @@ internal fun StreamToolsModal(
     fun removePinnedGifts() {
         onSavePinnedGifts(emptyList())
         selGifts = emptyList()
-        toast(ToastType.INFO, "Presentes fixados removidos da tela.")
+        toast(ToastType.INFO, trRaw("Presentes fixados removidos da tela."))
         onClose()
     }
 
@@ -4615,7 +4657,7 @@ internal fun StreamToolsModal(
             ) {
                 // ── Header: "Ferramentas" + X ───────────────────────
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ferramentas", color = Color.White, fontSize = 20.sp,
+                    Text(trRaw("Ferramentas"), color = Color.White, fontSize = 20.sp,
                         fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Box(
@@ -4653,10 +4695,10 @@ internal fun StreamToolsModal(
                             }
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Placa de Notificação", color = Color.White,
+                                Text(trRaw("Placa de Notificação"), color = Color.White,
                                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    if (hostNoticeActive) "● Ativa no Chat" else "Desativada",
+                                    if (hostNoticeActive) trRaw("● Ativa no Chat") else trRaw("Desativada"),
                                     color = if (hostNoticeActive) Color(0xFF34D399)
                                         else Color(0xFF6B7280),
                                     fontSize = 10.sp, fontWeight = FontWeight.Medium,
@@ -4674,7 +4716,7 @@ internal fun StreamToolsModal(
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             if (hostNoticeText.isEmpty()) {
-                                Text("Digite o aviso que será enviado no chat...",
+                                Text(trRaw("Digite o aviso que será enviado no chat..."),
                                     color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                             androidx.compose.foundation.text.BasicTextField(
@@ -4726,22 +4768,22 @@ internal fun StreamToolsModal(
                                 .clickable { saveHostNotice() },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("SALVAR TEXTO", color = Color.White, fontSize = 12.sp,
+                            Text(trRaw("SALVAR TEXTO"), color = Color.White, fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                         }
                     }
 
                     // ── 2. Ferramentas de Interação ─────────────────
-                    ToolsSectionCard("Ferramentas de Interação") {
+                    ToolsSectionCard(trRaw("Ferramentas de Interação")) {
                         ToolGrid(listOf(
-                            ToolItem(ToolIcons.CoHost, "Co-host") { onCoHost() },
-                            ToolItem(ToolIcons.Invite, "Convidar") { onInvite() },
-                            ToolItem(ToolIcons.Call, "Chamada", hasDot = true) { onCall() },
-                            ToolItem(ToolIcons.Battle, if (isPKBattleActive) "Encerrar PK" else "Batalha") {
+                            ToolItem(ToolIcons.CoHost, trRaw("Co-host")) { onCoHost() },
+                            ToolItem(ToolIcons.Invite, trRaw("Convidar")) { onInvite() },
+                            ToolItem(ToolIcons.Call, trRaw("Chamada"), hasDot = true) { onCall() },
+                            ToolItem(ToolIcons.Battle, if (isPKBattleActive) trRaw("Encerrar PK") else trRaw("Batalha")) {
                                 if (isPKBattleActive && onEndPKBattle != null) onEndPKBattle()
                                 else onBattle()
                             },
-                            ToolItem(ToolIcons.ChatBubble, "Roleta no Chat",
+                            ToolItem(ToolIcons.ChatBubble, trRaw("Roleta no Chat"),
                                 isActive = rouletteNotify) { onToggleRouletteNotify() },
                         ))
                     }
@@ -4758,7 +4800,7 @@ internal fun StreamToolsModal(
                                     RoundedCornerShape(22.dp))
                                 .padding(14.dp),
                         ) {
-                            Text("Conversa por Vídeo", color = Color(0xFF9CA3AF), fontSize = 13.sp,
+                            Text(trRaw("Conversa por Vídeo"), color = Color(0xFF9CA3AF), fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(start = 6.dp, bottom = 16.dp))
                             participationRequests.forEach { req ->
@@ -4772,11 +4814,11 @@ internal fun StreamToolsModal(
                                     UserAvatarUrl(req.guestAvatar, req.guestName, size = 36.dp)
                                     Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(req.guestName.ifBlank { "Convidado" },
+                                        Text(req.guestName.ifBlank { trRaw("Convidado") },
                                             color = Color.White, fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold, maxLines = 1,
                                             overflow = TextOverflow.Ellipsis)
-                                        Text("quer entrar no vídeo", color = Color(0xFF9CA3AF),
+                                        Text(trRaw("quer entrar no vídeo"), color = Color(0xFF9CA3AF),
                                             fontSize = 11.sp)
                                     }
                                     Spacer(Modifier.width(6.dp))
@@ -4791,7 +4833,7 @@ internal fun StreamToolsModal(
                                             .padding(horizontal = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text("Aceitar", color = Color.White, fontSize = 11.sp,
+                                        Text(trRaw("Aceitar"), color = Color.White, fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(Modifier.width(6.dp))
@@ -4802,7 +4844,7 @@ internal fun StreamToolsModal(
                                             .padding(horizontal = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text("Recusar", color = Color(0xFFD1D5DB), fontSize = 11.sp,
+                                        Text(trRaw("Recusar"), color = Color(0xFFD1D5DB), fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold)
                                     }
                                 }
@@ -4829,7 +4871,7 @@ internal fun StreamToolsModal(
                                         Text(name, color = Color.White, fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold, maxLines = 1,
                                             overflow = TextOverflow.Ellipsis)
-                                        Text("ao vivo na chamada", color = Color(0xFF4ADE80),
+                                        Text(trRaw("ao vivo na chamada"), color = Color(0xFF4ADE80),
                                             fontSize = 11.sp)
                                     }
                                     Box(
@@ -4839,7 +4881,7 @@ internal fun StreamToolsModal(
                                             .padding(horizontal = 12.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text("Remover", color = Color(0xFFFCA5A5), fontSize = 11.sp,
+                                        Text(trRaw("Remover"), color = Color(0xFFFCA5A5), fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold)
                                     }
                                 }
@@ -4848,31 +4890,31 @@ internal fun StreamToolsModal(
                     }
 
                     // ── 4. Ferramentas de Âncora (ordem do web) ─────
-                    ToolsSectionCard("Ferramentas de Âncora") {
+                    ToolsSectionCard(trRaw("Ferramentas de Âncora")) {
                         ToolGrid(listOf(
                             // Plaquinha — atalho: rola até o card da plaquinha
-                            ToolItem(ToolIcons.Sign, "Plaquinha", isActive = hostNoticeActive) {
+                            ToolItem(ToolIcons.Sign, trRaw("Plaquinha"), isActive = hostNoticeActive) {
                                 scope.launch { scrollState.animateScrollTo(0) }
                             },
-                            ToolItem(ToolIcons.Beautify, "Embelezar", hasDot = true) { onBeauty() },
-                            ToolItem(if (micMuted) ToolIcons.MicOff else ToolIcons.Mic, "Microfone",
+                            ToolItem(ToolIcons.Beautify, trRaw("Embelezar"), hasDot = true) { onBeauty() },
+                            ToolItem(if (micMuted) ToolIcons.MicOff else ToolIcons.Mic, trRaw("Microfone"),
                                 isActive = !micMuted) { onToggleMic() },
-                            ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, "Som",
+                            ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn, trRaw("Som"),
                                 isActive = !soundMuted) { onToggleSound() },
-                            ToolItem(ToolIcons.SwitchCamera, "Trocar Câm") { onSwitchCamera?.invoke() },
-                            ToolItem(ToolIcons.Moderate, "Moderar", isActive = isModerationActive) {
+                            ToolItem(ToolIcons.SwitchCamera, trRaw("Trocar Câm")) { onSwitchCamera?.invoke() },
+                            ToolItem(ToolIcons.Moderate, trRaw("Moderar"), isActive = isModerationActive) {
                                 onToggleModeration()
                             },
-                            ToolItem(ToolIcons.Clarity, "Clareza") { onClarity() },
+                            ToolItem(ToolIcons.Clarity, trRaw("Clareza")) { onClarity() },
                             ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() },
-                            ToolItem(ToolIcons.Invite, "Seguir Auto", isActive = autoFollowEnabled) {
+                            ToolItem(ToolIcons.Invite, trRaw("Seguir Auto"), isActive = autoFollowEnabled) {
                                 onToggleAutoFollow()
                             },
-                            ToolItem(ToolIcons.Invite, "Convite Auto", isActive = autoInviteEnabled) {
+                            ToolItem(ToolIcons.Invite, trRaw("Convite Auto"), isActive = autoInviteEnabled) {
                                 onToggleAutoInvite()
                             },
-                            ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() },
-                            ToolItem(ToolIcons.Share, "Compartilhar") { onShare() },
+                            ToolItem(ToolIcons.Translate, trRaw("Tradução")) { onTranslation() },
+                            ToolItem(ToolIcons.Share, trRaw("Compartilhar")) { onShare() },
                         ))
                     }
 
@@ -4884,14 +4926,14 @@ internal fun StreamToolsModal(
                             .border(1.dp, Color.White.copy(alpha = 0.02f), RoundedCornerShape(22.dp))
                             .padding(14.dp),
                     ) {
-                        Text("Presentes Fixados na Tela", color = Color(0xFF9CA3AF),
+                        Text(trRaw("Presentes Fixados na Tela"), color = Color(0xFF9CA3AF),
                             fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(start = 6.dp))
-                        Text("Selecione até $MAX_PINNED_GIFTS presentes para fixá-los no canto da transmissão, como no Guzzcast.",
+                        Text(trRaw("Selecione até $MAX_PINNED_GIFTS presentes para fixá-los no canto da transmissão, como no Guzzcast."),
                             color = Color(0xFF6B7280), fontSize = 11.sp,
                             modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 12.dp))
                         if (gifts.isEmpty()) {
-                            Text("Nenhum presente disponível.", color = Color(0xFF6B7280),
+                            Text(trRaw("Nenhum presente disponível."), color = Color(0xFF6B7280),
                                 fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
                         } else {
                             Column(
@@ -4948,7 +4990,7 @@ internal fun StreamToolsModal(
                                     }
                                 }
                             }
-                            Text("Selecionados: ${selGifts.size}/$MAX_PINNED_GIFTS",
+                            Text(trRaw("Selecionados: ${selGifts.size}/$MAX_PINNED_GIFTS"),
                                 color = Color(0xFF6B7280), fontSize = 11.sp,
                                 modifier = Modifier.padding(start = 6.dp, top = 8.dp))
                         }
@@ -4977,7 +5019,7 @@ internal fun StreamToolsModal(
                                         contentAlignment = Alignment.CenterStart,
                                     ) {
                                         if (label.isEmpty()) {
-                                            Text("Nome: ${giftName(g)}", color = Color(0xFF6B7280),
+                                            Text(trRaw("Nome: ${giftName(g)}"), color = Color(0xFF6B7280),
                                                 fontSize = 12.sp)
                                         }
                                         androidx.compose.foundation.text.BasicTextField(
@@ -5014,7 +5056,7 @@ internal fun StreamToolsModal(
                                     .clickable(enabled = selGifts.isNotEmpty()) { savePinnedGifts() },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("FIXAR NA TELA (${selGifts.size}/$MAX_PINNED_GIFTS)",
+                                Text(trRaw("FIXAR NA TELA (${selGifts.size}/$MAX_PINNED_GIFTS)"),
                                     color = Color.White.copy(alpha = if (selGifts.isEmpty()) 0.4f else 1f),
                                     fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp)
@@ -5026,7 +5068,7 @@ internal fun StreamToolsModal(
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("REMOVER",
+                                Text(trRaw("REMOVER"),
                                     color = Color(0xFFD1D5DB).copy(
                                         alpha = if (pinnedGifts.isEmpty()) 0.4f else 1f
                                     ),
@@ -5037,26 +5079,26 @@ internal fun StreamToolsModal(
                     }
                 } else {
                     // ── Espectador: Ações do Espectador ─────────────
-                    ToolsSectionCard("Ações do Espectador") {
+                    ToolsSectionCard(trRaw("Ações do Espectador")) {
                         val spectatorTools = buildList {
                             if (onRequestParticipation != null) {
                                 add(
                                     ToolItem(
                                         ToolIcons.Call,
-                                        participationLabel.ifBlank { "Participe por vídeo" },
+                                        participationLabel.ifBlank { trRaw("Participe por vídeo") },
                                         isActive = isParticipationActive,
                                         enabled = !isParticipationActive,
                                         onClick = { onRequestParticipation?.invoke() },
                                     )
                                 )
                             }
-                            add(ToolItem(ToolIcons.Share, "Compartilhar") { onShare() })
+                            add(ToolItem(ToolIcons.Share, trRaw("Compartilhar")) { onShare() })
                             add(ToolItem(if (soundMuted) ToolIcons.SoundOff else ToolIcons.SoundOn,
-                                "Som", isActive = !soundMuted) { onToggleSound() })
+                                trRaw("Som"), isActive = !soundMuted) { onToggleSound() })
                             add(ToolItem(ToolIcons.ChatBubble, "Chat", hasDot = true) { onPrivateChat() })
-                            add(ToolItem(ToolIcons.Translate, "Tradução") { onTranslation() })
-                            add(ToolItem(ToolIcons.Report, "Denunciar") { onReport() })
-                            add(ToolItem(ToolIcons.Help, "Ajuda") { onHelp() })
+                            add(ToolItem(ToolIcons.Translate, trRaw("Tradução")) { onTranslation() })
+                            add(ToolItem(ToolIcons.Report, trRaw("Denunciar")) { onReport() })
+                            add(ToolItem(ToolIcons.Help, trRaw("Ajuda")) { onHelp() })
                         }
                         ToolGrid(spectatorTools)
                     }

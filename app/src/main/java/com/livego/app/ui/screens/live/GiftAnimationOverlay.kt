@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +38,7 @@ fun GiftAnimationOverlay(
     onAnimationEnd: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val resolvedName = giftName.ifEmpty { giftPayload?.giftName ?: "Presente" }
+    val resolvedName = giftName.ifEmpty { giftPayload?.giftName ?: trRaw("Presente") }
     val resolvedSender = fromUserName.ifEmpty { giftPayload?.fromUserName ?: "" }
     val resolvedAvatar = ""
     val resolvedQty = quantity.coerceAtLeast(1)
@@ -92,14 +94,14 @@ fun GiftAnimationOverlay(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    resolvedSender.ifBlank { "Usuário" },
+                    resolvedSender.ifBlank { trRaw("Usuário") },
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
                 )
                 Text(
-                    "enviou ${resolvedName}",
+                    trRaw("enviou ${resolvedName}"),
                     color = Color(0xFFD4D4D8),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium
@@ -113,7 +115,7 @@ fun GiftAnimationOverlay(
             Spacer(Modifier.width(8.dp))
             // multiplicador
             Text(
-                "x$resolvedQty",
+                trRaw("x$resolvedQty"),
                 color = Color(0xFFFACC15),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,

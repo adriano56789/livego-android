@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.chatkeyboard
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +46,7 @@ import androidx.compose.ui.unit.sp
 fun LiveChatKeyboardBar(
     onSendMessage: (String, Boolean) -> Unit = { _, _ -> },
     onOffsetChange: ((Int, Boolean) -> Unit)? = null,
-    placeholder: String = "Diga oi...",
+    placeholder: String = trRaw("Diga oi..."),
     isOpen: Boolean? = null,
     onOpenChange: ((Boolean) -> Unit)? = null,
     keyboardHeight: Dp = 280.dp,

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,12 +57,12 @@ private data class Theme(
 private fun themeFor(accent: InAppAccent): Theme = when (accent) {
     InAppAccent.LIVE -> Theme(
         ringColors = listOf(Color(0xFFFF2D55), Color(0xFFFF6B35), Color(0xFFFFD60A)),
-        badgeBg = null, badgeColor = null, badgeText = "AO VIVO",
+        badgeBg = null, badgeColor = null, badgeText = trRaw("AO VIVO"),
         actionBrush = Brush.horizontalGradient(listOf(Color(0xFFFF2D55), Color(0xFFFF6B35)))
     )
     InAppAccent.INVITE -> Theme(
         ringColors = listOf(Color(0xFF26E3FF), Color(0xFF7C3AED), Color(0xFFFF2D9B)),
-        badgeBg = null, badgeColor = null, badgeText = "CONVITE",
+        badgeBg = null, badgeColor = null, badgeText = trRaw("CONVITE"),
         actionBrush = Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
     )
     InAppAccent.PK -> Theme(
@@ -184,7 +186,7 @@ fun InAppNotificationBanner(
         val extra = notifications.size - visible.size
         if (extra > 0) {
             Box(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.7f)).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text("+$extra mais", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("+$extra mais"), color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

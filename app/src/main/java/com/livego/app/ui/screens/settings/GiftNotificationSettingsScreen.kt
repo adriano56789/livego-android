@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -45,19 +47,19 @@ fun GiftNotificationSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color(0xFFD1D5DB))
             }
-            Text("Notificações de presentes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center), maxLines = 1)
+            Text(trRaw("Notificações de presentes"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center), maxLines = 1)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Escolha quais presentes disparam notificações.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+            Text(trRaw("Escolha quais presentes disparam notificações."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
 
             if (!isVip) {
                 Row(
                     Modifier.fillMaxWidth().background(Color(0xFF854D0E).copy(alpha = 0.5f)).border(1.dp, Color(0xFFA16207), RoundedCornerShapeAdapter).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Receba todos os presentes como notificação", color = Color(0xFFFCD34D), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(trRaw("Receba todos os presentes como notificação"), color = Color(0xFFFCD34D), fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Box(Modifier.clip(RoundedCornerShapeAdapter).background(Color(0xFFF59E0B)).clickable { onSubscribeVip() }.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        Text("Assinar VIP", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Assinar VIP"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -66,7 +68,7 @@ fun GiftNotificationSettingsScreen(
                 Modifier.fillMaxWidth().background(Color(0xFF14532D).copy(alpha = 0.5f)).border(1.dp, Color(0xFF166534), RoundedCornerShapeAdapter).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("✅ $enabledCount de ${gifts.size} presentes ativados", color = Color(0xFF86EFAC), fontSize = 14.sp)
+                Text(trRaw("✅ $enabledCount de ${gifts.size} presentes ativados"), color = Color(0xFF86EFAC), fontSize = 14.sp)
             }
 
             if (isLoading) {
@@ -93,7 +95,7 @@ fun GiftNotificationSettingsScreen(
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(gift.name, color = Color.White, fontSize = 16.sp)
-                                    if (gift.isEffect) Text("VIP", color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    if (gift.isEffect) Text(trRaw("VIP"), color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 if (gift.price != null) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

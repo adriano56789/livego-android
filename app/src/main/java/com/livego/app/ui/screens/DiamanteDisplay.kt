@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +43,7 @@ fun DiamanteDisplay(
             .padding(24.dp)
     ) {
         Column {
-            Text("MEUS DIAMANTES", color = Color(0xFF8E9196), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(trRaw("MEUS DIAMANTES"), color = Color(0xFF8E9196), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -58,7 +60,7 @@ fun DiamanteDisplay(
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(formatted, color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.Black)
-                    Text("diamantes", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("diamantes"), color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

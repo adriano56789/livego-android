@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +52,7 @@ fun PandaBlueCardCheckout(
                     drawPath(p, color = Color(0xFFD1D5DB), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                 }
             }
-            Text("Pagamento com Cartão", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+            Text(trRaw("Pagamento com Cartão"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         }
 
         Column(modifier = Modifier.weight(1f).padding(horizontal = 20.dp)) {
@@ -66,8 +68,8 @@ fun PandaBlueCardCheckout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Pacote selecionado", color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Text("$formatted diamantes", color = Color(0xFFFBBF24), fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("Pacote selecionado"), color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("$formatted diamantes"), color = Color(0xFFFBBF24), fontSize = 22.sp, fontWeight = FontWeight.Black)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -92,7 +94,7 @@ fun PandaBlueCardCheckout(
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Voltar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Voltar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 isLoading -> Column(
@@ -105,7 +107,7 @@ fun PandaBlueCardCheckout(
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.height(16.dp))
-                    Text("Carregando checkout seguro…", color = Color(0xFF6B7280), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Carregando checkout seguro…"), color = Color(0xFF6B7280), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 else -> {
                     // área do CreditCardForm do PandaBlue Fragments SDK.
@@ -119,9 +121,10 @@ fun PandaBlueCardCheckout(
                             .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
                             .padding(20.dp)
                     ) {
-                        Text("Formulário de cartão", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Formulário de cartão"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(16.dp))
                         listOf("Número do cartão", "Validade (MM/AA)", "CVV", "Parcelas").forEach { f ->
+                            val label = trRaw(f)
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -133,7 +136,7 @@ fun PandaBlueCardCheckout(
                                     .padding(horizontal = 14.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
-                                Text(f, color = Color(0xFF4B5563), fontSize = 14.sp)
+                                Text(label, color = Color(0xFF4B5563), fontSize = 14.sp)
                             }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -145,7 +148,7 @@ fun PandaBlueCardCheckout(
                                 .padding(vertical = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Pagar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Pagar"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -153,7 +156,7 @@ fun PandaBlueCardCheckout(
         }
 
         // footer
-        Text("🔒 Pagamento seguro processado pela PandaBlue", color = Color(0xFF4B5563), fontSize = 11.sp, fontWeight = FontWeight.Medium,
+        Text(trRaw("🔒 Pagamento seguro processado pela PandaBlue"), color = Color(0xFF4B5563), fontSize = 11.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

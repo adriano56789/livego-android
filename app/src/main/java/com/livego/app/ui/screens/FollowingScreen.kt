@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,9 +27,9 @@ import com.livego.app.ui.screens.icons.FriendRequestListIcon
 // Réplica de components/FansScreen.tsx / FollowingScreen.tsx — lista de usuários (fans ou seguindo).
 @Composable
 fun UserListScreen(
-    title: String = "Fans",
+    title: String = trRaw("Fans"),
     users: List<WebListedUser> = emptyList(),
-    emptyText: String = "Nenhum usuário ainda.",
+    emptyText: String = trRaw("Nenhum usuário ainda."),
     isLoading: Boolean = false,
     onBack: () -> Unit = {},
     onSelect: (WebListedUser) -> Unit = {},
@@ -64,7 +66,7 @@ fun UserListScreen(
                         }
                         if (onUnfollow != null) {
                             Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.1f)).clickable { onUnfollow(u) }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                                Text("Remover", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Remover"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -76,6 +78,6 @@ fun UserListScreen(
 
 @Composable
 fun FollowingScreen(users: List<WebListedUser> = emptyList(), isLoading: Boolean = false, onBack: () -> Unit = {}, onSelect: (WebListedUser) -> Unit = {}, onUnfollow: ((WebListedUser) -> Unit)? = null, modifier: Modifier = Modifier) =
-    UserListScreen("Seguindo", users, "Você não está seguindo ninguém.", isLoading, onBack, onSelect, onUnfollow, modifier)
+    UserListScreen(trRaw("Seguindo"), users, trRaw("Você não está seguindo ninguém."), isLoading, onBack, onSelect, onUnfollow, modifier)
 
 data class WebListedUser(val id: String = "", val name: String = "", val subtitle: String = "", val avatarUrl: String = "")

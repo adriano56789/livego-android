@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -102,7 +104,7 @@ fun VoiceRoom(
                                 EyeIcon(Modifier.size(12.dp), tint = Color.White.copy(alpha = 0.7f))
                                 Text("${room.viewers}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                                 Text("·", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp)
-                                Text("Nível ${room.hostLevel}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                                Text(trRaw("Nível ${room.hostLevel}"), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                             }
                         }
                         Box(Modifier.size(28.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFBD00FF), Color(0xFFE7006E)))).clickable { }, contentAlignment = Alignment.Center) {
@@ -132,11 +134,11 @@ fun VoiceRoom(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFF3B56)).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiveIndicatorIcon(Modifier.size(14.dp), tint = Color.White)
-                        Text("AO VIVO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Row(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (room.isPrivate) LockIcon(Modifier.size(12.dp), tint = Color(0xFFF6B432))
-                        Text(if (room.isPrivate) "Privada" else "Pública", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text(if (room.isPrivate) trRaw("Privada") else trRaw("Pública"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -151,7 +153,7 @@ fun VoiceRoom(
                         }
                         Row(Modifier.clickable { onLike() }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             HeartIcon(Modifier.size(14.dp), tint = Color(0xFFF87171))
-                            Text(if (room.likes >= 1000) "${room.likes / 1000f}K" else "${room.likes}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(if (room.likes >= 1000) trRaw("${room.likes / 1000f}K") else "${room.likes}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                     Text("@${room.hostName}", color = Color(0xFF9CA3AF), fontSize = 10.sp)
@@ -169,7 +171,7 @@ fun VoiceRoom(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.05f)).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFEF4444)))
-                        Text("AO VIVO", color = Color.White.copy(alpha = 0.5f), fontSize = 8.sp, letterSpacing = 2.sp)
+                        Text(trRaw("AO VIVO"), color = Color.White.copy(alpha = 0.5f), fontSize = 8.sp, letterSpacing = 2.sp)
                     }
                     Text(room.name, color = Color.White.copy(alpha = 0.4f), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
                 }
@@ -179,7 +181,7 @@ fun VoiceRoom(
                 // host central
                 VoiceSlotAvatar(slot = hostSlot.copy(isHost = true), size = 58, onClick = null)
                 Box(Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(Color(0xFF0891B2).copy(alpha = 0.1f)).border(1.dp, Color(0xFF22D3EE).copy(alpha = 0.2f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    Text("HOST", color = Color(0xFF22D3EE), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(trRaw("HOST"), color = Color(0xFF22D3EE), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -200,8 +202,8 @@ fun VoiceRoom(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                Text("${participantSlots.count { it.userId.isNotEmpty() } + 1} no palco · ${room.maxSlots + 1} máx · ${room.viewers} assistindo", color = Color.White.copy(alpha = 0.35f), fontSize = 9.sp)
-                Text("Toque num espaço vazio para subir", color = Color.White.copy(alpha = 0.25f), fontSize = 8.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(trRaw("${participantSlots.count { it.userId.isNotEmpty() } + 1} no palco · ${room.maxSlots + 1} máx · ${room.viewers} assistindo"), color = Color.White.copy(alpha = 0.35f), fontSize = 9.sp)
+                Text(trRaw("Toque num espaço vazio para subir"), color = Color.White.copy(alpha = 0.25f), fontSize = 8.sp, modifier = Modifier.padding(top = 2.dp))
             }
 
             // chat (metade direita, sobre o palco)
@@ -266,14 +268,14 @@ fun VoiceRoom(
                             if (isMuted) MicrophoneOffIcon(Modifier.size(20.dp), tint = Color(0xFFF87171))
                             else MicrophoneIcon(Modifier.size(20.dp), tint = Color(0xFF22D3EE))
                         }
-                        Text(if (isMuted) "Mudo" else "Falando", color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
+                        Text(if (isMuted) trRaw("Mudo") else trRaw("Falando"), color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (mySlot.index > 0) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onReleaseSlot() }) {
                             Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape), contentAlignment = Alignment.Center) {
                                 Text("↓", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
-                            Text("Descer", color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
+                            Text(trRaw("Descer"), color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -320,9 +322,9 @@ fun VoiceRoom(
                         LockIcon(Modifier.size(48.dp), tint = Color(0xFFE1BA72))
                     }
                     Spacer(Modifier.height(24.dp))
-                    Text("Sala Trancada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(trRaw("Sala Trancada"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Esta sala é privada. Pague a taxa de entrada para participar.", color = Color(0xFF8B8B9E), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    Text(trRaw("Esta sala é privada. Pague a taxa de entrada para participar."), color = Color(0xFF8B8B9E), fontSize = 14.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(24.dp))
                     Row(
                         modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp)).padding(horizontal = 32.dp, vertical = 16.dp),
@@ -332,7 +334,7 @@ fun VoiceRoom(
                         Text("💎", fontSize = 28.sp)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${room.entryFee}", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("taxa de entrada", color = Color(0xFF8B8B9E), fontSize = 12.sp)
+                            Text(trRaw("taxa de entrada"), color = Color(0xFF8B8B9E), fontSize = 12.sp)
                         }
                     }
                     Spacer(Modifier.height(24.dp))
@@ -340,7 +342,7 @@ fun VoiceRoom(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFF0891B2)).clickable { onPayEntry() }.padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Pagar e entrar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Pagar e entrar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -396,11 +398,11 @@ private fun VoiceSlotAvatar(slot: VoiceSlot, size: Int, canTap: Boolean = false,
                 PremiumLevelBadge(level = slot.level)
             }
             if (slot.isCurrentUser) {
-                Text("VOCÊ", color = Color(0xFF22D3EE), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 1.dp))
+                Text(trRaw("VOCÊ"), color = Color(0xFF22D3EE), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 1.dp))
             }
         } else {
-            Text("Vazio", color = Color.White.copy(alpha = 0.25f), fontSize = 9.sp)
-            Text("Subir", color = Color(0xFF22D3EE).copy(alpha = 0.6f), fontSize = 8.sp)
+            Text(trRaw("Vazio"), color = Color.White.copy(alpha = 0.25f), fontSize = 9.sp)
+            Text(trRaw("Subir"), color = Color(0xFF22D3EE).copy(alpha = 0.6f), fontSize = 8.sp)
         }
     }
 }

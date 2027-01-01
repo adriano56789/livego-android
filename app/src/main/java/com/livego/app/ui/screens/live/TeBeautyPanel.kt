@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +58,7 @@ fun TeBeautyPanel(
         // overlay "Original" durante compare
         if (comparing) {
             Box(Modifier.fillMaxWidth().height(200.dp).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
-                Text("Original", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(trRaw("Original"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
         // seekbar 35dp acima do painel
@@ -110,7 +112,7 @@ fun TeBeautyPanel(
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
                             Box(Modifier.width(1.dp).height(24.dp).background(Color(0xFFCCCCCC)))
                             Text("↺", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp).clickable { onRevert() })
-                            Text("Reverter", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+                            Text(trRaw("Reverter"), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
                             Text("×", color = Color.White.copy(alpha = 0.6f), fontSize = 18.sp, modifier = Modifier.padding(start = 6.dp).clickable { onClose() })
                         }
                     }
@@ -139,7 +141,7 @@ fun TeBeautyPanel(
             Row(Modifier.fillMaxWidth().height(125.dp).padding(horizontal = 4.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (items.isEmpty()) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("Selecione um grupo acima", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
+                        Text(trRaw("Selecione um grupo acima"), color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
                     }
                 }
                 items.forEach { p ->

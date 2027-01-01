@@ -1,5 +1,7 @@
 package com.livego.app.ui.messages
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -88,7 +90,7 @@ fun ChatScreen(
     suspend fun load(scrollToEnd: Boolean = false) {
         val currentUserId = me?.id?.takeIf { it.isNotBlank() }
         if (currentUserId == null || partnerId.isBlank()) {
-            error = "Não foi possível identificar os participantes desta conversa."
+            error = trRaw("Não foi possível identificar os participantes desta conversa.")
             loading = false
             return
         }
@@ -115,7 +117,7 @@ fun ChatScreen(
                         mapOf("messageIds" to unreadIds, "userId" to currentUserId),
                     )
                 } catch (e: Exception) {
-                    error = e.message ?: "As mensagens carregaram, mas não foi possível marcá-las como lidas."
+                    error = e.message ?: trRaw("As mensagens carregaram, mas não foi possível marcá-las como lidas.")
                 }
             }
         } catch (e: CancellationException) {
@@ -273,7 +275,7 @@ fun ChatScreen(
     fun send(greeting: String? = null) {
         val senderId = me?.id?.takeIf { it.isNotBlank() }
         if (senderId == null) {
-            error = "Faça login para enviar mensagens."
+            error = trRaw("Faça login para enviar mensagens.")
             return
         }
         val text = (greeting ?: input).trim().take(MAX_CHAT_TEXT_CHARS)
@@ -322,7 +324,7 @@ fun ChatScreen(
                     )
                     val upload = ApiClient.api.uploadChatImage(imagePart)
                     check(upload["success"] == true) {
-                        upload["error"]?.toString() ?: "Não foi possível enviar a imagem."
+                        upload["error"]?.toString() ?: trRaw("Não foi possível enviar a imagem.")
                     }
                     uploadedImageUrl = (upload["imageUrl"] ?: upload["url"])?.toString()
                         ?.takeIf { it.isNotBlank() }
@@ -340,7 +342,7 @@ fun ChatScreen(
                     ),
                 )
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível enviar a mensagem."
+                    response["error"]?.toString() ?: trRaw("Não foi possível enviar a mensagem.")
                 }
                 val rawMessage = response["message"] as? Map<*, *>
                 if (rawMessage != null) {
@@ -377,13 +379,13 @@ fun ChatScreen(
             try {
                 val response = ApiClient.api.toggleFollow(partnerId)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível atualizar o seguimento."
+                    response["error"]?.toString() ?: trRaw("Não foi possível atualizar o seguimento.")
                 }
                 val followed = response["isFollowing"] as? Boolean
                 partner = partner?.copy(isFollowed = followed ?: (partner?.isFollowed != true))
                 showActions = false
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível atualizar o seguimento."
+                error = e.message ?: trRaw("Não foi possível atualizar o seguimento.")
             } finally {
                 actionInProgress = false
             }
@@ -397,12 +399,12 @@ fun ChatScreen(
             try {
                 val response = ApiClient.api.blockUserById(partnerId)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível bloquear este usuário."
+                    response["error"]?.toString() ?: trRaw("Não foi possível bloquear este usuário.")
                 }
                 showActions = false
                 onBack()
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível bloquear este usuário."
+                error = e.message ?: trRaw("Não foi possível bloquear este usuário.")
             } finally {
                 actionInProgress = false
             }
@@ -421,18 +423,18 @@ fun ChatScreen(
                 ownedMessages.forEach { message ->
                     val response = ApiClient.api.deleteMessage(message.id, senderId)
                     check(response["success"] == true) {
-                        response["error"]?.toString() ?: "Não foi possível apagar uma mensagem."
+                        response["error"]?.toString() ?: trRaw("Não foi possível apagar uma mensagem.")
                     }
                 }
                 val deletedIds = ownedMessages.mapTo(mutableSetOf()) { it.id }
                 messages = messages.map { message ->
                     if (message.id in deletedIds) {
-                        message.copy(text = "Mensagem apagada", imageUrl = "", status = "sent")
+                        message.copy(text = trRaw("Mensagem apagada"), imageUrl = "", status = "sent")
                     } else message
                 }
                 showActions = false
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível apagar as mensagens."
+                error = e.message ?: trRaw("Não foi possível apagar as mensagens.")
             } finally {
                 actionInProgress = false
             }
@@ -440,7 +442,7 @@ fun ChatScreen(
     }
 
     val currentUser = me ?: User()
-    val otherUser = partner ?: User(id = partnerId, name = "Usuário")
+    val otherUser = partner ?: User(id = partnerId, name = trRaw("Usuário"))
     val displayMessages = remember(messages, currentUser.id, currentUser.name, otherUser, Locale.getDefault()) {
         messages.sortedBy { parseMessageDate(it.timestamp)?.time ?: 0L }.map { message ->
             val mine = message.from == currentUser.id || message.userId == currentUser.id
@@ -512,7 +514,7 @@ fun ChatScreen(
         onCancelReply = { replyTo = null },
         onPickImage = { imagePicker.launch("image/*") },
         onClearImage = { selectedImage = null },
-        onSendGreeting = { send("👋 Oi!") },
+        onSendGreeting = { send(trRaw("👋 Oi!")) },
         onImageClick = { viewingImage = it },
         error = error,
         onRetryLoad = {
@@ -539,12 +541,12 @@ fun ChatScreen(
         AlertDialog(
             onDismissRequest = { showReport = false },
             modifier = Modifier.outsideTapToDismissKeyboard(),
-            title = { Text("Denunciar usuário") },
+            title = { Text(trRaw("Denunciar usuário")) },
             text = {
                 OutlinedTextField(
                     value = reportReason,
                     onValueChange = { reportReason = it },
-                    label = { Text("Motivo") },
+                    label = { Text(trRaw("Motivo")) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
@@ -560,21 +562,21 @@ fun ChatScreen(
                                     mapOf("reason" to reportReason.trim()),
                                 )
                                 check(response["success"] == true) {
-                                    response["error"]?.toString() ?: "Não foi possível enviar a denúncia."
+                                    response["error"]?.toString() ?: trRaw("Não foi possível enviar a denúncia.")
                                 }
                                 showReport = false
                                 reportReason = ""
                             } catch (e: Exception) {
-                                error = e.message ?: "Não foi possível enviar a denúncia."
+                                error = e.message ?: trRaw("Não foi possível enviar a denúncia.")
                             } finally {
                                 actionInProgress = false
                             }
                         }
                     },
-                ) { Text(if (actionInProgress) "Enviando..." else "Enviar") }
+                ) { Text(if (actionInProgress) trRaw("Enviando...") else trRaw("Enviar")) }
             },
             dismissButton = {
-                TextButton(onClick = { showReport = false }) { Text("Cancelar") }
+                TextButton(onClick = { showReport = false }) { Text(trRaw("Cancelar")) }
             },
         )
     }
@@ -590,7 +592,7 @@ fun ChatScreen(
             ) {
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = "Imagem da mensagem",
+                    contentDescription = trRaw("Imagem da mensagem"),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
                 )
@@ -598,7 +600,7 @@ fun ChatScreen(
                     onClick = { viewingImage = null },
                     modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
                 ) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color.White)
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color.White)
                 }
             }
         }
@@ -620,7 +622,7 @@ private fun parseMessageDate(timestamp: Any?): Date? {
     val patterns = listOf(
         "yyyy-MM-dd'T'HH:mm:ss.SSSX",
         "yyyy-MM-dd'T'HH:mm:ssX",
-        "yyyy-MM-dd HH:mm:ss",
+        trRaw("yyyy-MM-dd HH:mm:ss"),
     )
     return patterns.firstNotNullOfOrNull { pattern ->
         runCatching { SimpleDateFormat(pattern, Locale.getDefault()).parse(raw) }.getOrNull()
@@ -637,8 +639,8 @@ private fun formatMessageDay(timestamp: Any?): String {
     val startToday = today.get(Calendar.YEAR) * 400 + today.get(Calendar.DAY_OF_YEAR)
     val startMessage = messageDay.get(Calendar.YEAR) * 400 + messageDay.get(Calendar.DAY_OF_YEAR)
     return when (startToday - startMessage) {
-        0 -> "Hoje"
-        1 -> "Ontem"
+        0 -> trRaw("Hoje")
+        1 -> trRaw("Ontem")
         else -> SimpleDateFormat("dd/MM", Locale.getDefault()).format(date)
     }
 }

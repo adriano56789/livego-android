@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,15 +44,15 @@ fun UpdateAvailableModal(
         ) {
             Text("🚀", fontSize = 36.sp)
             Spacer(Modifier.height(12.dp))
-            Text("Nova versão disponível", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Nova versão disponível"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Uma nova versão do app está disponível. Atualize para continuar usando todos os recursos.",
+                trRaw("Uma nova versão do app está disponível. Atualize para continuar usando todos os recursos."),
                 color = Color(0xFFA1A1AA), fontSize = 14.sp, textAlign = TextAlign.Center
             )
             if (latestVersion.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text("v$latestVersion", color = Color(0xFF71717A), fontSize = 12.sp)
+                Text(trRaw("v$latestVersion"), color = Color(0xFF71717A), fontSize = 12.sp)
             }
             Spacer(Modifier.height(16.dp))
             Box(
@@ -62,7 +64,7 @@ fun UpdateAvailableModal(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Atualizar agora", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Atualizar agora"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

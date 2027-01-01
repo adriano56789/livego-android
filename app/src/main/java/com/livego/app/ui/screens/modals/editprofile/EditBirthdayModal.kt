@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.modals.editprofile
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -41,26 +43,26 @@ fun EditBirthdayModal(
     val maxDay = daysInMonth(year, month)
     if (day > maxDay) day = maxDay
 
-    val monthNames = listOf("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+    val monthNames = listOf(trRaw("Jan"), trRaw("Fev"), trRaw("Mar"), trRaw("Abr"), trRaw("Mai"), trRaw("Jun"), trRaw("Jul"), trRaw("Ago"), trRaw("Set"), trRaw("Out"), trRaw("Nov"), trRaw("Dez"))
     val currentYear = Calendar.getInstance().get(Calendar.YEAR)
     val dayOptions = (1..maxDay).map { it.toString() to it.toString() }
     val monthOptions = (1..12).map { it.toString() to monthNames[it - 1] }
     val yearOptions = (0 until 100).map { (currentYear - 18 - it).toString() to (currentYear - 18 - it).toString() }
 
-    EditProfileModalShell(title = "Data de nascimento", onClose = onClose, modifier = modifier) {
+    EditProfileModalShell(title = trRaw("Data de nascimento"), onClose = onClose, modifier = modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Dia", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                Text(trRaw("Dia"), color = Color(0xFF9CA3AF), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 EditProfileDropdown(day.toString(), dayOptions, { day = it.toInt() })
             }
             Column(Modifier.weight(1f)) {
-                Text("Mês", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                Text(trRaw("Mês"), color = Color(0xFF9CA3AF), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 EditProfileDropdown(month.toString(), monthOptions, { month = it.toInt() })
             }
             Column(Modifier.weight(1f)) {
-                Text("Ano", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                Text(trRaw("Ano"), color = Color(0xFF9CA3AF), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 EditProfileDropdown(year.toString(), yearOptions, { year = it.toInt() })
             }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.modals
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,13 +38,13 @@ enum class LiveModalType { PROFILE, GIFT, SETTINGS, PRIVATE, LIVE_INFO, MISSION,
 
 data class LegacyGift(val id: String, val name: String, val icon: String, val price: Int, val effect: String = "sparkles")
 
-val LEGACY_GIFTS = listOf(
-    LegacyGift("rose", "Rosa", "🌹", 1),
-    LegacyGift("coffee", "Café", "☕", 5),
-    LegacyGift("guitar", "Violão", "🎸", 20),
-    LegacyGift("fire", "Chama", "🔥", 30),
-    LegacyGift("crown", "Coroa VIP", "👑", 50),
-    LegacyGift("rocket", "Foguete", "🚀", 100),
+val LEGACY_GIFTS get() = listOf(
+    LegacyGift("rose", trRaw("Rosa"), "🌹", 1),
+    LegacyGift("coffee", trRaw("Café"), "☕", 5),
+    LegacyGift("guitar", trRaw("Violão"), "🎸", 20),
+    LegacyGift("fire", trRaw("Chama"), "🔥", 30),
+    LegacyGift("crown", trRaw("Coroa VIP"), "👑", 50),
+    LegacyGift("rocket", trRaw("Foguete"), "🚀", 100),
 )
 
 @Composable
@@ -92,23 +94,23 @@ fun LegacyModals(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 LevelBadge(5, size = 20.dp)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Streamer verificado", color = OnlineGreen, fontSize = 11.sp)
+                                Text(trRaw("Streamer verificado"), color = OnlineGreen, fontSize = 11.sp)
                             }
                             Spacer(Modifier.height(14.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
                                     Icon(Icons.Filled.Share, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Compartilhar", color = TextSecondary, fontSize = 13.sp)
+                                    Text(trRaw("Compartilhar"), color = TextSecondary, fontSize = 13.sp)
                                 }
                                 OutlinedButton(onClick = onReport, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                                    Text("Reportar", color = DangerRed, fontSize = 13.sp)
+                                    Text(trRaw("Reportar"), color = DangerRed, fontSize = 13.sp)
                                 }
                             }
                         }
                     }
                     LiveModalType.GIFT -> {
-                        Text("🎁 Presentes", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("🎁 Presentes"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(14.dp))
                         LEGACY_GIFTS.chunked(3).forEach { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -129,24 +131,24 @@ fun LegacyModals(
                         }
                     }
                     LiveModalType.SETTINGS -> {
-                        Text("⚙️ Configurações", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("⚙️ Configurações"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(14.dp))
-                        LegacySettingRow(if (isMuted) "🔇" else "🔊", "Som", if (isMuted) "Desativado" else "Ativado", onToggleMute)
-                        LegacySettingRow(if (isAmbiancePlaying) "🎵" else "🎶", "Música ambiente", if (isAmbiancePlaying) "Tocando" else "Parada", onToggleAmbiance)
-                        LegacySettingRow("🌐", "Tradução", "Configurar") { onClose() }
-                        LegacySettingRow("📺", "Qualidade", "Automática") { onClose() }
+                        LegacySettingRow(if (isMuted) "🔇" else "🔊", trRaw("Som"), if (isMuted) trRaw("Desativado") else trRaw("Ativado"), onToggleMute)
+                        LegacySettingRow(if (isAmbiancePlaying) "🎵" else "🎶", trRaw("Música ambiente"), if (isAmbiancePlaying) trRaw("Tocando") else trRaw("Parada"), onToggleAmbiance)
+                        LegacySettingRow("🌐", trRaw("Tradução"), trRaw("Configurar")) { onClose() }
+                        LegacySettingRow("📺", trRaw("Qualidade"), trRaw("Automática")) { onClose() }
                     }
                     LiveModalType.PRIVATE -> {
-                        Text("🔒 Sala Privada", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("🔒 Sala Privada"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(10.dp))
-                        Text("Esta live é privada. Apenas convidados podem assistir.", color = TextSecondary, fontSize = 13.sp)
+                        Text(trRaw("Esta live é privada. Apenas convidados podem assistir."), color = TextSecondary, fontSize = 13.sp)
                         Spacer(Modifier.height(14.dp))
                         Button(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink)) {
-                            Text("Entendi", fontWeight = FontWeight.Bold)
+                            Text(trRaw("Entendi"), fontWeight = FontWeight.Bold)
                         }
                     }
                     LiveModalType.LIVE_INFO -> {
-                        Text("ℹ️ Sobre a live", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("ℹ️ Sobre a live"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(14.dp))
                         streamInfo.forEach { (k, v) ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -156,7 +158,7 @@ fun LegacyModals(
                         }
                     }
                     LiveModalType.MISSION -> {
-                        Text("🎯 Missão", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("🎯 Missão"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(14.dp))
                         missionInfo.forEach { (k, v) ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -166,16 +168,16 @@ fun LegacyModals(
                         }
                     }
                     LiveModalType.EXIT -> {
-                        Text("🚪 Sair da live?", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text(trRaw("🚪 Sair da live?"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(10.dp))
-                        Text("Você pode voltar quando quiser.", color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text(trRaw("Você pode voltar quando quiser."), color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(16.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                                Text("Ficar", color = TextSecondary)
+                                Text(trRaw("Ficar"), color = TextSecondary)
                             }
                             Button(onClick = { onExit(); onClose() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = DangerRed)) {
-                                Text("Sair", fontWeight = FontWeight.Bold)
+                                Text(trRaw("Sair"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }

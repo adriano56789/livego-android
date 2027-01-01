@@ -1,5 +1,7 @@
 package com.livego.app.ui.home
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,10 +54,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // Abas idênticas ao MainScreen web (i18n pt-BR)
-private val TABS = listOf(
-    "popular" to "Popular", "followed" to "Seguindo", "nearby" to "Perto",
-    "pk" to "PK", "new" to "Novo", "voiceChat" to "Chat de Voz",
-    "music" to "Música", "dance" to "Dança", "private" to "Privada",
+private val TABS get() = listOf(
+    "popular" to "Popular", "followed" to trRaw("Seguindo"), "nearby" to trRaw("Perto"),
+    "pk" to "PK", "new" to trRaw("Novo"), "voiceChat" to trRaw("Chat de Voz"),
+    "music" to trRaw("Música"), "dance" to trRaw("Dança"), "private" to trRaw("Privada"),
 )
 
 // Normalização país→código ISO (igual ao MainScreen.tsx)
@@ -168,8 +170,8 @@ fun HomeScreen(
                     id = cardId,
                     streamId = jStr(json, "streamId"),
                     streamKey = jStr(json, "streamKey").ifBlank { cardId },
-                    name = jStr(json, "name").ifBlank { jStr(json, "userName") }
-                        .ifBlank { "Transmissão ao vivo" },
+                    name = jStr(json, "name").ifBlank { jStr(json, trRaw("userName")) }
+                        .ifBlank { trRaw("Transmissão ao vivo") },
                     avatar = jStr(json, "avatar").ifBlank { jStr(json, "userAvatar") },
                     hostId = cardHostId,
                     viewers = json.optInt("viewers", 0),
@@ -286,7 +288,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Livenza",
+                trRaw("Livenza"),
                 fontSize = 26.sp, fontWeight = FontWeight.Bold,
                 color = GoldLight,
             )
@@ -294,7 +296,7 @@ fun HomeScreen(
             // Sino de notificações
             IconButton(onClick = onOpenNotifications, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    Icons.Outlined.Notifications, "Notificações",
+                    Icons.Outlined.Notifications, trRaw("Notificações"),
                     tint = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.size(24.dp),
                 )
@@ -305,13 +307,13 @@ fun HomeScreen(
                 if (cc.isNotEmpty()) {
                     AsyncImage(
                         model = "https://flagcdn.com/w40/$cc.png",
-                        contentDescription = "País",
+                        contentDescription = trRaw("País"),
                         modifier = Modifier.size(24.dp).clip(RoundedCornerShape(4.dp)),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
                     Icon(
-                        Icons.Outlined.Public, "Região",
+                        Icons.Outlined.Public, trRaw("Região"),
                         tint = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.size(24.dp),
                     )
@@ -320,7 +322,7 @@ fun HomeScreen(
             // Busca
             IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    Icons.Outlined.Search, "Buscar",
+                    Icons.Outlined.Search, trRaw("Buscar"),
                     tint = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.size(20.dp),
                 )
@@ -366,13 +368,13 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(20.dp))
                     Text(
-                        "Nenhuma live ao vivo encontrada",
+                        trRaw("Nenhuma live ao vivo encontrada"),
                         color = Color(0xFFE4E4E7), fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Quando alguém iniciar uma transmissão, aparecerá aqui",
+                        trRaw("Quando alguém iniciar uma transmissão, aparecerá aqui"),
                         color = Color(0xFF71717A), fontSize = 12.sp,
                         fontWeight = FontWeight.Light,
                     )
@@ -447,7 +449,7 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
     val isVoice = (s.isVoiceRoom == true) || s.streamStatus == "voice_room"
     val cc = countryCodeOf(s.country)
     val viewers = s.onlineTotal ?: s.viewerCount ?: s.viewers ?: 0
-    val title = s.message?.takeIf { it.isNotBlank() } ?: "Acabei de chegar aqui"
+    val title = s.message?.takeIf { it.isNotBlank() } ?: trRaw("Acabei de chegar aqui")
     val thumb = s.coverUrl.ifBlank { s.cover }.ifBlank { s.avatarUrl }.ifBlank { s.avatar }
 
     // Preview ao vivo (web: StreamPreviewVideo — máx 4 simultâneas,
@@ -504,7 +506,7 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.Lock, "Privada",
+                        Icons.Filled.Lock, trRaw("Privada"),
                         tint = Color(0xFFF2D7A2), modifier = Modifier.size(22.dp),
                     )
                 }
@@ -543,13 +545,13 @@ private fun StreamerCardWeb(s: Streamer, onClick: () -> Unit) {
                     Modifier.size(6.dp).clip(CircleShape).background(LiveRed)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("AO VIVO", color = Color(0xFFEF4444), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("AO VIVO"), color = Color(0xFFEF4444), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Box(Modifier.width(3.dp).height(10.dp).background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Filled.Videocam, null, tint = GoldLight, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Voz", color = Color(0xFFF2D7A2), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Voz"), color = Color(0xFFF2D7A2), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -631,17 +633,17 @@ private fun SignalBars() {
     }
 }
 
-private val COUNTRY_NAMES = mapOf(
-    "br" to "Brasil", "us" to "Estados Unidos", "pt" to "Portugal",
-    "mx" to "México", "cl" to "Chile", "pe" to "Peru", "ve" to "Venezuela",
-    "es" to "Espanha", "it" to "Itália", "fr" to "França", "de" to "Alemanha",
-    "gb" to "Reino Unido", "ca" to "Canadá", "jp" to "Japão", "kr" to "Coreia do Sul",
-    "in" to "Índia", "ao" to "Angola", "mz" to "Moçambique", "cv" to "Cabo Verde",
+private val COUNTRY_NAMES get() = mapOf(
+    "br" to trRaw("Brasil"), "us" to trRaw("Estados Unidos"), "pt" to trRaw("Portugal"),
+    "mx" to trRaw("México"), "cl" to trRaw("Chile"), "pe" to trRaw("Peru"), "ve" to trRaw("Venezuela"),
+    "es" to trRaw("Espanha"), "it" to trRaw("Itália"), "fr" to trRaw("França"), "de" to trRaw("Alemanha"),
+    "gb" to trRaw("Reino Unido"), "ca" to trRaw("Canadá"), "jp" to trRaw("Japão"), "kr" to trRaw("Coreia do Sul"),
+    "in" to trRaw("Índia"), "ao" to trRaw("Angola"), "mz" to trRaw("Moçambique"), "cv" to trRaw("Cabo Verde"),
 )
 
 private fun countryNameOf(raw: String?): String {
     val c = (raw ?: "").lowercase().trim()
-    if (c.isEmpty()) return "Global"
+    if (c.isEmpty()) return trRaw("Global")
     val code = if (c.length > 2) COUNTRY_NAME_TO_CODE[c] ?: "" else c
     return COUNTRY_NAMES[code] ?: c.uppercase()
 }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -49,14 +51,14 @@ fun CreateAccountScreen(
                     LiveGoLogo(modifier = Modifier.size(width = 64.dp, height = 38.dp))
                 }
                 Spacer(Modifier.height(40.dp))
-                Text("Criar uma Conta do Google", color = Color.White, fontSize = 30.sp)
+                Text(trRaw("Criar uma Conta do Google"), color = Color.White, fontSize = 30.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Insira seu nome", color = Color(0xFFD1D5DB), fontSize = 16.sp)
+                Text(trRaw("Insira seu nome"), color = Color(0xFFD1D5DB), fontSize = 16.sp)
                 Spacer(Modifier.height(40.dp))
 
-                FloatingLabelField("Nome", firstName) { firstName = it }
+                FloatingLabelField(trRaw("Nome"), firstName) { firstName = it }
                 Spacer(Modifier.height(24.dp))
-                FloatingLabelField("Sobrenome (opcional)", lastName) { lastName = it }
+                FloatingLabelField(trRaw("Sobrenome (opcional)"), lastName) { lastName = it }
             }
             Spacer(Modifier.weight(0.6f))
             Row(
@@ -69,7 +71,7 @@ fun CreateAccountScreen(
                     shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
                 ) {
-                    Text("Avançar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Avançar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

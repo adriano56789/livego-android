@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,10 +49,10 @@ data class MainStreamer(
     val verified: Boolean = false
 )
 
-private val MAIN_TABS = listOf(
-    "popular" to "Popular", "followed" to "Seguindo", "nearby" to "Perto", "pk" to "PK",
-    "new" to "Novo", "voiceChat" to "Chat de Voz", "music" to "Música", "dance" to "Dança",
-    "private" to "Privada"
+private val MAIN_TABS get() = listOf(
+    "popular" to "Popular", "followed" to trRaw("Seguindo"), "nearby" to trRaw("Perto"), "pk" to "PK",
+    "new" to trRaw("Novo"), "voiceChat" to trRaw("Chat de Voz"), "music" to trRaw("Música"), "dance" to trRaw("Dança"),
+    "private" to trRaw("Privada")
 )
 
 // Réplica de components/MainScreen.tsx — header, abas, banner de localização e grade de StreamerCard.
@@ -113,7 +115,7 @@ fun MainScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LocationPinIcon(Modifier.size(16.dp), tint = Color(0xFFD4D4D8))
-                    Text("Ative a localização para ver lives perto de você", color = Color(0xFFE4E4E7), fontSize = 12.sp)
+                    Text(trRaw("Ative a localização para ver lives perto de você"), color = Color(0xFFE4E4E7), fontSize = 12.sp)
                 }
                 ChevronRightIcon(Modifier.size(16.dp), tint = Color(0xFF71717A))
             }
@@ -146,9 +148,9 @@ fun MainScreen(
                         }
                     }
                     Spacer(Modifier.height(20.dp))
-                    Text("Nenhuma live ao vivo encontrada", color = Color(0xFFE4E4E7), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Nenhuma live ao vivo encontrada"), color = Color(0xFFE4E4E7), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(6.dp))
-                    Text("Quando alguém iniciar uma transmissão, aparecerá aqui", color = Color(0xFF71717A), fontSize = 12.sp)
+                    Text(trRaw("Quando alguém iniciar uma transmissão, aparecerá aqui"), color = Color(0xFF71717A), fontSize = 12.sp)
                 }
                 else -> LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -222,12 +224,12 @@ private fun StreamerCard(streamer: MainStreamer, onSelect: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFEF4444)))
-                Text("LIVE", color = Color(0xFFF87171), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("LIVE"), color = Color(0xFFF87171), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.width(3.dp).height(10.dp).background(Color.White.copy(alpha = 0.2f)).clip(RoundedCornerShape(2.dp)))
             if (streamer.isVoice) {
                 HeadphonesIcon(Modifier.size(12.dp), tint = Color(0xFFE1BA72))
-                Text("Voz", color = Color(0xFFF2D7A2), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Voz"), color = Color(0xFFF2D7A2), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
 

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +55,7 @@ fun VIPCenterScreen(
         // header
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp)) {
             BackIcon(modifier = Modifier.align(Alignment.CenterStart).size(24.dp).clickable { onClose() })
-            Text("Centro VIP", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            Text(trRaw("Centro VIP"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center))
         }
 
@@ -86,11 +88,11 @@ fun VIPCenterScreen(
                         if (user.isVIP) VIPBadgeIcon(modifier = Modifier.size(24.dp))
                     }
                     Text(
-                        "Status VIP: " + (if (user.isVIP) "Membro até ${user.vipExpirationDate ?: ""}" else "Não é Membro VIP"),
+                        trRaw("Status VIP: ") + (if (user.isVIP) trRaw("Membro até ${user.vipExpirationDate ?: ""}") else trRaw("Não é Membro VIP")),
                         color = Color(0xFF9CA3AF), fontSize = 14.sp
                     )
                     if (user.isVIP && user.vipSubscriptionDate != null) {
-                        Text("Assinatura em ${user.vipSubscriptionDate}", color = Color(0xFF6B7280), fontSize = 12.sp,
+                        Text(trRaw("Assinatura em ${user.vipSubscriptionDate}"), color = Color(0xFF6B7280), fontSize = 12.sp,
                             modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -107,7 +109,7 @@ fun VIPCenterScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VIPIcon(modifier = Modifier.size(16.dp), tint = Color(0xFFFBBF24))
-                    Text("Privilégios Exclusivos", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Privilégios Exclusivos"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(16.dp))
                 listOf("Emblema VIP Exclusivo", "Efeito de Entrada Exclusivo", "Acesso à Loja VIP", "Efeitos Especiais de Sala").forEach { p ->
@@ -120,9 +122,9 @@ fun VIPCenterScreen(
             }
 
             // planos
-            VipPlanCard("Mensal", "R$ 29,99", user.isVIP, onSubscribe)
-            VipPlanCard("Trimestral", "R$ 79,99", user.isVIP, onSubscribe)
-            VipPlanCard("Anual", "R$ 299,99", user.isVIP, onSubscribe)
+            VipPlanCard(trRaw("Mensal"), trRaw("R$ 29,99"), user.isVIP, onSubscribe)
+            VipPlanCard(trRaw("Trimestral"), trRaw("R$ 79,99"), user.isVIP, onSubscribe)
+            VipPlanCard(trRaw("Anual"), trRaw("R$ 299,99"), user.isVIP, onSubscribe)
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -151,7 +153,7 @@ private fun VipPlanCard(title: String, price: String, isVIP: Boolean, onSubscrib
                 .clickable { onSubscribe() }
                 .padding(horizontal = 32.dp, vertical = 8.dp)
         ) {
-            Text(if (isVIP) "Renovar" else "Assinar", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(if (isVIP) trRaw("Renovar") else trRaw("Assinar"), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

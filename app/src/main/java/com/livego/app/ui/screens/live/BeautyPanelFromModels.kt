@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,8 +32,8 @@ fun BeautyPanelFromModels(
             .padding(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Painel de Embelezamento", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Fechar", color = Color.White) }
+            Text(trRaw("Painel de Embelezamento"), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClose) { Text(trRaw("Fechar"), color = Color.White) }
         }
 
         LazyRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -127,7 +129,7 @@ fun BeautyPanelFromModels(
         }
 
         Spacer(Modifier.height(8.dp))
-        Text("Intensidade: $intensity", color = Color.White, fontSize = 12.sp)
+        Text(trRaw("Intensidade: $intensity"), color = Color.White, fontSize = 12.sp)
         Slider(
             value = intensity.toFloat(),
             onValueChange = { intensity = it.toInt() },

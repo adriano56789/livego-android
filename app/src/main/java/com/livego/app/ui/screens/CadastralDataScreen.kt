@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +44,7 @@ fun CadastralDataScreen(
             Box(modifier = Modifier.clickable { onClose() }.padding(4.dp)) {
                 BackIcon(modifier = Modifier.size(20.dp), tint = Color(0xFFD1D5DB))
             }
-            Text("Dados cadastrais", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+            Text(trRaw("Dados cadastrais"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         }
 
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -50,24 +52,24 @@ fun CadastralDataScreen(
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1C21)).border(1.dp, Color(0xFF1CB15F).copy(alpha = 0.2f), RoundedCornerShape(12.dp)).padding(16.dp)
             ) {
-                Text("Identificação", color = Color(0xFF1CB15F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("Informe seus dados para verificação. Essas informações são usadas apenas para segurança da conta.", color = Color(0xFF8E9196), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(trRaw("Identificação"), color = Color(0xFF1CB15F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Informe seus dados para verificação. Essas informações são usadas apenas para segurança da conta."), color = Color(0xFF8E9196), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
 
             // nome completo
             Column {
-                FieldLabel("Nome completo", required = true)
+                FieldLabel(trRaw("Nome completo"), required = true)
                 Spacer(Modifier.height(8.dp))
-                WebInput(name, { name = it }, "Seu nome completo", KeyboardType.Text)
+                WebInput(name, { name = it }, trRaw("Seu nome completo"), KeyboardType.Text)
             }
 
             // tipo de documento
             Column {
-                FieldLabel("Documento", required = true)
+                FieldLabel(trRaw("Documento"), required = true)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DocTypeButton("CPF", "🇧🇷", docType == "cpf", Modifier.weight(1f)) { docType = "cpf"; document = "" }
-                    DocTypeButton("CNPJ", "🇧🇷", docType == "cnpj", Modifier.weight(1f)) { docType = "cnpj"; document = "" }
+                    DocTypeButton(trRaw("CPF"), "🇧🇷", docType == trRaw("cpf"), Modifier.weight(1f)) { docType = "cpf"; document = "" }
+                    DocTypeButton(trRaw("CNPJ"), "🇧🇷", docType == trRaw("cnpj"), Modifier.weight(1f)) { docType = "cnpj"; document = "" }
                 }
                 Spacer(Modifier.height(12.dp))
                 WebInput(
@@ -89,7 +91,7 @@ fun CadastralDataScreen(
                     .clickable(enabled = !isSaving) { onSave(name, docType, document) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (isSaving) "Salvando..." else "Salvar e continuar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (isSaving) trRaw("Salvando...") else trRaw("Salvar e continuar"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

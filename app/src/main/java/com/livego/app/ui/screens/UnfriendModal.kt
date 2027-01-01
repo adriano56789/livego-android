@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -45,14 +47,14 @@ fun UnfriendModal(
                     .background(Color(0xFF2A2A2C))
             ) {
                 Text(
-                    "Cancelar amizade",
+                    trRaw("Cancelar amizade"),
                     color = Color(0xFFEF4444), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable { onUnfriend() }.padding(16.dp)
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.15f)))
                 Text(
-                    "Bloquear",
+                    trRaw("Bloquear"),
                     color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable { onBlock() }.padding(16.dp)
@@ -65,7 +67,7 @@ fun UnfriendModal(
                     .background(Color(0xFF2A2A2C))
             ) {
                 Text(
-                    "Cancelar",
+                    trRaw("Cancelar"),
                     color = Color(0xFF60A5FA), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable { onClose() }.padding(16.dp)

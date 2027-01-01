@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -62,9 +64,9 @@ fun BlockReportModal(
                     Text("⚠️", fontSize = 18.sp)
                     Spacer(Modifier.width(8.dp))
                     Column {
-                        Text("Proteção anti-golpe", color = Color(0xFFFCD34D), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Proteção anti-golpe"), color = Color(0xFFFCD34D), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(blockStatus.message, color = Color(0xFFFDE68A), fontSize = 12.sp)
-                        Text("Esta medida previne golpes e bloqueios abusivos após transações financeiras.", color = Color(0xFFFEF3C7).copy(alpha = 0.75f), fontSize = 12.sp)
+                        Text(trRaw("Esta medida previne golpes e bloqueios abusivos após transações financeiras."), color = Color(0xFFFEF3C7).copy(alpha = 0.75f), fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -77,13 +79,13 @@ fun BlockReportModal(
                     .background(Color(0xFF1C1C1E).copy(alpha = 0.9f))
             ) {
                 if (onDeleteMessages != null) {
-                    ActionRow("Apagar Mensagens", tint = Color(0xFFFD8B1F), icon = {
+                    ActionRow(trRaw("Apagar Mensagens"), tint = Color(0xFFFD8B1F), icon = {
                         TrashIcon(modifier = Modifier.size(20.dp), tint = Color(0xFFFD8B1F))
                     }) { onDeleteMessages() }
                     Divider()
                 }
                 if (onUnfriend != null) {
-                    ActionRow("Remover amigo", tint = Color.White) { onUnfriend() }
+                    ActionRow(trRaw("Remover amigo"), tint = Color.White) { onUnfriend() }
                     Divider()
                 }
                 val canBlock = blockStatus?.canBlock ?: true
@@ -96,20 +98,20 @@ fun BlockReportModal(
                     contentAlignment = Alignment.Center
                 ) {
                     when {
-                        loading -> Text("Verificando...", color = Color.Gray, fontSize = 18.sp)
+                        loading -> Text(trRaw("Verificando..."), color = Color.Gray, fontSize = 18.sp)
                         !canBlock -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Bloquear", color = Color(0xFFFF3B30), fontSize = 18.sp)
+                            Text(trRaw("Bloquear"), color = Color(0xFFFF3B30), fontSize = 18.sp)
                             if (blockStatus?.reason?.isNotEmpty() == true) {
                                 Text(blockStatus.reason, color = Color(0xFF9CA3AF), fontSize = 10.sp)
                             }
                         }
-                        else -> Text("Bloquear", color = Color(0xFFFF3B30), fontSize = 18.sp)
+                        else -> Text(trRaw("Bloquear"), color = Color(0xFFFF3B30), fontSize = 18.sp)
                     }
                 }
                 Divider()
-                ActionRow("Relatório", tint = Color.White) { onReport() }
+                ActionRow(trRaw("Relatório"), tint = Color.White) { onReport() }
                 Divider()
-                ActionRow("Cancelar", tint = Color.White, bold = true) { onClose() }
+                ActionRow(trRaw("Cancelar"), tint = Color.White, bold = true) { onClose() }
             }
         }
     }

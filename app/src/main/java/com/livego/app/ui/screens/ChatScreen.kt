@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -228,7 +230,7 @@ fun ChatScreen(
                         CheckIcon(Modifier.size(14.dp), tint = Color(0xFFB91BFF))
                     }
                     Text(
-                        if (isTyping) "digitando..." else formatPartnerStatus(partner.isOnline, partner.lastSeen),
+                        if (isTyping) trRaw("digitando...") else formatPartnerStatus(partner.isOnline, partner.lastSeen),
                         color = if (isTyping) Color(0xFFB91BFF) else Color(0xFF00E5FF),
                         fontSize = 12.sp,
                     )
@@ -245,7 +247,7 @@ fun ChatScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(it, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = onRetryLoad) { Text("Tentar", color = Color(0xFFFFB4AB)) }
+                TextButton(onClick = onRetryLoad) { Text(trRaw("Tentar"), color = Color(0xFFFFB4AB)) }
             }
         }
 
@@ -272,9 +274,9 @@ fun ChatScreen(
                             ChatBubbleIcon(Modifier.size(46.dp), tint = Color(0xFFD21FFF))
                     }
                     Spacer(Modifier.height(24.dp))
-                    Text("Nenhuma mensagem ainda", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Nenhuma mensagem ainda"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
-                    Text("Comece a conversar com pessoas!", color = Color(0xFF888691), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Comece a conversar com pessoas!"), color = Color(0xFF888691), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(24.dp))
                     Box(
                         modifier = Modifier
@@ -284,7 +286,7 @@ fun ChatScreen(
                             .clickable { onSendGreeting() }
                             .padding(horizontal = 28.dp, vertical = 12.dp)
                     ) {
-                        Text("Diga oi", color = Color(0xFFD21FFF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Diga oi"), color = Color(0xFFD21FFF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -377,7 +379,7 @@ fun ChatScreen(
                     Box(Modifier.width(4.dp).height(36.dp).background(Color(0xFFD21FFF), RoundedCornerShape(2.dp)))
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(
-                            "Respondendo a ${replyTo.replyToSenderName.ifBlank { replyTo.senderName }}",
+                            trRaw("Respondendo a ${replyTo.replyToSenderName.ifBlank { replyTo.senderName }}"),
                             color = Color(0xFFD21FFF),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
@@ -385,7 +387,7 @@ fun ChatScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            replyTo.text.ifEmpty { "?? Foto" },
+                            replyTo.text.ifEmpty { trRaw("?? Foto") },
                             color = Color(0xFFD4D4D8),
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -403,7 +405,7 @@ fun ChatScreen(
                 Box(Modifier.padding(bottom = 8.dp)) {
                     AsyncImage(
                         model = selectedImageUri,
-                        contentDescription = "Selecionada",
+                        contentDescription = trRaw("Selecionada"),
                         modifier = Modifier.height(96.dp).clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Crop
                     )
@@ -437,7 +439,7 @@ fun ChatScreen(
                     GalleryIcon(Modifier.size(20.dp), tint = Color(0xFF888691))
                 }
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp)) {
-                    if (inputText.isEmpty()) Text("Diga oi...", color = Color(0xFF5A5860), fontSize = 19.sp)
+                    if (inputText.isEmpty()) Text(trRaw("Diga oi..."), color = Color(0xFF5A5860), fontSize = 19.sp)
                     BasicTextField(
                         value = inputText,
                         onValueChange = onInputChange,
@@ -497,7 +499,7 @@ private fun PrivateChatClosedBar(
                 GalleryIcon(Modifier.size(20.dp), tint = Color(0xFF888691))
             }
             Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp)) {
-                Text("Diga oi...", color = Color(0xFF5A5860), fontSize = 19.sp)
+                Text(trRaw("Diga oi..."), color = Color(0xFF5A5860), fontSize = 19.sp)
             }
             Box(
                 modifier = Modifier
@@ -559,7 +561,7 @@ private fun ChatBubbleItem(
                         )
                         Column(Modifier.padding(start = 8.dp)) {
                             Text(
-                                "Respondendo a ${msg.replyToSenderName.ifBlank { if (isMe) "você" else msg.senderName }}",
+                                trRaw("Respondendo a ${msg.replyToSenderName.ifBlank { if (isMe) trRaw("você") else msg.senderName }}"),
                                 color = if (isMe) Color(0xFFD21FFF) else Color(0xFF00E5FF),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
@@ -584,7 +586,7 @@ private fun ChatBubbleItem(
                     modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
                 ) {
                     Text(
-                        msg.senderName.ifBlank { if (isMe) "Você" else "Usuário" },
+                        msg.senderName.ifBlank { if (isMe) trRaw("Você") else trRaw("Usuário") },
                         color = if (isMe) Color(0xFFFDE68A) else Color(0xFF67E8F9),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
@@ -597,7 +599,7 @@ private fun ChatBubbleItem(
                             .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        Text("Lvl. ${msg.senderLevel.coerceAtLeast(1)}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Text(trRaw("Lvl. ${msg.senderLevel.coerceAtLeast(1)}"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
 
@@ -614,7 +616,7 @@ private fun ChatBubbleItem(
                         if (msg.imageUrl.isNotEmpty()) {
                             AsyncImage(
                                 model = msg.imageUrl,
-                                contentDescription = "Imagem",
+                                contentDescription = trRaw("Imagem"),
                                 modifier = Modifier
                                     .widthIn(max = bubbleMaxWidth - 8.dp)
                                     .heightIn(max = 260.dp)
@@ -714,19 +716,19 @@ private fun MessageTimestamp(message: PrivateMessage, modifier: Modifier = Modif
 }
 
 private fun formatPartnerStatus(isOnline: Boolean, lastSeen: String?): String {
-    if (isOnline) return "Online"
+    if (isOnline) return trRaw("Online")
     val raw = lastSeen.orEmpty()
     val seenAt = raw.toLongOrNull()?.let { timestamp ->
         Date(if (timestamp < 1_000_000_000_000L) timestamp * 1_000L else timestamp)
     } ?: runCatching {
         SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSX", Locale.getDefault()).parse(raw)
             ?: SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssX", Locale.getDefault()).parse(raw)
-    }.getOrNull() ?: return "Offline"
+    }.getOrNull() ?: return trRaw("Offline")
     val minutes = ((System.currentTimeMillis() - seenAt.time).coerceAtLeast(0L) / 60_000L).toInt()
     return when {
-        minutes == 0 -> "Online"
-        minutes < 60 -> "visto há $minutes min"
-        minutes < 1_440 -> "visto há ${minutes / 60} h"
-        else -> "visto em ${SimpleDateFormat("dd/MM", Locale.getDefault()).format(seenAt)}"
+        minutes == 0 -> trRaw("Online")
+        minutes < 60 -> trRaw("visto há $minutes min")
+        minutes < 1_440 -> trRaw("visto há ${minutes / 60} h")
+        else -> trRaw("visto em ${SimpleDateFormat("dd/MM", Locale.getDefault()).format(seenAt)}")
     }
 }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.components
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +62,7 @@ fun LiveGoFooterNav(
             // AO VIVO (home — só ícone, sem label, igual ao web)
             NavSlot(Modifier.weight(1f), active = activeTab == "home", onClick = onHome) {
                 Icon(
-                    Icons.Outlined.Home, "Ao vivo",
+                    Icons.Outlined.Home, trRaw("Ao vivo"),
                     tint = if (activeTab == "home") NavActive else NavInactive,
                     modifier = Modifier.size(24.dp),
                 )
@@ -71,13 +73,13 @@ fun LiveGoFooterNav(
             // VÍDEO
             NavSlot(Modifier.weight(1f), active = activeTab == "video", onClick = onVideo) {
                 Icon(
-                    Icons.Outlined.Videocam, "Vídeo",
+                    Icons.Outlined.Videocam, trRaw("Vídeo"),
                     tint = if (activeTab == "video") NavActive else NavInactive,
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "VÍDEO", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    trRaw("VÍDEO"), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     color = if (activeTab == "video") NavActive else NavInactive,
                 )
             }
@@ -89,7 +91,7 @@ fun LiveGoFooterNav(
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 Text(
-                    "AO VIVO",
+                    trRaw("AO VIVO"),
                     fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                     color = LiveGlowRed,
                 )
@@ -102,7 +104,7 @@ fun LiveGoFooterNav(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.PlayArrow, "Go Live",
+                        Icons.Filled.PlayArrow, trRaw("Go Live"),
                         tint = Color.White, modifier = Modifier.size(24.dp),
                     )
                 }
@@ -135,7 +137,7 @@ fun LiveGoFooterNav(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "CHAT", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    trRaw("CHAT"), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     color = if (activeTab == "messages") NavActive else NavInactive,
                 )
             }
@@ -153,7 +155,7 @@ fun LiveGoFooterNav(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "PERFIL", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    trRaw("PERFIL"), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     color = if (activeTab == "profile") NavActive else NavInactive,
                 )
             }

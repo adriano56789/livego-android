@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.ui
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +54,7 @@ fun UiProgress(
     Column(modifier.fillMaxWidth()) {
         if (showLabel) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
-                Text("Progresso", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                Text(trRaw("Progresso"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                 Text("${(pct * 100).toInt()}%", color = Color(0xFF9CA3AF), fontSize = 14.sp)
             }
         }

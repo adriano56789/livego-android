@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,14 +52,14 @@ fun BroadcasterProfileModal(
             }
             Spacer(Modifier.height(8.dp))
             Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Nível $level", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+            Text(trRaw("Nível $level"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF4B5563)).clickable { }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Seguir", color = Color.White, fontSize = 14.sp)
+                    Text(trRaw("Seguir"), color = Color.White, fontSize = 14.sp)
                 }
                 Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF2563EB)).clickable { onStartChat() }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Chat", color = Color.White, fontSize = 14.sp)
+                    Text(trRaw("Chat"), color = Color.White, fontSize = 14.sp)
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,16 +85,16 @@ fun UserActionModal(
             // stats
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Nível", color = Color(0xFFA1A1AA), fontSize = 10.sp)
+                    Text(trRaw("Nível"), color = Color(0xFFA1A1AA), fontSize = 10.sp)
                     Text("${user.level}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Seguidores", color = Color(0xFFA1A1AA), fontSize = 10.sp)
+                    Text(trRaw("Seguidores"), color = Color(0xFFA1A1AA), fontSize = 10.sp)
                     Text("${user.followers}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Função", color = Color(0xFFA1A1AA), fontSize = 10.sp)
-                    Text(user.role.ifEmpty { "Usuário" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(trRaw("Função"), color = Color(0xFFA1A1AA), fontSize = 10.sp)
+                    Text(user.role.ifEmpty { trRaw("Usuário") }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             if (user.badges.isNotEmpty()) {
@@ -108,13 +110,13 @@ fun UserActionModal(
             // grid de ações
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionTile("Ver perfil", Modifier.weight(1f), onViewProfile)
-                    ActionTile("Mencionar", Modifier.weight(1f), onMention)
+                    ActionTile(trRaw("Ver perfil"), Modifier.weight(1f), onViewProfile)
+                    ActionTile(trRaw("Mencionar"), Modifier.weight(1f), onMention)
                 }
                 if (viewerCanModerate && !user.isOwner) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ActionTile("Tornar admin", Modifier.weight(1f), onMakeAdmin)
-                        ActionTile("Silenciar", Modifier.weight(1f), onMute)
+                        ActionTile(trRaw("Tornar admin"), Modifier.weight(1f), onMakeAdmin)
+                        ActionTile(trRaw("Silenciar"), Modifier.weight(1f), onMute)
                     }
                     Box(
                         modifier = Modifier
@@ -126,7 +128,7 @@ fun UserActionModal(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (isPkBattle) "Sair da batalha" else "Expulsar", color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isPkBattle) trRaw("Sair da batalha") else trRaw("Expulsar"), color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Box(
@@ -138,7 +140,7 @@ fun UserActionModal(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Bloquear", color = Color(0xFFA1A1AA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Bloquear"), color = Color(0xFFA1A1AA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

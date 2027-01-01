@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,13 +47,13 @@ fun EndStreamConfirmationModal(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isPK) "Sair da Batalha?" else "Encerrar Transmissão?",
+                if (isPK) trRaw("Sair da Batalha?") else trRaw("Encerrar Transmissão?"),
                 color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                if (isPK) "Tem certeza que quer sair da batalha de PK?"
-                else "Tem certeza que deseja encerrar a transmissão? Esta ação não pode ser desfeita.",
+                if (isPK) trRaw("Tem certeza que quer sair da batalha de PK?")
+                else trRaw("Tem certeza que deseja encerrar a transmissão? Esta ação não pode ser desfeita."),
                 color = Color(0xFFD1D5DB), fontSize = 14.sp
             )
             Spacer(Modifier.height(32.dp))
@@ -63,7 +65,7 @@ fun EndStreamConfirmationModal(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (disabled) "Encerrando..." else if (isPK) "Sair" else "Encerrar",
+                    if (disabled) trRaw("Encerrando...") else if (isPK) trRaw("Sair") else trRaw("Encerrar"),
                     color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -75,7 +77,7 @@ fun EndStreamConfirmationModal(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Cancelar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Cancelar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

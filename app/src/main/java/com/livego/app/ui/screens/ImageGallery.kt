@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,8 +55,8 @@ fun ImageGallery(
     var selectedImages by remember { mutableStateOf(setOf<String>()) }
 
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 Bytes"
-        val sizes = arrayOf("Bytes", "KB", "MB", "GB")
+        if (bytes <= 0) return trRaw("0 Bytes")
+        val sizes = arrayOf(trRaw("Bytes"), "KB", "MB", "GB")
         var value = bytes.toDouble()
         var i = 0
         while (value >= 1024 && i < sizes.size - 1) { value /= 1024; i++ }
@@ -67,14 +69,14 @@ fun ImageGallery(
             Box(Modifier.fillMaxWidth().background(Color(0xFF111827).copy(alpha = 0.95f)).border(width = 0.dp, color = Color.Transparent)) {
                 Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Minhas Imagens", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("${images.size} imagens", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Minhas Imagens"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("${images.size} imagens"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
                     Spacer(Modifier.weight(1f))
                     if (selectedImages.isNotEmpty()) {
                         Box(
                             Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF374151)).clickable { selectedImages = emptySet() }.padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) { Text("Excluir (${selectedImages.size})", color = Color.White, fontSize = 14.sp) }
+                        ) { Text(trRaw("Excluir (${selectedImages.size})"), color = Color.White, fontSize = 14.sp) }
                         Spacer(Modifier.width(12.dp))
                     }
                     Box(
@@ -83,7 +85,7 @@ fun ImageGallery(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PlusIcon(Modifier.size(20.dp), tint = Color.White)
-                            Text("Nova Imagem", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(trRaw("Nova Imagem"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -95,7 +97,7 @@ fun ImageGallery(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(48.dp).clip(CircleShape).border(4.dp, Color(0xFF9333EA).copy(alpha = 0.3f), CircleShape).border(4.dp, Color.Transparent, CircleShape))
                         Spacer(Modifier.height(16.dp))
-                        Text("Carregando imagens...", color = Color(0xFF9CA3AF))
+                        Text(trRaw("Carregando imagens..."), color = Color(0xFF9CA3AF))
                     }
                 }
                 images.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -104,12 +106,12 @@ fun ImageGallery(
                             GalleryIcon(Modifier.size(48.dp), tint = Color(0xFF4B5563))
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Nenhuma imagem ainda", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Nenhuma imagem ainda"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
-                        Text("Comece enviando sua primeira imagem", color = Color(0xFF9CA3AF))
+                        Text(trRaw("Comece enviando sua primeira imagem"), color = Color(0xFF9CA3AF))
                         Spacer(Modifier.height(24.dp))
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF9333EA)).clickable { onUploadNew() }.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                            Text("Enviar Primeira Imagem", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(trRaw("Enviar Primeira Imagem"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }

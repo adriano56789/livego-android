@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -55,7 +57,7 @@ fun JoinEffectOverlay(
                 Spacer(Modifier.width(12.dp))
             }
             Text(
-                "$userName entrou na live",
+                trRaw("$userName entrou na live"),
                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold
             )
         }

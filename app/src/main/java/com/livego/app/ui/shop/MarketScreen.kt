@@ -1,5 +1,7 @@
 package com.livego.app.ui.shop
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,17 +95,17 @@ private val FALLBACK_FRAME_VISUALS = mapOf(
 
 private data class FrameFallback(val id: String, val name: String, val price: Int, val duration: Int)
 
-private val FALLBACK_FRAMES = listOf(
-    FrameFallback("FrameBlueCrystal", "Royal Gold", 500, 3),
-    FrameFallback("FrameRoseGarden", "Cyber Neon", 300, 3),
-    FrameFallback("FrameCopperPearls", "Emerald Elegance", 450, 3),
-    FrameFallback("FrameOrnateMagenta", "Galaxy Spark", 350, 3),
-    FrameFallback("FrameNeonFeathers", "Fire Dragon", 300, 3),
-    FrameFallback("FrameBaroqueElegance", "Ice Crystal", 300, 3),
-    FrameFallback("FrameMysticalWings", "Steampunk Gear", 450, 3),
-    FrameFallback("FrameCosmicFire", "Sakura Bloom", 450, 3),
-    FrameFallback("FrameCelestialCrown", "Cosmic Ring", 350, 3),
-    FrameFallback("Frame20275", "Primavera", 500, 3),
+private val FALLBACK_FRAMES get() = listOf(
+    FrameFallback("FrameBlueCrystal", trRaw("Royal Gold"), 500, 3),
+    FrameFallback("FrameRoseGarden", trRaw("Cyber Neon"), 300, 3),
+    FrameFallback("FrameCopperPearls", trRaw("Emerald Elegance"), 450, 3),
+    FrameFallback("FrameOrnateMagenta", trRaw("Galaxy Spark"), 350, 3),
+    FrameFallback("FrameNeonFeathers", trRaw("Fire Dragon"), 300, 3),
+    FrameFallback("FrameBaroqueElegance", trRaw("Ice Crystal"), 300, 3),
+    FrameFallback("FrameMysticalWings", trRaw("Steampunk Gear"), 450, 3),
+    FrameFallback("FrameCosmicFire", trRaw("Sakura Bloom"), 450, 3),
+    FrameFallback("FrameCelestialCrown", trRaw("Cosmic Ring"), 350, 3),
+    FrameFallback("Frame20275", trRaw("Primavera"), 500, 3),
 )
 
 private fun fallbackVisual(id: String) =
@@ -134,67 +136,67 @@ private val RARITY_COLORS = mapOf(
     "Raro" to Color(0xFF2DD4BF),
 )
 
-private val RARITY_LABELS = mapOf(
-    "Lendário" to "LENDÁRIO",
-    "Mítico" to "MÍTICO",
-    "Épico" to "ÉPICO",
+private val RARITY_LABELS get() = mapOf(
+    "Lendário" to trRaw("LENDÁRIO"),
+    "Mítico" to trRaw("MÍTICO"),
+    "Épico" to trRaw("ÉPICO"),
     "Raro" to "RARO",
 )
 
-private val EFFECT_SUBTITLES = mapOf(
-    "fenix-de-fogo" to "✦ EFEITO CHAMA",
-    "festa-morada" to "✦ VIBE NEON",
-    "dragao" to "✦ ANCESTRAL",
-    "feliz-2027" to "✦ NEON 2027",
-    "carnaval-aquarela" to "✦ AQUARELA NEON",
-    "coroa-de-joias" to "✦ COROA REAL",
+private val EFFECT_SUBTITLES get() = mapOf(
+    "fenix-de-fogo" to trRaw("✦ EFEITO CHAMA"),
+    "festa-morada" to trRaw("✦ VIBE NEON"),
+    "dragao" to trRaw("✦ ANCESTRAL"),
+    "feliz-2027" to trRaw("✦ NEON 2027"),
+    "carnaval-aquarela" to trRaw("✦ AQUARELA NEON"),
+    "coroa-de-joias" to trRaw("✦ COROA REAL"),
 )
 
-private val BUBBLE_THEMES = listOf(
+private val BUBBLE_THEMES get() = listOf(
     BubbleTheme(
-        "fenix-de-fogo", "Fênix de Fogo", "HOT",
-        "Sombreamento místico de fênix renascida com brasas incandescentes, asas flamejantes esculpidas e brilho dourado.",
-        "Lendário", 77, 249, 899, "77 / 7 dias", "fenix",
+        "fenix-de-fogo", trRaw("Fênix de Fogo"), "HOT",
+        trRaw("Sombreamento místico de fênix renascida com brasas incandescentes, asas flamejantes esculpidas e brilho dourado."),
+        trRaw("Lendário"), 77, 249, 899, trRaw("77 / 7 dias"), "fenix",
         Color(0xFFF97316), Color(0xFFFFEDD5),
         listOf(Color(0xF51C0A0E), Color(0xF0370C12), Color(0xF123080C)),
         Color(0xD9F59E0B),
     ),
     BubbleTheme(
-        "festa-morada", "Festa Morada", "HOT",
-        "Sombreamento cósmico em ametista real com reluzente brasão de cristal alado, bordas diamantadas e poeira estelar.",
-        "Mítico", 77, 249, 899, "77 / 7 dias", "festa-morada",
+        "festa-morada", trRaw("Festa Morada"), "HOT",
+        trRaw("Sombreamento cósmico em ametista real com reluzente brasão de cristal alado, bordas diamantadas e poeira estelar."),
+        trRaw("Mítico"), 77, 249, 899, trRaw("77 / 7 dias"), "festa-morada",
         Color(0xFFA855F7), Color(0xFFF5F3FF),
         listOf(Color(0xF5140A2A), Color(0xF52A0E4C), Color(0xF1120826)),
         Color(0xD9C084FC),
     ),
     BubbleTheme(
-        "dragao", "Dragão", "HOT",
-        "Sombreamento imperial de jade sagrado com moldura de ouro antigo, dragão oriental serpenteante e baú de relíquias.",
-        "Lendário", 77, 249, 899, "77 / 7 dias", "dragao",
+        "dragao", trRaw("Dragão"), "HOT",
+        trRaw("Sombreamento imperial de jade sagrado com moldura de ouro antigo, dragão oriental serpenteante e baú de relíquias."),
+        trRaw("Lendário"), 77, 249, 899, trRaw("77 / 7 dias"), "dragao",
         Color(0xFF10B981), Color(0xFFECFDF5),
         listOf(Color(0xF5082018), Color(0xF50E3426), Color(0xF5061A12)),
         Color(0xD9EAB308),
     ),
     BubbleTheme(
-        "feliz-2026", "Feliz 2027", "NEW",
-        "Edição especial de ano novo com azul elétrico estelar, chapéu de festa cintilante, confetes e tipografia comemorativa.",
-        "Épico", 91, 280, 950, "91 / 7 dias", "feliz-2026",
+        "feliz-2026", trRaw("Feliz 2027"), "NEW",
+        trRaw("Edição especial de ano novo com azul elétrico estelar, chapéu de festa cintilante, confetes e tipografia comemorativa."),
+        trRaw("Épico"), 91, 280, 950, trRaw("91 / 7 dias"), "feliz-2026",
         Color(0xFF3B82F6), Color(0xFFEFF6FF),
         listOf(Color(0xF50A193C), Color(0xF512306E), Color(0xF5081432)),
         Color(0xE660A5FA),
     ),
     BubbleTheme(
-        "carnaval-aquarela", "Carnaval de Aquarela", "NEW",
-        "Explosão festiva de cores carnavalescas com confetes em neon, máscara veneziana e sombras vibrantes sobre ébano.",
-        "Épico", 91, 280, 950, "91 / 7 dias", "carnaval",
+        "carnaval-aquarela", trRaw("Carnaval de Aquarela"), "NEW",
+        trRaw("Explosão festiva de cores carnavalescas com confetes em neon, máscara veneziana e sombras vibrantes sobre ébano."),
+        trRaw("Épico"), 91, 280, 950, trRaw("91 / 7 dias"), "carnaval",
         Color(0xFFEC4899), Color(0xFFFFF1F2),
         listOf(Color(0xF5201018), Color(0xF53A1828), Color(0xF51C0C14)),
         Color(0xD9F472B6),
     ),
     BubbleTheme(
-        "coroa-de-joias", "Coroa de Joias", "HOT",
-        "Sombreamento aristocrático com coroa de ouro maciço com diamantes incrustados e orbe de ametista luminosa.",
-        "Mítico", 77, 249, 899, "77 / 7 dias", "coroa-joias",
+        "coroa-de-joias", trRaw("Coroa de Joias"), "HOT",
+        trRaw("Sombreamento aristocrático com coroa de ouro maciço com diamantes incrustados e orbe de ametista luminosa."),
+        trRaw("Mítico"), 77, 249, 899, trRaw("77 / 7 dias"), "coroa-joias",
         Color(0xFFEAB308), Color(0xFFFEFCE8),
         listOf(Color(0xF5160A26), Color(0xF52D0F44), Color(0xF512061F)),
         Color(0xD9FACD15),
@@ -222,9 +224,9 @@ private fun remainingLabel(expirationDate: String?): String {
     val d = remainingDays(expirationDate)
     return when {
         d <= 0 -> ""
-        d > 365 -> "Permanente"
-        d == 1 -> "1 dia"
-        else -> "$d dias"
+        d > 365 -> trRaw("Permanente")
+        d == 1 -> trRaw("1 dia")
+        else -> trRaw("$d dias")
     }
 }
 
@@ -273,7 +275,7 @@ fun MarketScreen(
     var buyTheme by remember { mutableStateOf<BubbleTheme?>(null) }
     var giftTheme by remember { mutableStateOf<BubbleTheme?>(null) }
     var giftUsers by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
-    var giftNote by remember { mutableStateOf("Presente para você brilhar no chat público! ✨") }
+    var giftNote by remember { mutableStateOf(trRaw("Presente para você brilhar no chat público! ✨")) }
     var selectedGiftUserId by remember { mutableStateOf<String?>(null) }
     var buyDuration by remember { mutableStateOf(7) }
     var autoEquip by remember { mutableStateOf(true) }
@@ -391,9 +393,9 @@ fun MarketScreen(
                     ApiClient.api.unequipFrameBackend(bodyToMap(JSONObject().put("userId", uid)))
                 }
                 activeFrameId = frameId
-                showToast(if (frameId != null) "Moldura equipada!" else "Moldura desequipada.")
+                showToast(if (frameId != null) trRaw("Moldura equipada!") else trRaw("Moldura desequipada."))
             } catch (_: Exception) {
-                showToast("Erro ao equipar moldura")
+                showToast(trRaw("Erro ao equipar moldura"))
             } finally { isActionLoading = false }
         }
     }
@@ -401,7 +403,7 @@ fun MarketScreen(
     fun handlePurchaseFrame(f: MarketFrame) {
         val uid = user?.id ?: return
         if (isActionLoading) return
-        if (isFrameOwned(f)) { showToast("Você já possui este quadro"); return }
+        if (isFrameOwned(f)) { showToast(trRaw("Você já possui este quadro")); return }
         if (diamonds < f.price) { onOpenWallet(); return }
         isActionLoading = true
         scope.launch {
@@ -419,7 +421,7 @@ fun MarketScreen(
                         diamonds = nd
                         user?.let { AuthStore.updateUser(it.copy(diamonds = nd)) }
                     }
-                    showToast("Quadro comprado com sucesso!")
+                    showToast(trRaw("Quadro comprado com sucesso!"))
                     // Recarrega inventário de quadros
                     try {
                         val uf = ApiClient.api.getUserFrames(uid)
@@ -435,9 +437,9 @@ fun MarketScreen(
                         activeFrameId = (uf["activeFrameId"] ?: uf["currentFrameId"])?.toString()
                     } catch (_: Exception) {}
                 } else {
-                    showToast((res["error"] ?: res["message"] ?: "Erro ao comprar quadro").toString())
+                    showToast((res["error"] ?: res["message"] ?: trRaw("Erro ao comprar quadro")).toString())
                 }
-            } catch (_: Exception) { showToast("Erro ao comprar quadro") }
+            } catch (_: Exception) { showToast(trRaw("Erro ao comprar quadro")) }
             finally { isActionLoading = false }
         }
     }
@@ -451,11 +453,11 @@ fun MarketScreen(
                 val res = ApiClient.api.equipShopItem("bolhas", theme.id,
                     bodyToMap(JSONObject().put("userId", uid)))
                 if (res["success"] == true) {
-                    val ab = (res["activeBubbleId"] ?: theme.id)?.toString()
+                    val ab = (res["activeBubbleId"] ?: theme.id)?.toString() ?: theme.id
                     user?.let { AuthStore.updateUser(it.copy(activeBubbleId = ab)) }
-                    showToast("Balão equipado!")
-                } else showToast("Erro ao equipar balão")
-            } catch (_: Exception) { showToast("Erro ao equipar balão") }
+                    showToast(trRaw("Balão equipado!"))
+                } else showToast(trRaw("Erro ao equipar balão"))
+            } catch (_: Exception) { showToast(trRaw("Erro ao equipar balão")) }
             finally { isActionLoading = false }
         }
     }
@@ -490,9 +492,9 @@ fun MarketScreen(
                         ))
                     }
                     buyTheme = null
-                    showToast(if (equippedId != null) "Balão comprado e equipado!" else "Balão comprado com sucesso!")
-                } else showToast((res["error"] ?: "Erro ao comprar balão").toString())
-            } catch (_: Exception) { showToast("Erro ao comprar balão") }
+                    showToast(if (equippedId != null) trRaw("Balão comprado e equipado!") else trRaw("Balão comprado com sucesso!"))
+                } else showToast((res["error"] ?: trRaw("Erro ao comprar balão")).toString())
+            } catch (_: Exception) { showToast(trRaw("Erro ao comprar balão")) }
             finally { isActionLoading = false }
         }
     }
@@ -500,7 +502,7 @@ fun MarketScreen(
     fun handleSendGift(theme: BubbleTheme, targetUserId: String) {
         val uid = user?.id ?: return
         val target = giftUsers.firstOrNull { (it["id"] ?: it["user_id"] ?: it["_id"])?.toString() == targetUserId }
-        if (target == null) { showToast("Participante offline"); return }
+        if (target == null) { showToast(trRaw("Participante offline")); return }
         if (diamonds < theme.price7) { onOpenWallet(); return }
         isActionLoading = true
         scope.launch {
@@ -513,10 +515,10 @@ fun MarketScreen(
                     val nd = (res["userDiamonds"] as? Number)?.toInt()
                     nd?.let { diamonds = it }
                     user?.let { u -> AuthStore.updateUser(u.copy(diamonds = nd ?: u.diamonds)) }
-                    val tname = (target["name"] ?: target["displayName"] ?: target["nickname"] ?: "Participante").toString()
-                    showToast("Balão ${theme.name} enviado para $tname!")
-                } else showToast("Erro ao enviar balão")
-            } catch (_: Exception) { showToast("Erro ao enviar balão") }
+                    val tname = (target["name"] ?: target["displayName"] ?: target["nickname"] ?: trRaw("Participante")).toString()
+                    showToast(trRaw("Balão ${theme.name} enviado para $tname!"))
+                } else showToast(trRaw("Erro ao enviar balão"))
+            } catch (_: Exception) { showToast(trRaw("Erro ao enviar balão")) }
             finally { isActionLoading = false; giftTheme = null }
         }
     }
@@ -553,10 +555,10 @@ fun MarketScreen(
     var btnTextColor = Color.White
     if (activeTab == MARKET_TABS[0] && sel != null) {
         when {
-            selIsEquipped -> { btnText = "Desequipar"; btnAction = { handleEquipFrame(null) }; btnColor = Color(0xFF4B5563) }
-            selIsOwned -> { btnText = "Equipar"; btnAction = { handleEquipFrame(sel.id) }; btnColor = Color(0xFF3B82F6) }
-            diamonds < sel.price -> { btnText = "Recarregar"; btnAction = { onOpenWallet() }; btnColor = Color(0xFFEAB308); btnEnabled = true }
-            else -> { btnText = "Comprar (${sel.price})"; btnAction = { handlePurchaseFrame(sel) } }
+            selIsEquipped -> { btnText = trRaw("Desequipar"); btnAction = { handleEquipFrame(null) }; btnColor = Color(0xFF4B5563) }
+            selIsOwned -> { btnText = trRaw("Equipar"); btnAction = { handleEquipFrame(sel.id) }; btnColor = Color(0xFF3B82F6) }
+            diamonds < sel.price -> { btnText = trRaw("Recarregar"); btnAction = { onOpenWallet() }; btnColor = Color(0xFFEAB308); btnEnabled = true }
+            else -> { btnText = trRaw("Comprar (${sel.price})"); btnAction = { handlePurchaseFrame(sel) } }
         }
     }
 
@@ -568,11 +570,11 @@ fun MarketScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = MarketGray300,
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = MarketGray300,
                         modifier = Modifier.size(22.dp))
                 }
                 Text(
-                    "Loja", color = Color.White, fontSize = 16.sp,
+                    trRaw("Loja"), color = Color.White, fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -584,7 +586,7 @@ fun MarketScreen(
                     Icon(Icons.Default.Headphones, null, tint = MarketGray400,
                         modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Mochila", color = MarketGray400, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Mochila"), color = MarketGray400, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
 
@@ -602,7 +604,7 @@ fun MarketScreen(
                         val avatar = user?.avatarUrl ?: user?.avatar
                         if (!avatar.isNullOrBlank()) {
                             AsyncImage(
-                                model = avatar, contentDescription = "Avatar",
+                                model = avatar, contentDescription = trRaw("Avatar"),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
                             )
@@ -635,7 +637,7 @@ fun MarketScreen(
                             .padding(horizontal = 16.dp, vertical = 7.dp),
                     ) {
                         Text(
-                            tab, fontSize = 13.sp,
+                            trRaw(tab), fontSize = 13.sp,
                             color = if (selected) Color.Black else MarketGray400,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
@@ -650,11 +652,11 @@ fun MarketScreen(
                     MARKET_TABS[0] -> {
                         if (isLoadingFrames) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Carregando...", color = Color(0xFF6B7280), fontSize = 14.sp)
+                                Text(trRaw("Carregando..."), color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                         } else if (frames.isEmpty()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Nenhum frame.", color = Color(0xFF6B7280), fontSize = 14.sp)
+                                Text(trRaw("Nenhum frame."), color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                         } else {
                             // Grid 3×3 fixo (web: grid-cols-3 grid-rows-3, primeiros 9)
@@ -699,7 +701,7 @@ fun MarketScreen(
                     }
                     else -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Em breve...", color = Color(0xFF6B7280), fontSize = 14.sp)
+                            Text(trRaw("Em breve..."), color = Color(0xFF6B7280), fontSize = 14.sp)
                         }
                     }
                 }
@@ -715,7 +717,7 @@ fun MarketScreen(
                     if (selIsOwned && selRemainingLabel.isNotEmpty()) {
                         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
                             Text(
-                                if (selRemainingLabel == "Permanente") "♾️ Uso permanente (dono)" else "⏳ Expira em $selRemainingLabel",
+                                if (selRemainingLabel == "Permanente") trRaw("♾️ Uso permanente (dono)") else trRaw("⏳ Expira em $selRemainingLabel"),
                                 color = if (selRemainingLabel == "Permanente") MarketGreen else MarketAmber,
                                 fontSize = 11.sp, fontWeight = FontWeight.Medium,
                                 modifier = Modifier
@@ -747,7 +749,7 @@ fun MarketScreen(
                                     .clickable { onOpenWallet() },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Default.Add, "Recarregar", tint = Color.Black,
+                                Icon(Icons.Default.Add, trRaw("Recarregar"), tint = Color.Black,
                                     modifier = Modifier.size(14.dp))
                             }
                         }
@@ -762,7 +764,7 @@ fun MarketScreen(
                                     .padding(horizontal = 32.dp, vertical = 12.dp),
                             ) {
                                 Text(
-                                    if (isActionLoading) "Processando..." else btnText,
+                                    if (isActionLoading) trRaw("Processando...") else btnText,
                                     color = btnTextColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                                 )
                             }
@@ -956,10 +958,10 @@ private fun BubbleShopCard(
     val accent = theme.accent
     val rarityColor = RARITY_COLORS[theme.rarity] ?: accent
     val rarityLabel = RARITY_LABELS[theme.rarity] ?: theme.rarity.uppercase()
-    val effect = EFFECT_SUBTITLES[theme.id] ?: "✦ NEON"
+    val effect = EFFECT_SUBTITLES[theme.id] ?: trRaw("✦ NEON")
     val priceParts = theme.priceDisplay.split("/")
     val priceValue = priceParts.getOrNull(0)?.trim() ?: ""
-    val pricePeriod = priceParts.getOrNull(1)?.trim() ?: "7 dias"
+    val pricePeriod = priceParts.getOrNull(1)?.trim() ?: trRaw("7 dias")
 
     Column(
         Modifier.fillMaxWidth()
@@ -1025,7 +1027,7 @@ private fun BubbleShopCard(
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             Text(
-                "👁 Ver", color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                trRaw("👁 Ver"), color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(999.dp))
                     .border(1.dp, accent.copy(alpha = 0.33f), RoundedCornerShape(999.dp))
                     .clickable(onClick = onPreview)
@@ -1057,7 +1059,7 @@ private fun BubbleShopCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Equipado", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Equipado"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 isOwned -> Box(
@@ -1067,7 +1069,7 @@ private fun BubbleShopCard(
                         .clickable(onClick = onEquip),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Equipar", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Equipar"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 else -> Box(
                     Modifier.weight(1f).height(30.dp)
@@ -1076,7 +1078,7 @@ private fun BubbleShopCard(
                         .clickable(onClick = onBuy),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Comprar", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Comprar"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             // Presentear
@@ -1097,7 +1099,7 @@ private fun BubbleShopCard(
 @Composable
 private fun HotBadge() {
     Text(
-        "🔥 HOT", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black,
+        trRaw("🔥 HOT"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black,
         letterSpacing = 0.5.sp,
         modifier = Modifier.clip(RoundedCornerShape(999.dp))
             .background(Brush.linearGradient(listOf(Color(0xFFFFF7ED), Color(0xFFB45309), Color(0xFF7C2D12))))
@@ -1109,7 +1111,7 @@ private fun HotBadge() {
 @Composable
 private fun NewBadge() {
     Text(
-        "✨ NEW", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black,
+        trRaw("✨ NEW"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black,
         letterSpacing = 0.5.sp,
         modifier = Modifier.clip(RoundedCornerShape(999.dp))
             .background(Brush.linearGradient(listOf(Color(0xFFF5F3FF), Color(0xFFC084FC), Color(0xFF6B21A8))))
@@ -1153,7 +1155,7 @@ private fun PreviewBubbleDialog(
     onBuy: () -> Unit,
     onSend: () -> Unit,
 ) {
-    var testText by remember { mutableStateOf("Experimentando esse balão de chat público com sombreamento incrível!") }
+    var testText by remember { mutableStateOf(trRaw("Experimentando esse balão de chat público com sombreamento incrível!")) }
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.fillMaxWidth().widthIn(max = 420.dp)
@@ -1167,7 +1169,7 @@ private fun PreviewBubbleDialog(
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
                 }
             }
             // Badge + título
@@ -1175,7 +1177,7 @@ private fun PreviewBubbleDialog(
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color(0x991C0A00)).border(1.dp, Color(0xFF92400E), RoundedCornerShape(999.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text("Experimentador Oficial de Balão", color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Experimentador Oficial de Balão"), color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             Text(theme.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
@@ -1191,7 +1193,7 @@ private fun PreviewBubbleDialog(
                     .padding(12.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Visualização na Sala Pública", color = Color(0xFF64748B), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Visualização na Sala Pública"), color = Color(0xFF64748B), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     Text(theme.tag, color = Color(0xFFFBBF24), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
@@ -1201,7 +1203,7 @@ private fun PreviewBubbleDialog(
                     UserAvatarUrl(user?.avatarUrl ?: user?.avatar, user?.name, size = 32.dp)
                     Spacer(Modifier.width(8.dp))
                     Column {
-                        Text(user?.name ?: "Você", color = theme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(user?.name ?: trRaw("Você"), color = theme.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(3.dp))
                         Box(
                             Modifier.clip(RoundedCornerShape(12.dp))
@@ -1220,7 +1222,7 @@ private fun PreviewBubbleDialog(
             OutlinedTextField(
                 value = testText, onValueChange = { testText = it.take(120) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Digite algo para ver no balão...", color = Color(0xFF64748B), fontSize = 12.sp) },
+                placeholder = { Text(trRaw("Digite algo para ver no balão..."), color = Color(0xFF64748B), fontSize = 12.sp) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color(0xFF6366F1), unfocusedBorderColor = Color(0xFF334155),
@@ -1238,9 +1240,9 @@ private fun PreviewBubbleDialog(
                     .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
                     .padding(12.dp),
             ) {
-                SpecRow("Preço Inicial:", theme.priceDisplay, Color(0xFFFCD34D))
-                SpecRow("Efeito de Sombreamento:", "Neon Glow Multi-camadas", Color(0xFFE2E8F0), mono = true)
-                SpecRow("Ornatos:", "${theme.themeKey} exclusivo", Color(0xFFE2E8F0), mono = true)
+                SpecRow(trRaw("Preço Inicial:"), theme.priceDisplay, Color(0xFFFCD34D))
+                SpecRow(trRaw("Efeito de Sombreamento:"), trRaw("Neon Glow Multi-camadas"), Color(0xFFE2E8F0), mono = true)
+                SpecRow("Ornatos:", trRaw("${theme.themeKey} exclusivo"), Color(0xFFE2E8F0), mono = true)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -1248,20 +1250,20 @@ private fun PreviewBubbleDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     isEquipped -> DialogAction(
-                        text = "✓ Já Equipado", bg = Color(0xFF059669),
+                        text = trRaw("✓ Já Equipado"), bg = Color(0xFF059669),
                         modifier = Modifier.weight(1f), onClick = { onEquip(); onClose() },
                     )
                     isOwned -> DialogAction(
-                        text = "Equipar Balão", bg = Color(0xFF4F46E5),
+                        text = trRaw("Equipar Balão"), bg = Color(0xFF4F46E5),
                         modifier = Modifier.weight(1f), onClick = { onEquip(); onClose() },
                     )
                     else -> DialogAction(
-                        text = "Comprar (${theme.price7} 💎)", bg = Color(0xFF4F46E5),
+                        text = trRaw("Comprar (${theme.price7} 💎)"), bg = Color(0xFF4F46E5),
                         modifier = Modifier.weight(1f), onClick = { onClose(); onBuy() },
                     )
                 }
                 DialogAction(
-                    text = "➤ Presentear",
+                    text = trRaw("➤ Presentear"),
                     bg = Color(0x332E1065), borderColor = Color(0x669366F7), textColor = Color(0xFFD8B4FE),
                     modifier = Modifier.weight(1f), onClick = { onClose(); onSend() },
                 )
@@ -1333,17 +1335,17 @@ private fun BuyBubbleDialog(
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF000000), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF000000), modifier = Modifier.size(20.dp))
                 }
             }
             Box(Modifier.align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color(0xFFEEF2FF))
                 .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text("Loja Oficial · Balão de Chat", color = Color(0xFF4338CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Loja Oficial · Balão de Chat"), color = Color(0xFF4338CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
-            Text("Comprar ${theme.name}", color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            Text(trRaw("Comprar ${theme.name}"), color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text(theme.description, color = Color(0xFF64748B), fontSize = 12.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
@@ -1361,13 +1363,13 @@ private fun BuyBubbleDialog(
             }
             Spacer(Modifier.height(14.dp))
 
-            Text("Selecione a Duração:", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Selecione a Duração:"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DurationOption("7 Dias", theme.price7, effective == 7, { onDuration(7) }, Modifier.weight(1f))
-                DurationOption("30 Dias", theme.price30, effective == 30, { onDuration(30) }, Modifier.weight(1f))
+                DurationOption(trRaw("7 Dias"), theme.price7, effective == 7, { onDuration(7) }, Modifier.weight(1f))
+                DurationOption(trRaw("30 Dias"), theme.price30, effective == 30, { onDuration(30) }, Modifier.weight(1f))
                 if (showPermanent) {
-                    DurationOption("Permanente", theme.pricePerm, effective == 999, { onDuration(999) }, Modifier.weight(1f))
+                    DurationOption(trRaw("Permanente"), theme.pricePerm, effective == 999, { onDuration(999) }, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -1379,16 +1381,16 @@ private fun BuyBubbleDialog(
                     .padding(12.dp),
             ) {
                 Column {
-                    Text("Seu saldo atual:", color = Color(0xFF64748B), fontSize = 12.sp)
+                    Text(trRaw("Seu saldo atual:"), color = Color(0xFF64748B), fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CoinIcon(14.dp)
                         Spacer(Modifier.width(4.dp))
-                        Text("$userDiamonds diamantes", color = Color(0xFF1E293B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("$userDiamonds diamantes"), color = Color(0xFF1E293B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Valor a pagar:", color = Color(0xFF64748B), fontSize = 12.sp)
+                    Text(trRaw("Valor a pagar:"), color = Color(0xFF64748B), fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CoinIcon(14.dp)
                         Spacer(Modifier.width(4.dp))
@@ -1412,7 +1414,7 @@ private fun BuyBubbleDialog(
                     if (autoEquip) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("Equipar automaticamente no chat público após comprar", color = Color(0xFF334155), fontSize = 12.sp)
+                Text(trRaw("Equipar automaticamente no chat público após comprar"), color = Color(0xFF334155), fontSize = 12.sp)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -1424,7 +1426,7 @@ private fun BuyBubbleDialog(
                         .clickable { onConfirm(effective, cost, autoEquip) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("✓ Confirmar Compra ($cost 💎)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("✓ Confirmar Compra ($cost 💎)"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Box(
@@ -1433,10 +1435,10 @@ private fun BuyBubbleDialog(
                         .background(Color(0xFFE2E8F0)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Saldo insuficiente ($userDiamonds / $cost 💎)", color = Color(0xFF94A3B8), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Saldo insuficiente ($userDiamonds / $cost 💎)"), color = Color(0xFF94A3B8), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    "Dica: Você pode recarregar diamantes no botão de recarga da loja!",
+                    trRaw("Dica: Você pode recarregar diamantes no botão de recarga da loja!"),
                     color = Color(0xFFDB2777), fontSize = 11.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
@@ -1493,19 +1495,19 @@ private fun GiftBubbleDialog(
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF000000), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF000000), modifier = Modifier.size(20.dp))
                 }
             }
             Box(Modifier.align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color(0xFFFAF5FF))
                 .padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text("❤ Enviar Presente", color = Color(0xFF7E22CE), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("❤ Enviar Presente"), color = Color(0xFF7E22CE), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
-            Text("Presentear com ${theme.name}", color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            Text(trRaw("Presentear com ${theme.name}"), color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text("O amigo receberá este balão decorativo instantaneamente no inventário.",
+            Text(trRaw("O amigo receberá este balão decorativo instantaneamente no inventário."),
                 color = Color(0xFF64748B), fontSize = 12.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
@@ -1522,7 +1524,7 @@ private fun GiftBubbleDialog(
             }
             Spacer(Modifier.height(14.dp))
 
-            Text("Escolha o destinatário na sala:", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Escolha o destinatário na sala:"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             if (users.isEmpty()) {
                 Box(
@@ -1530,14 +1532,14 @@ private fun GiftBubbleDialog(
                         .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Nenhum participante online agora.", color = Color(0xFF64748B), fontSize = 12.sp)
+                    Text(trRaw("Nenhum participante online agora."), color = Color(0xFF64748B), fontSize = 12.sp)
                 }
             } else {
                 users.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { u ->
                             val id = (u["id"] ?: u["user_id"] ?: u["_id"])?.toString() ?: ""
-                            val name = (u["name"] ?: u["displayName"] ?: u["nickname"] ?: "Participante").toString()
+                            val name = (u["name"] ?: u["displayName"] ?: u["nickname"] ?: trRaw("Participante")).toString()
                             val avatar = (u["avatarUrl"] ?: u["avatar"] ?: "").toString()
                             val lvl = (u["level"] as? Number)?.toInt()
                             val selected = selectedId == id
@@ -1563,7 +1565,7 @@ private fun GiftBubbleDialog(
                                 Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(name, color = Color(0xFF1E293B), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    lvl?.let { Text("Nível $it", color = Color(0xFF94A3B8), fontSize = 10.sp) }
+                                    lvl?.let { Text(trRaw("Nível $it"), color = Color(0xFF94A3B8), fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -1574,12 +1576,12 @@ private fun GiftBubbleDialog(
             }
             Spacer(Modifier.height(8.dp))
 
-            Text("Mensagem carinhosa (aparecerá no chat da sala):", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Mensagem carinhosa (aparecerá no chat da sala):"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = note, onValueChange = { onNote(it.take(60)) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Escreva uma mensagem...", color = Color(0xFF94A3B8), fontSize = 12.sp) },
+                placeholder = { Text(trRaw("Escreva uma mensagem..."), color = Color(0xFF94A3B8), fontSize = 12.sp) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color(0xFF9333EA), unfocusedBorderColor = Color(0xFFCBD5E1),
@@ -1603,7 +1605,7 @@ private fun GiftBubbleDialog(
                     (it["id"] ?: it["user_id"] ?: it["_id"])?.toString() == selectedId
                 }?.let { (it["name"] ?: it["displayName"] ?: it["nickname"])?.toString() }
                 Text(
-                    if (targetName != null) "➤ Enviar Balão para $targetName" else "Escolha um participante",
+                    if (targetName != null) trRaw("➤ Enviar Balão para $targetName") else trRaw("Escolha um participante"),
                     color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 )
             }

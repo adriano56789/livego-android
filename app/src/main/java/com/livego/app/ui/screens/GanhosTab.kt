@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,20 +37,20 @@ fun GanhosTab(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Ganhos", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Ganhos"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             // resumo
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EarningCard("Total", "$totalEarnings 💎", Modifier.weight(1f))
-                EarningCard("Hoje", "$todayEarnings 💎", Modifier.weight(1f))
+                EarningCard(trRaw("Total"), "$totalEarnings 💎", Modifier.weight(1f))
+                EarningCard(trRaw("Hoje"), "$todayEarnings 💎", Modifier.weight(1f))
             }
             Spacer(Modifier.height(16.dp))
-            Text("Extrato", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Extrato"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             when {
                 isLoading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { LoadingSpinner() }
-                earnings.isEmpty() -> Text("Nenhum ganho ainda.", color = Color(0xFF6B7280), fontSize = 13.sp)
+                earnings.isEmpty() -> Text(trRaw("Nenhum ganho ainda."), color = Color(0xFF6B7280), fontSize = 13.sp)
                 else -> LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(earnings) { e ->
                         Row(

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -59,7 +61,7 @@ fun PremiumLevelBadge(
                 .background(Color.White.copy(alpha = 0.2f))
         )
         Text(
-            "Lvl. $level", color = textColor, fontSize = 12.sp, fontWeight = FontWeight.Black,
+            trRaw("Lvl. $level"), color = textColor, fontSize = 12.sp, fontWeight = FontWeight.Black,
             letterSpacing = 0.5.sp, maxLines = 1
         )
         if (level >= 21) {

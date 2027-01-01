@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,13 +35,13 @@ fun SecureVideoPlayer(
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 androidx.compose.material3.CircularProgressIndicator(color = Color.White, modifier = Modifier.size(48.dp), strokeWidth = 3.dp)
                 Spacer(Modifier.height(16.dp))
-                Text("Conectando ao stream...", color = Color.White, fontSize = 14.sp)
+                Text(trRaw("Conectando ao stream..."), color = Color.White, fontSize = 14.sp)
             }
         }
 
         if (error.isNotEmpty()) {
             Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.75f)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("⚠️ Erro de conexão", color = Color(0xFFEF4444), fontSize = 20.sp)
+                Text(trRaw("⚠️ Erro de conexão"), color = Color(0xFFEF4444), fontSize = 20.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(error, color = Color.White, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
@@ -49,7 +51,7 @@ fun SecureVideoPlayer(
                         .background(Color(0xFF3B82F6))
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Text("Tentar novamente", color = Color.White, fontSize = 13.sp)
+                    Text(trRaw("Tentar novamente"), color = Color.White, fontSize = 13.sp)
                 }
             }
         }
@@ -90,7 +92,7 @@ fun SecureVideoPlayer(
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
             Column(horizontalAlignment = Alignment.End) {
-                Text("PROTOCOLO", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("PROTOCOLO"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text(if (protocol.isNotEmpty()) protocol else "-", color = Color(0xFFD1D5DB), fontSize = 10.sp)
             }
         }
@@ -104,7 +106,7 @@ fun SecureVideoPlayer(
                 .background(Color(0xFF22C55E).copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            Text("🔒 Stream seguro", color = Color.White, fontSize = 10.sp)
+            Text(trRaw("🔒 Stream seguro"), color = Color.White, fontSize = 10.sp)
         }
     }
 }

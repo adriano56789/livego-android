@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -85,7 +87,7 @@ fun VideoCallPiP(
             AsyncImage(model = remoteAvatar, contentDescription = remoteName,
                 modifier = Modifier.size(16.dp).clip(CircleShape), contentScale = ContentScale.Crop)
             Spacer(Modifier.width(6.dp))
-            Text(remoteName.ifEmpty { "Chamada" }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(remoteName.ifEmpty { trRaw("Chamada") }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

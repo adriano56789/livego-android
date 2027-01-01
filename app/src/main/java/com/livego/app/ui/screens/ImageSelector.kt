@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,8 +52,8 @@ fun ImageSelector(
     modifier: Modifier = Modifier,
 ) {
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 Bytes"
-        val sizes = arrayOf("Bytes", "KB", "MB", "GB")
+        if (bytes <= 0) return trRaw("0 Bytes")
+        val sizes = arrayOf(trRaw("Bytes"), "KB", "MB", "GB")
         var value = bytes.toDouble()
         var i = 0
         while (value >= 1024 && i < sizes.size - 1) { value /= 1024; i++ }
@@ -63,10 +65,10 @@ fun ImageSelector(
         Row(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF111827).copy(alpha = 0.95f)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clickable { onBack() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BackIcon(Modifier.size(20.dp), tint = Color.White)
-                Text("Voltar", color = Color.White, fontSize = 16.sp)
+                Text(trRaw("Voltar"), color = Color.White, fontSize = 16.sp)
             }
             Spacer(Modifier.weight(1f))
-            Text("Selecionar Imagem", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Selecionar Imagem"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(80.dp))
         }
@@ -87,9 +89,9 @@ fun ImageSelector(
                         DownloadIcon(Modifier.size(32.dp).graphicsLayer { rotationZ = 180f }, tint = Color(0xFF9CA3AF))
                     }
                     Spacer(Modifier.height(16.dp))
-                    Text("Arraste uma imagem ou clique para selecionar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Arraste uma imagem ou clique para selecionar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
-                    Text("Solte a imagem aqui ou use as opções abaixo", color = Color(0xFF9CA3AF))
+                    Text(trRaw("Solte a imagem aqui ou use as opções abaixo"), color = Color(0xFF9CA3AF))
                     Spacer(Modifier.height(24.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Box(
@@ -98,7 +100,7 @@ fun ImageSelector(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 GalleryIcon(Modifier.size(20.dp), tint = Color.White)
-                                Text("Galeria", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Galeria"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                         Box(
@@ -107,7 +109,7 @@ fun ImageSelector(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CameraIcon(Modifier.size(20.dp), tint = Color.White)
-                                Text("Câmera", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Câmera"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -118,13 +120,13 @@ fun ImageSelector(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Row {
-                                Text("Formatos aceitos:", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("Formatos aceitos:"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                                 Spacer(Modifier.width(4.dp))
-                                Text("JPEG, PNG, WebP, GIF", color = Color.White, fontSize = 14.sp)
+                                Text(trRaw("JPEG, PNG, WebP, GIF"), color = Color.White, fontSize = 14.sp)
                             }
                             Spacer(Modifier.height(4.dp))
                             Row {
-                                Text("Tamanho máx.:", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("Tamanho máx.:"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                                 Spacer(Modifier.width(4.dp))
                                 Text(formatFileSize(maxSize), color = Color.White, fontSize = 14.sp)
                             }
@@ -155,10 +157,10 @@ fun ImageSelector(
                 ) {
                     Box(Modifier.fillMaxWidth()) {
                         if (previewUrl.isNotEmpty()) {
-                            AsyncImage(model = previewUrl, contentDescription = "Preview", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937)), contentScale = ContentScale.Fit)
+                            AsyncImage(model = previewUrl, contentDescription = trRaw("Preview"), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937)), contentScale = ContentScale.Fit)
                         } else {
                             Box(Modifier.fillMaxWidth().height(384.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937)), contentAlignment = Alignment.Center) {
-                                Text("Sem preview", color = Color(0xFF9CA3AF))
+                                Text(trRaw("Sem preview"), color = Color(0xFF9CA3AF))
                             }
                         }
                         Box(
@@ -169,9 +171,9 @@ fun ImageSelector(
 
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937).copy(alpha = 0.5f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(file.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                        Text("Tamanho: ${formatFileSize(file.size)}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
-                        Text("Tipo: ${file.type}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
-                        Text("Modificado: ${file.lastModified}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Tamanho: ${formatFileSize(file.size)}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Tipo: ${file.type}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Modificado: ${file.lastModified}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
 
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -181,7 +183,7 @@ fun ImageSelector(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CheckIcon(Modifier.size(20.dp), tint = Color.White)
-                                Text("Confirmar seleção", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Confirmar seleção"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

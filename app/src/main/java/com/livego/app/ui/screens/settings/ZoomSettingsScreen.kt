@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,12 +33,12 @@ fun ZoomSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Zoom da Interface", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Zoom da Interface"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text("Ajuste o tamanho dos elementos da interface.", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("Ajuste o tamanho dos elementos da interface."), color = SettingsTextSecondary, fontSize = 14.sp)
 
             // valor grande
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
@@ -69,13 +71,13 @@ fun ZoomSettingsScreen(
                     Text("+10%", color = SettingsTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(SettingsCardBg).clickable { value = 100 }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Redefinir", color = SettingsCyan, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Redefinir"), color = SettingsCyan, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(SettingsPurple).clickable { onSave(value) }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Salvar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
         }

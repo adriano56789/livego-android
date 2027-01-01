@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,7 +52,7 @@ fun VideoScreen(
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("Explorar", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Explorar"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Box(modifier = Modifier.fillMaxSize()) {
             when {
@@ -71,7 +73,7 @@ fun VideoScreen(
                         ) {
                             if (item.mediaUrl.isNotEmpty()) {
                                 AsyncImage(
-                                    model = item.mediaUrl, contentDescription = "Post by ${item.userName}",
+                                    model = item.mediaUrl, contentDescription = trRaw("Post by ${item.userName}"),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
@@ -127,7 +129,7 @@ fun VideoScreen(
                     }
                 }
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nenhuma foto para explorar ainda.", color = Color(0xFF6B7280), fontSize = 14.sp)
+                    Text(trRaw("Nenhuma foto para explorar ainda."), color = Color(0xFF6B7280), fontSize = 14.sp)
                 }
             }
         }

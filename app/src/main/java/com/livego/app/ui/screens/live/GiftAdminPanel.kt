@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,7 +50,7 @@ fun GiftAdminPanel(
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             BackIcon(Modifier.size(24.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             Spacer(Modifier.width(16.dp))
-            Text("Admin de Presentes", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Admin de Presentes"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F2937)))
         // lista
@@ -74,12 +76,12 @@ fun GiftAdminPanel(
                                 Text(gift.category, color = Color(0xFF9CA3AF), fontSize = 12.sp)
                             }
                             if (!isEditing) {
-                                Text("Editar", color = Color(0xFF60A5FA), fontSize = 14.sp, modifier = Modifier.clickable { editingId = key; editUrls = editUrls + (key to gift.animationUrl) })
+                                Text(trRaw("Editar"), color = Color(0xFF60A5FA), fontSize = 14.sp, modifier = Modifier.clickable { editingId = key; editUrls = editUrls + (key to gift.animationUrl) })
                             }
                         }
                         if (isEditing) {
                             Spacer(Modifier.height(8.dp))
-                            Text("URL da animação", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                            Text(trRaw("URL da animação"), color = Color(0xFF9CA3AF), fontSize = 12.sp)
                             Spacer(Modifier.height(4.dp))
                             TextField(
                                 value = editUrls[key] ?: "",
@@ -103,25 +105,25 @@ fun GiftAdminPanel(
                                 Box(Modifier.clip(RoundedCornerShape(8.dp)).background(if (isSaving) Color(0xFF2563EB).copy(alpha = 0.5f) else Color(0xFF2563EB)).clickable(enabled = !isSaving) {
                                     savingId = key; onSaveAnimationUrl(gift, editUrls[key] ?: ""); savingId = null; editingId = null
                                 }.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                    Text(if (isSaving) "Salvando..." else "Salvar", color = Color.White, fontSize = 14.sp)
+                                    Text(if (isSaving) trRaw("Salvando...") else trRaw("Salvar"), color = Color.White, fontSize = 14.sp)
                                 }
                                 if (gift.animationUrl.isNotEmpty()) {
                                     Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFDC2626)).clickable { onRemoveAnimation(gift) }.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                        Text("Remover", color = Color.White, fontSize = 14.sp)
+                                        Text(trRaw("Remover"), color = Color.White, fontSize = 14.sp)
                                     }
                                 }
-                                Text("Cancelar", color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).clickable { editingId = null })
+                                Text(trRaw("Cancelar"), color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).clickable { editingId = null })
                             }
                         } else if (gift.animationUrl.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("✓ Animação configurada", color = Color(0xFF4ADE80), fontSize = 12.sp)
+                                Text(trRaw("✓ Animação configurada"), color = Color(0xFF4ADE80), fontSize = 12.sp)
                                 Spacer(Modifier.width(12.dp))
-                                Text("Remover", color = Color(0xFFF87171), fontSize = 12.sp, modifier = Modifier.clickable { onRemoveAnimation(gift) })
+                                Text(trRaw("Remover"), color = Color(0xFFF87171), fontSize = 12.sp, modifier = Modifier.clickable { onRemoveAnimation(gift) })
                             }
                         } else {
                             Spacer(Modifier.height(4.dp))
-                            Text("Sem animação configurada", color = Color(0xFF4B5563), fontSize = 12.sp)
+                            Text(trRaw("Sem animação configurada"), color = Color(0xFF4B5563), fontSize = 12.sp)
                         }
                     }
                 }

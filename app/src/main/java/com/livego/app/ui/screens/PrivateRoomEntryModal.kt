@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,8 +97,8 @@ fun PrivateRoomEntryModal(
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("Esta transmissão cobra taxa de entrada", color = Color(0xFF8B8B9E), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 24.dp))
+                Text(trRaw("Sala Privada"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text(trRaw("Esta transmissão cobra taxa de entrada"), color = Color(0xFF8B8B9E), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 24.dp))
 
                 // card do streamer
                 Row(
@@ -120,7 +122,7 @@ fun PrivateRoomEntryModal(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(streamerName, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text("Sala Privada", color = Color(0xFF8B8B9E), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Sala Privada"), color = Color(0xFF8B8B9E), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -134,7 +136,7 @@ fun PrivateRoomEntryModal(
                         .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Taxa de entrada", color = Color(0xFF8B8B9E), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Taxa de entrada"), color = Color(0xFF8B8B9E), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("💎", fontSize = 22.sp)
                             Spacer(Modifier.width(8.dp))
@@ -143,7 +145,7 @@ fun PrivateRoomEntryModal(
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Seu saldo", color = Color(0xFF6B6B80), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Seu saldo"), color = Color(0xFF6B6B80), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("💎", fontSize = 14.sp)
                             Spacer(Modifier.width(6.dp))
@@ -166,7 +168,7 @@ fun PrivateRoomEntryModal(
                             .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.2f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
-                        Text("Diamantes insuficientes — você precisa de mais $diamondsNeeded 💎", color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Diamantes insuficientes — você precisa de mais $diamondsNeeded 💎"), color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -183,7 +185,7 @@ fun PrivateRoomEntryModal(
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Sair", color = Color(0xFF8B8B9E), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Sair"), color = Color(0xFF8B8B9E), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         modifier = Modifier
@@ -195,7 +197,7 @@ fun PrivateRoomEntryModal(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            if (isPaying) "Pagando..." else if (canAfford) "💎 Pagar & Entrar" else "Comprar diamantes",
+                            if (isPaying) trRaw("Pagando...") else if (canAfford) trRaw("💎 Pagar & Entrar") else trRaw("Comprar diamantes"),
                             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
                         )
                     }

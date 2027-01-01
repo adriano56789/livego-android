@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +45,7 @@ fun ConfirmPurchaseScreen(
     var processing by remember { mutableStateOf(false) }
 
     val locale = Locale.forLanguageTag("pt-BR")
-    val displayPrice = "R$ " + NumberFormat.getNumberInstance(locale).apply {
+    val displayPrice = trRaw("R$ ") + NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = 2; maximumFractionDigits = 2
     }.format(packageDetails.price)
 
@@ -68,7 +70,7 @@ fun ConfirmPurchaseScreen(
                     drawPath(p, color = Color(0xFFD1D5DB), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                 }
             }
-            Text("Confirmar Compra", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+            Text(trRaw("Confirmar Compra"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         }
 
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -84,24 +86,24 @@ fun ConfirmPurchaseScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Pacote selecionado", color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Text("${NumberFormat.getNumberInstance(locale).format(diamonds)} diamantes", color = Color(0xFFFBBF24), fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("Pacote selecionado"), color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("${NumberFormat.getNumberInstance(locale).format(diamonds)} diamantes"), color = Color(0xFFFBBF24), fontSize = 22.sp, fontWeight = FontWeight.Black)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Valor a pagar", color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Valor a pagar"), color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     Text(displayPrice, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                 }
             }
 
             Spacer(Modifier.height(24.dp))
-            Text("Como você quer pagar?", color = Color(0xFFD1D5DB), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Como você quer pagar?"), color = Color(0xFFD1D5DB), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
 
             // métodos
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (isBRL) PayMethodRow("⚡", "Pix + Cartão", "Escolha o método que preferir no checkout", method == PayMethod.PIX_CARD) { method = PayMethod.PIX_CARD }
-                PayMethodRow("⚡", "Pix", "Pagamento instantâneo (somente BRL)", method == PayMethod.PIX) { method = PayMethod.PIX }
-                PayMethodRow("💳", "Cartão de crédito", "Visa • Mastercard • Elo • Amex • Hipercard", method == PayMethod.CARD) { method = PayMethod.CARD }
+                if (isBRL) PayMethodRow("⚡", trRaw("Pix + Cartão"), trRaw("Escolha o método que preferir no checkout"), method == PayMethod.PIX_CARD) { method = PayMethod.PIX_CARD }
+                PayMethodRow("⚡", trRaw("Pix"), trRaw("Pagamento instantâneo (somente BRL)"), method == PayMethod.PIX) { method = PayMethod.PIX }
+                PayMethodRow("💳", trRaw("Cartão de crédito"), trRaw("Visa • Mastercard • Elo • Amex • Hipercard"), method == PayMethod.CARD) { method = PayMethod.CARD }
             }
             Spacer(Modifier.height(24.dp))
 
@@ -114,12 +116,12 @@ fun ConfirmPurchaseScreen(
                     .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
                     .padding(16.dp)
             ) {
-                Text("🔒 Pagamento 100% seguro", color = Color(0xFFD1D5DB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("🔒 Pagamento 100% seguro"), color = Color(0xFFD1D5DB), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (method == PayMethod.CARD)
-                        "O formulário de cartão seguro será exibido aqui mesmo, sem sair do app. Os diamantes são creditados automaticamente assim que o pagamento for aprovado."
+                        trRaw("O formulário de cartão seguro será exibido aqui mesmo, sem sair do app. Os diamantes são creditados automaticamente assim que o pagamento for aprovado.")
                     else
-                        "Você será redirecionado(a) à página segura de pagamento para concluir a compra. Os diamantes são creditados automaticamente assim que o pagamento for aprovado.",
+                        trRaw("Você será redirecionado(a) à página segura de pagamento para concluir a compra. Os diamantes são creditados automaticamente assim que o pagamento for aprovado."),
                     color = Color(0xFF6B7280), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -133,9 +135,9 @@ fun ConfirmPurchaseScreen(
                     .border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.2f), RoundedCornerShape(16.dp))
                     .padding(16.dp)
             ) {
-                Text("⚠️ Política de reembolso e chargeback", color = Color(0xFFFCD34D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("⚠️ Política de reembolso e chargeback"), color = Color(0xFFFCD34D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Solicitar reembolso ou abrir chargeback após o pagamento aprovado bloqueia novas compras na sua conta e os diamantes comprados são estornados. Se os diamantes já foram enviados como presentes, o valor é recuperado do saldo das criadoras e sua conta permanece bloqueada para compras.",
+                    trRaw("Solicitar reembolso ou abrir chargeback após o pagamento aprovado bloqueia novas compras na sua conta e os diamantes comprados são estornados. Se os diamantes já foram enviados como presentes, o valor é recuperado do saldo das criadoras e sua conta permanece bloqueada para compras."),
                     color = Color(0xFFFDE68A).copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -158,11 +160,11 @@ fun ConfirmPurchaseScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (processing) "Abrindo checkout..." else "Pagar ${NumberFormat.getNumberInstance(locale).format(diamonds)} diamantes por $displayPrice",
+                    if (processing) trRaw("Abrindo checkout...") else trRaw("Pagar ${NumberFormat.getNumberInstance(locale).format(diamonds)} diamantes por $displayPrice"),
                     color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold
                 )
             }
-            Text("Seguro e criptografado • Powered by PandaBlue", color = Color(0xFF4B5563), fontSize = 11.sp, fontWeight = FontWeight.Medium,
+            Text(trRaw("Seguro e criptografado • Powered by PandaBlue"), color = Color(0xFF4B5563), fontSize = 11.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }

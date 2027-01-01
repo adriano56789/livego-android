@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,8 +62,8 @@ fun UploadStatus(
     modifier: Modifier = Modifier,
 ) {
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 Bytes"
-        val sizes = arrayOf("Bytes", "KB", "MB", "GB")
+        if (bytes <= 0) return trRaw("0 Bytes")
+        val sizes = arrayOf(trRaw("Bytes"), "KB", "MB", "GB")
         var value = bytes.toDouble()
         var i = 0
         while (value >= 1024 && i < sizes.size - 1) { value /= 1024; i++ }
@@ -76,9 +78,9 @@ fun UploadStatus(
                     DownloadIcon(Modifier.size(20.dp).graphicsLayer { rotationZ = 180f }, tint = Color(0xFF9333EA))
                 }
                 Column {
-                    Text("Upload de Imagem", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Upload de Imagem"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (isUploading) "Processando..." else if (overallProgress >= 100f) "Concluído" else "Aguardando",
+                        if (isUploading) trRaw("Processando...") else if (overallProgress >= 100f) trRaw("Concluído") else trRaw("Aguardando"),
                         color = Color(0xFF9CA3AF), fontSize = 14.sp
                     )
                 }
@@ -87,7 +89,7 @@ fun UploadStatus(
             if (canCancel) {
                 Row(Modifier.clickable { onCancel() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CloseIcon(Modifier.size(20.dp), tint = Color.White)
-                    Text("Cancelar", color = Color.White, fontSize = 16.sp)
+                    Text(trRaw("Cancelar"), color = Color.White, fontSize = 16.sp)
                 }
             }
         }
@@ -99,7 +101,7 @@ fun UploadStatus(
                 // progresso geral
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Progresso geral", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Progresso geral"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.weight(1f))
                         Text("${overallProgress.toInt()}%", color = Color(0xFF9333EA), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
@@ -109,13 +111,13 @@ fun UploadStatus(
                         color = Color(0xFF9333EA), trackColor = Color(0xFF374151)
                     )
                     if (isUploading && estimatedTime.isNotEmpty()) {
-                        Text("Tempo estimado: $estimatedTime", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Tempo estimado: $estimatedTime"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
                 }
 
                 // steps
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Etapas", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Etapas"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     steps.forEach { step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                             Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
@@ -167,36 +169,36 @@ fun UploadStatus(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 // file preview
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Arquivo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Arquivo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937))) {
                         if (previewUrl.isNotEmpty()) {
-                            AsyncImage(model = previewUrl, contentDescription = "Preview", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            AsyncImage(model = previewUrl, contentDescription = trRaw("Preview"), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                     }
-                    InfoRow("Nome", fileName)
-                    InfoRow("Tamanho", formatFileSize(fileSize))
-                    InfoRow("Tipo", fileType)
+                    InfoRow(trRaw("Nome"), fileName)
+                    InfoRow(trRaw("Tamanho"), formatFileSize(fileSize))
+                    InfoRow(trRaw("Tipo"), fileType)
                 }
 
                 // metadata
                 if (metadata != null) {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Metadados", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Metadados"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                         if (metadata.title.isNotEmpty()) {
                             Column {
-                                Text("Título", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("Título"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                                 Text(metadata.title, color = Color.White, fontSize = 14.sp)
                             }
                         }
                         if (metadata.description.isNotEmpty()) {
                             Column {
-                                Text("Descrição", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("Descrição"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                                 Text(metadata.description, color = Color.White, fontSize = 14.sp)
                             }
                         }
                         if (metadata.tags.isNotEmpty()) {
                             Column {
-                                Text("Tags", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("Tags"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                                 Spacer(Modifier.height(4.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     metadata.tags.take(4).forEach { tag ->

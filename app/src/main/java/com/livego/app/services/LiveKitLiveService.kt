@@ -1,5 +1,7 @@
 package com.livego.app.services
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.content.Context
 import android.util.Log
 import io.livekit.android.LiveKit
@@ -123,7 +125,7 @@ class LiveKitLiveService internal constructor() {
             } catch (e: Exception) {
                 Log.e(TAG, "setCameraEnabled(true) lançou exceção (permissão/sensor?)", e)
                 leave()
-                val msg = "Falha ao abrir a câmera: ${e.message ?: "verifique a permissão"}"
+                val msg = trRaw("Falha ao abrir a câmera: ${e.message ?: trRaw("verifique a permissão")}")
                 onError?.invoke(msg)
                 throw IllegalStateException(msg, e)
             }
@@ -253,7 +255,7 @@ class LiveKitLiveService internal constructor() {
                     }
                     is RoomEvent.FailedToConnect -> {
                         val msg = event.error.message?.takeIf { it.isNotBlank() }
-                            ?: "Falha ao conectar ao LiveKit"
+                            ?: trRaw("Falha ao conectar ao LiveKit")
                         Log.e(TAG, "connect_failed: $msg")
                         onError?.invoke(msg)
                     }

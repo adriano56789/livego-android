@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,6 +33,6 @@ fun FriendRequestNotification(
     ) {
         UserIcon(Modifier.size(14.dp), tint = Color(0xFFD8B4FE))
         Spacer(Modifier.width(6.dp))
-        Text("Novo pedido de amizade: $followerName", color = Color(0xFFE5E7EB), fontSize = 9.sp)
+        Text(trRaw("Novo pedido de amizade: $followerName"), color = Color(0xFFE5E7EB), fontSize = 9.sp)
     }
 }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.explore
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,7 +82,7 @@ fun ExploreScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = TextPrimary)
                 }
                 Text(
-                    "Explorar", color = TextPrimary, fontSize = 20.sp,
+                    trRaw("Explorar"), color = TextPrimary, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -98,17 +100,17 @@ fun ExploreScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        "Não foi possível carregar o conteúdo.",
+                        trRaw("Não foi possível carregar o conteúdo."),
                         color = TextPrimary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { load() }) {
-                        Text("Tentar novamente")
+                        Text(trRaw("Tentar novamente"))
                     }
                 }
             } else if (items.isEmpty()) {
-                EmptyState(Icons.Default.PlayArrow, "Nenhum conteúdo por aqui ainda.")
+                EmptyState(Icons.Default.PlayArrow, trRaw("Nenhum conteúdo por aqui ainda."))
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
@@ -123,7 +125,7 @@ fun ExploreScreen(
                         } == true
                         val duration = (p["duration"] as? Number)?.toInt()
                         val userMap = p["user"] as? Map<String, Any?>
-                        val authorName = (p["userName"] ?: userMap?.get("name") ?: p["name"]) as? String ?: ""
+                        val authorName = (p[trRaw("userName")] ?: userMap?.get("name") ?: p["name"]) as? String ?: ""
                         val authorAvatar = (userMap?.get("avatarUrl") ?: userMap?.get("avatar")
                             ?: p["avatarUrl"]) as? String
                         val authorId = (userMap?.get("id") ?: p["userId"]) as? String ?: ""

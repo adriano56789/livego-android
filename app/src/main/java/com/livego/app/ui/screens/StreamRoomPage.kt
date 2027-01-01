@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,7 +37,7 @@ fun StreamRoomPage(
             ) {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(48.dp), strokeWidth = 4.dp)
                 Spacer(Modifier.height(16.dp))
-                Text("Carregando sala...", color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+                Text(trRaw("Carregando sala..."), color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
             }
             error != null -> Column(
                 modifier = Modifier.align(Alignment.Center),
@@ -49,14 +51,14 @@ fun StreamRoomPage(
                         .clickable { onBackHome() }
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
-                    Text("Voltar ao início", color = Color.White, fontSize = 16.sp)
+                    Text(trRaw("Voltar ao início"), color = Color.White, fontSize = 16.sp)
                 }
             }
             streamer == null -> Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Stream não encontrada", color = Color(0xFF9CA3AF), fontSize = 20.sp)
+                Text(trRaw("Stream não encontrada"), color = Color(0xFF9CA3AF), fontSize = 20.sp)
                 Spacer(Modifier.height(16.dp))
                 Box(
                     modifier = Modifier
@@ -64,14 +66,14 @@ fun StreamRoomPage(
                         .clickable { onBackHome() }
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
-                    Text("Voltar ao início", color = Color.White, fontSize = 16.sp)
+                    Text(trRaw("Voltar ao início"), color = Color.White, fontSize = 16.sp)
                 }
             }
             !isAuthenticated -> Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Não autenticado", color = Color(0xFFEAB308), fontSize = 20.sp)
+                Text(trRaw("Não autenticado"), color = Color(0xFFEAB308), fontSize = 20.sp)
                 Spacer(Modifier.height(16.dp))
                 Box(
                     modifier = Modifier
@@ -79,7 +81,7 @@ fun StreamRoomPage(
                         .clickable { onBackHome() }
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
-                    Text("Voltar ao início", color = Color.White, fontSize = 16.sp)
+                    Text(trRaw("Voltar ao início"), color = Color.White, fontSize = 16.sp)
                 }
             }
             else -> StreamRoom(

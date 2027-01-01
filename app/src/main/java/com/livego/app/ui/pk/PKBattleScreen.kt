@@ -1,5 +1,7 @@
 package com.livego.app.ui.pk
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,7 +103,7 @@ fun PKBattleScreen(
     val mySide = if (myIsA) sideA else sideB
 
     fun sideUserId(s: PkBattleStore.Side?) = s?.userId ?: ""
-    fun sideName(s: PkBattleStore.Side?) = s?.name ?: "Streamer"
+    fun sideName(s: PkBattleStore.Side?) = s?.name ?: trRaw("Streamer")
     fun sideAvatar(s: PkBattleStore.Side?) = s?.avatar
 
     // IDs de stream p/ LiveKit — streamKey canônico = stream_<hostId>
@@ -266,7 +268,7 @@ fun PKBattleScreen(
         try {
             val r = ApiClient.api.checkProtectionKick(streamId = chatStreamId, userId = user?.id)
             if (r["kicked"] as? Boolean == true) {
-                showToast("Você foi removido da sala", ToastType.ERROR)
+                showToast(trRaw("Você foi removido da sala"), ToastType.ERROR)
                 onBack()
             }
         } catch (_: Exception) {}
@@ -358,7 +360,7 @@ fun PKBattleScreen(
                 .ifBlank { json.optString("avatar") }
             appendChat(ChatMessage(
                 id = "entry_${juid}_${System.currentTimeMillis()}", type = "entry",
-                user = json.optString("userName").ifBlank { json.optString("name", "Alguém") },
+                user = json.optString(trRaw("userName")).ifBlank { json.optString("name", trRaw("Alguém")) },
                 userId = juid,
                 avatar = avatar,
                 avatarUrl = avatar,
@@ -391,7 +393,7 @@ fun PKBattleScreen(
         on("live_message_blocked", Emitter.Listener { args ->
             val json = args?.firstOrNull() as? JSONObject
             scope.launch {
-                showToast(json?.optString("reason")?.ifBlank { null } ?: "Você foi proibido de falar", ToastType.ERROR)
+                showToast(json?.optString("reason")?.ifBlank { null } ?: trRaw("Você foi proibido de falar"), ToastType.ERROR)
             }
         })
         listOf("live_gift_received", "gift_received").forEach { ev ->
@@ -411,7 +413,7 @@ fun PKBattleScreen(
                     if (!seenGiftKeys.add("${fromId}_${giftName}_${qty}_$ts")) return@launch
                     giftEvents = giftEvents + GiftEvent(
                         senderName = fromObj?.optString("name")?.ifBlank { null }
-                            ?: json.optString("senderName").ifBlank { json.optString("userName", "Alguém") },
+                            ?: json.optString("senderName").ifBlank { json.optString(trRaw("userName"), trRaw("Alguém")) },
                         giftName = giftName,
                         giftIcon = giftObj?.optString("icon")?.ifBlank { null }
                             ?: json.optString("giftIcon", "🎁"),
@@ -421,8 +423,8 @@ fun PKBattleScreen(
                     // Mensagem de presente no chat (web: postGiftChatMessage)
                     appendChat(ChatMessage(
                         id = "gift_${System.currentTimeMillis()}", type = "chat",
-                        user = "Sistema", isGift = true,
-                        message = "${fromObj?.optString("name") ?: "Alguém"} enviou $giftName x$qty",
+                        user = trRaw("Sistema"), isGift = true,
+                        message = trRaw("${fromObj?.optString("name") ?: "Alguém"} enviou $giftName x$qty"),
                         avatar = fromObj?.optString("avatarUrl") ?: "",
                         timestamp = System.currentTimeMillis(),
                     ))
@@ -431,7 +433,7 @@ fun PKBattleScreen(
         }
         listOf("stream_ended", "live_stream_ended").forEach { ev ->
             on(ev, Emitter.Listener {
-                scope.launch { showToast("Live encerrada", ToastType.INFO); onBack() }
+                scope.launch { showToast(trRaw("Live encerrada"), ToastType.INFO); onBack() }
             })
         }
         // Moderacão (web: moderator_updated / user_muted / user_kicked)
@@ -459,7 +461,7 @@ fun PKBattleScreen(
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
                 if (json.optString("userId") == user?.id) {
-                    showToast("Você foi removido da sala", ToastType.ERROR)
+                    showToast(trRaw("Você foi removido da sala"), ToastType.ERROR)
                     onBack()
                 }
             }
@@ -494,7 +496,7 @@ fun PKBattleScreen(
             val json = args?.firstOrNull() as? JSONObject ?: return@Listener
             scope.launch {
                 if (json.optString("command") == "end_battle") {
-                    showToast("O oponente encerrou a batalha", ToastType.INFO)
+                    showToast(trRaw("O oponente encerrou a batalha"), ToastType.INFO)
                     requestBattleEnd()
                 }
             }
@@ -533,7 +535,7 @@ fun PKBattleScreen(
                     roomId = oppToken.roomId,
                 )
             } catch (e: Exception) {
-                lkError = e.message ?: "Falha ao conectar a batalha no LiveKit."
+                lkError = e.message ?: trRaw("Falha ao conectar a batalha no LiveKit.")
             }
         }
 
@@ -630,7 +632,7 @@ fun PKBattleScreen(
         val me = user ?: return
         if (raw.isEmpty() || me.id.isEmpty()) return
         if (me.id in mutedIds) {
-            showToast("Você foi silenciado pelo host", ToastType.ERROR)
+            showToast(trRaw("Você foi silenciado pelo host"), ToastType.ERROR)
             chatInput = ""
             return
         }
@@ -668,8 +670,8 @@ fun PKBattleScreen(
         val me = user ?: return
         appendChat(ChatMessage(
             id = "gift_local_${System.currentTimeMillis()}", type = "chat",
-            user = "Sistema", isGift = true,
-            message = "${me.name} enviou $giftName x$qty",
+            user = trRaw("Sistema"), isGift = true,
+            message = trRaw("${me.name} enviou $giftName x$qty"),
             avatar = me.avatarUrl.ifBlank { me.avatar },
             avatarUrl = me.avatarUrl.ifBlank { me.avatar },
             timestamp = System.currentTimeMillis(),
@@ -692,27 +694,27 @@ fun PKBattleScreen(
                 (res["updatedSender"] as? Map<*, *>)?.get("diamonds")
                     ?.let { (it as? Number)?.toInt()?.let { d -> userDiamonds = d } }
             } catch (_: Exception) {
-                showToast("Falha ao enviar presente", ToastType.ERROR)
+                showToast(trRaw("Falha ao enviar presente"), ToastType.ERROR)
             }
         }
     }
 
     fun handleKickUser(u: User) {
-        if (u.id == "65384127") { showToast("Não é possível remover o proprietário", ToastType.ERROR); return }
+        if (u.id == "65384127") { showToast(trRaw("Não é possível remover o proprietário"), ToastType.ERROR); return }
         scope.launch {
             try {
                 ApiClient.api.kickUser(chatStreamId, mapOf("userId" to u.id, "kickerId" to (user?.id ?: "")))
                 moderatorIds = moderatorIds - u.id
                 mutedIds = mutedIds - u.id
-                showToast("${u.name} foi removido", ToastType.INFO)
-            } catch (_: Exception) { showToast("Falha ao remover", ToastType.ERROR) }
+                showToast(trRaw("${u.name} foi removido"), ToastType.INFO)
+            } catch (_: Exception) { showToast(trRaw("Falha ao remover"), ToastType.ERROR) }
         }
     }
     fun handleMakeModerator(u: User) {
         val uid = u.id
         val isMod = uid in moderatorIds
         moderatorIds = if (isMod) moderatorIds - uid else moderatorIds + uid
-        showToast(if (isMod) "${u.name} não é mais admin" else "${u.name} agora é admin",
+        showToast(if (isMod) trRaw("${u.name} não é mais admin") else trRaw("${u.name} agora é admin"),
             if (isMod) ToastType.INFO else ToastType.SUCCESS)
         scope.launch {
             try {
@@ -725,7 +727,7 @@ fun PKBattleScreen(
         val uid = u.id
         val isMuted = uid in mutedIds
         mutedIds = if (isMuted) mutedIds - uid else mutedIds + uid
-        showToast(if (isMuted) "${u.name} foi silenciado" else "${u.name} foi ativado",
+        showToast(if (isMuted) trRaw("${u.name} foi silenciado") else trRaw("${u.name} foi ativado"),
             if (isMuted) ToastType.INFO else ToastType.SUCCESS)
         scope.launch {
             try {
@@ -756,7 +758,7 @@ fun PKBattleScreen(
                 ) {
                     Icon(
                         if (isLocalMuted || soundMuted) Icons.Filled.Close else Icons.Filled.Favorite,
-                        contentDescription = "Som",
+                        contentDescription = trRaw("Som"),
                         tint = if (isLocalMuted || soundMuted) Color(0xFFEF4444) else Color.White,
                         modifier = Modifier.size(14.dp).clickable {
                             if (isBroadcaster) {
@@ -766,7 +768,7 @@ fun PKBattleScreen(
                                 }
                             } else {
                                 isLocalMuted = !isLocalMuted
-                                showToast(if (isLocalMuted) "Som silenciado" else "Som ativado", ToastType.INFO)
+                                showToast(if (isLocalMuted) trRaw("Som silenciado") else trRaw("Som ativado"), ToastType.INFO)
                             }
                         },
                     )
@@ -787,12 +789,12 @@ fun PKBattleScreen(
                 ) {
                     Icon(
                         if (isOpponentMuted) Icons.Filled.Close else Icons.Filled.Favorite,
-                        contentDescription = "Som",
+                        contentDescription = trRaw("Som"),
                         tint = if (isOpponentMuted) Color(0xFFEF4444) else Color.White,
                         modifier = Modifier.size(14.dp).clickable {
                             isOpponentMuted = !isOpponentMuted
                             showToast(
-                                if (isOpponentMuted) "Áudio do oponente silenciado" else "Áudio do oponente ativado",
+                                if (isOpponentMuted) trRaw("Áudio do oponente silenciado") else trRaw("Áudio do oponente ativado"),
                                 ToastType.INFO,
                             )
                         },
@@ -811,7 +813,7 @@ fun PKBattleScreen(
                         .clickable { PkBattleStore.dismiss(); onBack() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Close, "Sair", tint = Color.White, modifier = Modifier.size(12.dp))
+                    Icon(Icons.Filled.Close, trRaw("Sair"), tint = Color.White, modifier = Modifier.size(12.dp))
                 }
             }
         }
@@ -866,7 +868,7 @@ fun PKBattleScreen(
                 // Linha título + sino + fechar
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "BATALHA PK", color = Color.White, fontSize = 13.sp,
+                        trRaw("BATALHA PK"), color = Color.White, fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -886,7 +888,7 @@ fun PKBattleScreen(
                                 .clickable { PkBattleStore.dismiss(); onBack() },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Filled.Close, "Fechar", tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -996,7 +998,7 @@ fun PKBattleScreen(
                     ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White))
                         Spacer(Modifier.width(5.dp))
-                        Text("AO VIVO", color = Color.White, fontSize = 11.sp,
+                        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold)
                     }
                     Spacer(Modifier.width(8.dp))
@@ -1011,7 +1013,7 @@ fun PKBattleScreen(
                             Text("🔒", fontSize = 10.sp)
                             Spacer(Modifier.width(4.dp))
                         }
-                        Text(if (isPrivate) "Privada" else "Pública", color = Color.White,
+                        Text(if (isPrivate) trRaw("Privada") else trRaw("Pública"), color = Color.White,
                             fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -1060,7 +1062,7 @@ fun PKBattleScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            if (countdown != null) "VS" else formatTime(timeLeft),
+                            if (countdown != null) trRaw("VS") else formatTime(timeLeft),
                             color = Color.White, fontSize = 13.sp,
                             fontWeight = FontWeight.Black, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                             modifier = Modifier.graphicsLayer { rotationZ = -45f },
@@ -1070,7 +1072,7 @@ fun PKBattleScreen(
                 // Cronômetro embaixo da barra
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
-                        if (countdown != null) "VS" else formatTime(timeLeft),
+                        if (countdown != null) trRaw("VS") else formatTime(timeLeft),
                         color = if (endingSoon) Color(0xFFF87171) else Color.White,
                         fontSize = 15.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.padding(top = 4.dp),
@@ -1101,7 +1103,7 @@ fun PKBattleScreen(
             Box(Modifier.fillMaxWidth().height(if (chatOpen) 110.dp else 96.dp)) {
                 if (messages.isEmpty()) {
                     Text(
-                        "Seja a primeira pessoa a comentar!", color = Color.White.copy(alpha = 0.35f),
+                        trRaw("Seja a primeira pessoa a comentar!"), color = Color.White.copy(alpha = 0.35f),
                         fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 4.dp),
                     )
                 } else {
@@ -1142,7 +1144,7 @@ fun PKBattleScreen(
                             }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Text("↓ Novas mensagens ($unreadChat)", color = Color.White,
+                        Text(trRaw("↓ Novas mensagens ($unreadChat)"), color = Color.White,
                             fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1170,7 +1172,7 @@ fun PKBattleScreen(
                             .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Diga oi...", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                        Text(trRaw("Diga oi..."), color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
                     }
                     Spacer(Modifier.width(8.dp))
                     // Coração (curtir → coração PK)
@@ -1179,7 +1181,7 @@ fun PKBattleScreen(
                             .clickable { handleHeartClick("mine", 100f, 100f) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.Favorite, "Curtir",
+                        Icon(Icons.Filled.Favorite, trRaw("Curtir"),
                             tint = Color(0xFFF87171), modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.width(4.dp))
@@ -1247,7 +1249,7 @@ fun PKBattleScreen(
                         singleLine = true,
                         decorationBox = { inner ->
                             if (chatInput.isEmpty()) {
-                                Text("Diga oi...", color = Color(0xFF9CA3AF), fontSize = 13.sp)
+                                Text(trRaw("Diga oi..."), color = Color(0xFF9CA3AF), fontSize = 13.sp)
                             }
                             inner()
                         },
@@ -1297,7 +1299,7 @@ fun PKBattleScreen(
             ) {
                 key(c) {
                     Text(
-                        if (c > 0) c.toString() else "GO!",
+                        if (c > 0) c.toString() else trRaw("GO!"),
                         fontSize = 90.sp, fontWeight = FontWeight.Black,
                         style = androidx.compose.ui.text.TextStyle(
                             brush = Brush.verticalGradient(
@@ -1323,14 +1325,14 @@ fun PKBattleScreen(
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("RESULTADO DA BATALHA", color = Color.White.copy(alpha = 0.5f),
+                    Text(trRaw("RESULTADO DA BATALHA"), color = Color.White.copy(alpha = 0.5f),
                         fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         when (winnerSide) {
                             "draw" -> "EMPATE"
-                            "mine" -> "VOCÊ VENCEU!"
-                            else -> "OPONENTE VENCEU"
+                            "mine" -> trRaw("VOCÊ VENCEU!")
+                            else -> trRaw("OPONENTE VENCEU")
                         },
                         color = when (winnerSide) {
                             "draw" -> Color(0xFFFCD34D)
@@ -1406,7 +1408,7 @@ fun PKBattleScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF2D55)),
                     ) {
-                        Text("OK", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("OK"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1425,7 +1427,7 @@ fun PKBattleScreen(
                     ?: (m["coins"] as? Number)?.toInt() 
                     ?: (m["totalCoins"] as? Number)?.toInt() 
                     ?: (m["contribution"] as? Number)?.toInt() ?: 0,
-                    quality = (m["quality"] as? Number)?.toInt(),
+                    quality = (m["quality"] as? Number)?.toInt() ?: 0,
                 )
             },
             moderatorIds = moderatorIds.toList(),
@@ -1574,7 +1576,7 @@ fun PKBattleScreen(
 private fun formatNum(n: Int): String {
     return when {
         n >= 1_000_000 -> "${"%.1f".format(n / 1_000_000.0)}M"
-        n >= 1_000 -> "${"%.1f".format(n / 1_000.0)}K"
+        n >= 1_000 -> trRaw("${"%.1f".format(n / 1_000.0)}K")
         else -> n.toString()
     }
 }
@@ -1590,7 +1592,7 @@ private fun userFromChatMessage(msg: ChatMessage): User {
     return User(
         id = uid,
         identification = uid,
-        name = msg.user ?: "Usuário",
+        name = msg.user ?: trRaw("Usuário"),
         avatarUrl = msg.avatarUrl.ifBlank { msg.avatar },
         avatar = msg.avatar.ifBlank { msg.avatarUrl },
         level = msg.level ?: 1,

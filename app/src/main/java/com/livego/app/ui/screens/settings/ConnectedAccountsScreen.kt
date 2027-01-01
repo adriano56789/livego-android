@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,13 +47,13 @@ fun ConnectedAccountsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clip(CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Contas Conectadas", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Contas Conectadas"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Spacer(Modifier.height(16.dp))
             Text(
-                "Esta é uma conta do Google que você usou para acessar o LiveGo. Você pode desconectar para entrar com outra conta.",
+                trRaw("Esta é uma conta do Google que você usou para acessar o LiveGo. Você pode desconectar para entrar com outra conta."),
                 color = Color(0xFF8E8E93), fontSize = 15.sp, modifier = Modifier.widthIn(max = 315.dp)
             )
 
@@ -78,10 +80,10 @@ fun ConnectedAccountsScreen(
                                     .padding(2.dp)
                             ) {
                                 Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black).padding(1.5.dp)) {
-                                    AsyncImage(model = avatarUrl.ifEmpty { null }, contentDescription = "Você", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                                    AsyncImage(model = avatarUrl.ifEmpty { null }, contentDescription = trRaw("Você"), modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                                 }
                             }
-                            Text("Você", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Você"), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
@@ -90,7 +92,7 @@ fun ConnectedAccountsScreen(
                                 .padding(vertical = 15.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Desconectar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Desconectar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -23,7 +25,7 @@ import com.livego.app.ui.screens.icons.BackIcon
 /** Réplica de components/settings/DeleteAccountScreen.tsx — só design. */
 @Composable
 fun DeleteAccountScreen(
-    warning: String = "Esta ação é permanente e não pode ser desfeita.",
+    warning: String = trRaw("Esta ação é permanente e não pode ser desfeita."),
     onBack: () -> Unit = {},
     onDelete: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -39,17 +41,17 @@ fun DeleteAccountScreen(
         }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Tem certeza?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Tem certeza?"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 Text(warning, color = Color(0xFF9CA3AF), fontSize = 14.sp)
                 Spacer(Modifier.height(16.dp))
-                Text("Para confirmar, digite ", color = Color(0xFF9CA3AF), fontSize = 14.sp)
-                Text("DELETE", color = Color(0xFFF87171), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(" no campo abaixo.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                Text(trRaw("Para confirmar, digite "), color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                Text(trRaw("DELETE"), color = Color(0xFFF87171), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw(" no campo abaixo."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                 Spacer(Modifier.height(16.dp))
                 TextField(
                     value = confirmText, onValueChange = { confirmText = it },
-                    placeholder = { Text("DELETE", color = Color(0xFF6B7280)) },
+                    placeholder = { Text(trRaw("DELETE"), color = Color(0xFF6B7280)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     colors = TextFieldDefaults.colors(
@@ -69,7 +71,7 @@ fun DeleteAccountScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    "Excluir minha conta permanentemente",
+                    trRaw("Excluir minha conta permanentemente"),
                     color = if (isConfirmed) Color.White else Color(0xFF6B7280),
                     fontSize = 16.sp, fontWeight = FontWeight.Bold
                 )

@@ -1,5 +1,7 @@
 package com.livego.app.hooks
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import com.livego.app.data.ApiClient
 import com.livego.app.data.SocketManager
 import com.livego.app.data.TokenStore
@@ -64,7 +66,7 @@ class GlobalNotifications(
     }
 
     private fun buildLive(d: JSONObject): InAppNotification {
-        val streamerName = d.optString("streamerName").ifEmpty { "Alguém" }
+        val streamerName = d.optString("streamerName").ifEmpty { trRaw("Alguém") }
         val msg = d.optString("message")
         val name = if (streamerName.isNotEmpty()) streamerName
             else msg.replace(Regex(" (está ao vivo!?|entrou ao vivo)$"), "").ifEmpty { "Alguém" }
@@ -72,11 +74,11 @@ class GlobalNotifications(
             id = "live_${d.optString("streamId").ifEmpty { d.optString("streamerId").ifEmpty { d.optString("streamerName") } }}",
             type = "live_started",
             accent = "live",
-            title = "Ao vivo agora",
+            title = trRaw("Ao vivo agora"),
             name = name,
             avatar = d.optString("avatar").ifEmpty { d.optString("streamerAvatar") },
-            message = msg.ifEmpty { "$streamerName entrou ao vivo" },
-            actionLabel = "Assistir",
+            message = msg.ifEmpty { trRaw("$streamerName entrou ao vivo") },
+            actionLabel = trRaw("Assistir"),
             icon = "🔴",
             data = d,
         )
@@ -141,14 +143,14 @@ class GlobalNotifications(
                 id = "priv_${d.optString("streamId").ifEmpty { d.optString("fromUserId") }}",
                 type = "private_invite",
                 accent = "invite",
-                title = "Convite privado",
-                name = d.optString("fromUserName").ifEmpty { d.optString("fromName").ifEmpty { "Alguém" } },
+                title = trRaw("Convite privado"),
+                name = d.optString("fromUserName").ifEmpty { d.optString("fromName").ifEmpty { trRaw("Alguém") } },
                 avatar = d.optString("fromUserAvatar"),
                 message = d.optString("message").ifEmpty {
                     val sn = d.optString("streamName")
-                    if (sn.isNotEmpty()) "Convidado para $sn" else "Te convidou para uma transmissão privada"
+                    if (sn.isNotEmpty()) trRaw("Convidado para $sn") else trRaw("Te convidou para uma transmissão privada")
                 },
-                actionLabel = "Entrar",
+                actionLabel = trRaw("Entrar"),
                 icon = "🔑",
                 data = d,
             ))
@@ -164,7 +166,7 @@ class GlobalNotifications(
             val dedupeId = "pk_$inviteId"
             if (isSeen(dedupeId)) return@on
             val fromId = d.optString("fromUserId").ifEmpty { d.optString("from") }
-            val fromName = d.optString("fromUserName").ifEmpty { d.optString("fromName").ifEmpty { "Alguém" } }
+            val fromName = d.optString("fromUserName").ifEmpty { d.optString("fromName").ifEmpty { trRaw("Alguém") } }
             scope.launch(Dispatchers.IO) {
                 var avatar = d.optString("fromUserAvatar")
                 if (fromId.isNotEmpty() && avatar.isEmpty()) {
@@ -179,14 +181,14 @@ class GlobalNotifications(
                     id = dedupeId,
                     type = "pk_invite",
                     accent = "pk",
-                    title = if (isCoHost) "Convite de Co-host" else "Desafio de PK!",
+                    title = if (isCoHost) trRaw("Convite de Co-host") else trRaw("Desafio de PK!"),
                     name = fromName,
                     avatar = avatar,
                     message = if (isCoHost)
-                        "$fromName te convidou para dividir a tela como co-host"
-                    else d.optString("message").ifEmpty { "Você recebeu um convite de PK de $fromName" },
-                    actionLabel = "Aceitar",
-                    secondaryLabel = "Recusar",
+                        trRaw("$fromName te convidou para dividir a tela como co-host")
+                    else d.optString("message").ifEmpty { trRaw("Você recebeu um convite de PK de $fromName") },
+                    actionLabel = trRaw("Aceitar"),
+                    secondaryLabel = trRaw("Recusar"),
                     icon = if (isCoHost) "🤝" else "⚔️",
                     data = d,
                 ))
@@ -205,12 +207,12 @@ class GlobalNotifications(
                 id = dedupeId,
                 type = "call_invite",
                 accent = "live",
-                title = "Chamada de vídeo",
-                name = inv.optString("hostName").ifEmpty { "Alguém" },
+                title = trRaw("Chamada de vídeo"),
+                name = inv.optString("hostName").ifEmpty { trRaw("Alguém") },
                 avatar = inv.optString("hostAvatar"),
-                message = "${inv.optString("hostName").ifEmpty { "Alguém" }} quer fazer uma chamada de vídeo com você",
-                actionLabel = "Aceitar",
-                secondaryLabel = "Recusar",
+                message = trRaw("${inv.optString("hostName").ifEmpty { "Alguém" }} quer fazer uma chamada de vídeo com você"),
+                actionLabel = trRaw("Aceitar"),
+                secondaryLabel = trRaw("Recusar"),
                 icon = "📞",
                 data = JSONObject().apply {
                     put("invitationId", inviteId)

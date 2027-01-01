@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,10 +48,10 @@ fun AvatarProtectionScreen(
         ) {
             BackIcon(modifier = Modifier.size(24.dp).clickable { onClose() })
             Spacer(Modifier.weight(1f))
-            Text("Proteção de avatar", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Proteção de avatar"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text(
-                "Salvar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                trRaw("Salvar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable { onSave(enabled) }
             )
         }
@@ -76,16 +78,16 @@ fun AvatarProtectionScreen(
                                     .background(Brush.sweepGradient(listOf(Color(0xFFA855F7), Color(0xFFEC4899), Color(0xFFA855F7))))
                             )
                             AsyncImage(
-                                model = avatarUrl, contentDescription = "Avatar",
+                                model = avatarUrl, contentDescription = trRaw("Avatar"),
                                 modifier = Modifier.size(152.dp).clip(CircleShape).border(4.dp, Color.Black, CircleShape),
                                 contentScale = ContentScale.Crop
                             )
                         }
                         Spacer(Modifier.height(24.dp))
-                        Text("Proteja seu avatar", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Proteja seu avatar"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Ative a proteção para evitar que outras pessoas usem sua foto de perfil, prevenindo golpes e perfis falsos.",
+                            trRaw("Ative a proteção para evitar que outras pessoas usem sua foto de perfil, prevenindo golpes e perfis falsos."),
                             color = Color(0xFF9CA3AF), fontSize = 14.sp,
                             modifier = Modifier.widthIn(max = 320.dp)
                         )
@@ -100,7 +102,7 @@ fun AvatarProtectionScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Ativar Proteção de Avatar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Ativar Proteção de Avatar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Switch(
                             checked = enabled,
                             onCheckedChange = { enabled = it },

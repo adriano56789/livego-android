@@ -1,5 +1,7 @@
 package com.livego.app.services
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -68,10 +70,10 @@ object KbDebug {
             lastAt["__kbd_key"] = key.hashCode().toLong()
 
             val line = "📏 teclado=${report.optInt("height")}px" +
-                " | fonte=${report.optString("source")}" +
-                " | barra sobe=${report.optInt("lift")}px" +
-                " | barra.top=${report.optInt("bar")}" +
-                " | oculto=${report.optInt("occluded")}px"
+                trRaw(" | fonte=${report.optString("source")}") +
+                trRaw(" | barra sobe=${report.optInt("lift")}px") +
+                trRaw(" | barra.top=${report.optInt("bar")}") +
+                trRaw(" | oculto=${report.optInt("occluded")}px")
             Log.d(TAG, line)
         } catch (_: Exception) {}
     }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +73,7 @@ fun ReminderModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Lembrete", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+                Text(trRaw("Lembrete"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
                 // ícone de alarme (relógio)
                 Box(modifier = Modifier.clickable { onOpenLiveHistory() }.padding(4.dp)) {
                     Text("⏰", fontSize = 28.sp)
@@ -84,15 +86,15 @@ fun ReminderModal(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("RECOMENDADO", color = Color(0xFF52525B), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("${streamers.size} Online", color = Color(0xFFA1A1AA), fontSize = 11.sp,
+                        Text(trRaw("RECOMENDADO"), color = Color(0xFF52525B), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(trRaw("${streamers.size} Online"), color = Color(0xFFA1A1AA), fontSize = 11.sp,
                             modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF18181B)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }
                 if (error != null && streamers.isNotEmpty()) {
                     item {
                         Text(
-                            "$error Tentar novamente",
+                            trRaw("$error Tentar novamente"),
                             color = Color(0xFFFCA5A5),
                             fontSize = 13.sp,
                             modifier = Modifier
@@ -124,7 +126,7 @@ fun ReminderModal(
                         ) {
                             Text(error, color = Color(0xFFFCA5A5), fontSize = 14.sp)
                             Text(
-                                "Tentar novamente",
+                                trRaw("Tentar novamente"),
                                 color = Color(0xFFD6C7FF),
                                 fontSize = 14.sp,
                                 modifier = Modifier
@@ -147,8 +149,8 @@ fun ReminderModal(
                                 }
                             }
                             Spacer(Modifier.height(20.dp))
-                            Text("Nenhuma transmissão encontrada", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("As lives que você segue aparecerão aqui.", color = Color(0xFF71717A), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+                            Text(trRaw("Nenhuma transmissão encontrada"), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("As lives que você segue aparecerão aqui."), color = Color(0xFF71717A), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                         }
                     }
                 }
@@ -180,7 +182,7 @@ private fun ReminderRow(
             )
             if (streamer.isLive) {
                 if (streamer.isHot) {
-                    Text("HOT", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    Text(trRaw("HOT"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .offset(x = (-4).dp, y = (-4).dp)
@@ -199,7 +201,7 @@ private fun ReminderRow(
                     ) {
                         Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White))
                         Spacer(Modifier.width(4.dp))
-                        Text("AO VIVO", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -210,7 +212,7 @@ private fun ReminderRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(streamer.name, color = Color(0xFFF3F4F6), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(streamer.location.ifEmpty { "Em algum lugar" }, color = Color(0xFF6B7280), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(streamer.location.ifEmpty { trRaw("Em algum lugar") }, color = Color(0xFF6B7280), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(" • ", color = Color(0xFF6B7280), fontSize = 12.sp)
                         Text(streamer.time.ifEmpty { "agora" }, color = Color(0xFF6B7280), fontSize = 12.sp)
                     }

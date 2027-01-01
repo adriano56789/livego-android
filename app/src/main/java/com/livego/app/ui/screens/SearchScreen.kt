@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,7 +65,7 @@ fun SearchScreen(
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                     singleLine = true,
                     decorationBox = { inner ->
-                        if (query.isEmpty()) Text("Buscar usuários, lives...", color = Color(0xFF6B7280), fontSize = 14.sp)
+                        if (query.isEmpty()) Text(trRaw("Buscar usuários, lives..."), color = Color(0xFF6B7280), fontSize = 14.sp)
                         inner()
                     }
                 )
@@ -73,7 +75,7 @@ fun SearchScreen(
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { LoadingSpinner() }
         } else if (results.isEmpty() && query.isNotEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Nenhum resultado para \"$query\"", color = Color(0xFF6B7280), fontSize = 14.sp)
+                Text(trRaw("Nenhum resultado para \"$query\""), color = Color(0xFF6B7280), fontSize = 14.sp)
             }
         } else {
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

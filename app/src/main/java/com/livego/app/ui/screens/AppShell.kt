@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +34,8 @@ import com.livego.app.ui.screens.settings.LanguageSelectionModal
 import com.livego.app.ui.screens.settings.PKBattleTimerSettingsScreen
 import com.livego.app.ui.screens.settings.PipSettingsModal
 import com.livego.app.ui.screens.settings.WebSettingsScreen
+import com.livego.app.ui.screens.i18n.WebI18n
+import com.livego.app.ui.screens.i18n.rememberWebT
 
 // ═══════════════════════════════════════════════════════════════════════
 // AppShell — réplica do App.tsx do web (shell do app).
@@ -93,7 +97,7 @@ class AppShellState {
     var viewingProfile by mutableStateOf<Any?>(null)
     var isEditingProfile by mutableStateOf(false)
     var isWalletScreenOpen by mutableStateOf(false)
-    var walletInitialTab by mutableStateOf("Diamante")
+    var walletInitialTab by mutableStateOf(trRaw("Diamante"))
     var isConfirmingPurchase by mutableStateOf(false)
     var purchasePackage by mutableStateOf<PurchasePackage?>(null)
     var isCadastralScreenOpen by mutableStateOf(false)
@@ -152,7 +156,13 @@ fun AppShell(
     updateAvailableModal: @Composable () -> Unit = {},
 ) {
     val currentUser by AuthStore.user.collectAsState()
+    val t = rememberWebT()
     val reminderScope = rememberCoroutineScope()
+    val languageContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(languageContext, currentUser?.language) {
+        WebI18n.initialize(languageContext, currentUser?.language)
+    }
+    val translate = rememberWebT(WebI18n.language)
     var reminderStreamers by remember { mutableStateOf<List<ReminderStreamer>>(emptyList()) }
     var reminderFollowingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var reminderLoading by remember { mutableStateOf(false) }
@@ -163,7 +173,7 @@ fun AppShell(
         if (!state.isReminderModalOpen) return@LaunchedEffect
         val userId = currentUser?.id?.takeIf { it.isNotBlank() }
         if (userId == null) {
-            reminderError = "Faça login para ver os lembretes."
+            reminderError = trRaw("Faça login para ver os lembretes.")
             return@LaunchedEffect
         }
 
@@ -260,7 +270,7 @@ fun AppShell(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     TextWeb(inv.inviterName, color = Color.White)
-                    TextWeb("para subir no palco da sala de voz", color = Color.White.copy(alpha = 0.5f))
+                    TextWeb(trRaw("para subir no palco da sala de voz"), color = Color.White.copy(alpha = 0.5f))
                     TextWeb(inv.roomName, color = Color(0xFF67E8F9).copy(alpha = 0.7f))
                     // botões Recusar / Aceitar (cyan→blue gradient)
                     androidx.compose.foundation.layout.Row(
@@ -273,7 +283,7 @@ fun AppShell(
                                 .background(Color.White.copy(alpha = 0.06f), androidx.compose.foundation.shape.CircleShape)
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
-                        ) { TextWeb("Recusar", color = Color.White.copy(alpha = 0.8f)) }
+                        ) { TextWeb(trRaw("Recusar"), color = Color.White.copy(alpha = 0.8f)) }
                         Box(Modifier.padding(horizontal = 12.dp)) {}
                         // Aceitar
                         Box(
@@ -287,7 +297,7 @@ fun AppShell(
                                 )
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
-                        ) { TextWeb("Aceitar", color = Color.White) }
+                        ) { TextWeb(trRaw("Aceitar"), color = Color.White) }
                     }
                 }
             }
@@ -377,7 +387,7 @@ fun AppShell(
                     val streamer = reminderStreamers.firstOrNull { it.id == streamId }
                     val userId = currentUser?.id.orEmpty()
                     if (streamer == null || streamer.hostId.isBlank() || userId == streamer.hostId) {
-                        AppShellBridge.addToast("Não foi possível seguir este usuário.", ToastType.ERROR)
+                        AppShellBridge.addToast(trRaw("Não foi possível seguir este usuário."), ToastType.ERROR)
                     } else {
                         reminderScope.launch {
                             try {
@@ -397,7 +407,7 @@ fun AppShell(
                                 }
                             } catch (e: Exception) {
                                 android.util.Log.e("AppShell", "Falha ao seguir usuário pelo lembrete", e)
-                                AppShellBridge.addToast("Não foi possível atualizar o seguimento.", ToastType.ERROR)
+                                AppShellBridge.addToast(trRaw("Não foi possível atualizar o seguimento."), ToastType.ERROR)
                             }
                         }
                     }
@@ -405,7 +415,7 @@ fun AppShell(
                 onOpenLiveHistory = {
                     state.isReminderModalOpen = false
                     AppShellBridge.navController?.navigate(Routes.LIVE_HISTORY)
-                        ?: AppShellBridge.addToast("Não foi possível abrir o histórico.", ToastType.ERROR)
+                        ?: AppShellBridge.addToast(trRaw("Não foi possível abrir o histórico."), ToastType.ERROR)
                 },
             )
         }
@@ -423,9 +433,9 @@ fun AppShell(
                     when {
                         pv.isLiking -> Unit
                         photo == null || photo.id.isBlank() ->
-                            AppShellBridge.addToast("Esta publicação não pode ser curtida.", ToastType.ERROR)
+                            AppShellBridge.addToast(trRaw("Esta publicação não pode ser curtida."), ToastType.ERROR)
                         userId == null ->
-                            AppShellBridge.addToast("Faça login para curtir.", ToastType.ERROR)
+                            AppShellBridge.addToast(trRaw("Faça login para curtir."), ToastType.ERROR)
                         else -> {
                             state.photoViewerData = pv.copy(isLiking = true)
                             reminderScope.launch {
@@ -454,7 +464,7 @@ fun AppShell(
                                         state.photoViewerData = current.copy(isLiking = false)
                                     }
                                     AppShellBridge.addToast(
-                                        e.message ?: "Não foi possível curtir a publicação.",
+                                        e.message ?: trRaw("Não foi possível curtir a publicação."),
                                         ToastType.ERROR,
                                     )
                                 }
@@ -465,10 +475,10 @@ fun AppShell(
                 onViewProfile = { user ->
                     state.photoViewerData = null
                     if (user.id.isBlank()) {
-                        AppShellBridge.addToast("Perfil indisponível.", ToastType.ERROR)
+                        AppShellBridge.addToast(trRaw("Perfil indisponível."), ToastType.ERROR)
                     } else {
                         AppShellBridge.navController?.navigate(Routes.broadcaster(user.id))
-                            ?: AppShellBridge.addToast("Não foi possível abrir o perfil.", ToastType.ERROR)
+                            ?: AppShellBridge.addToast(trRaw("Não foi possível abrir o perfil."), ToastType.ERROR)
                     }
                 },
             )
@@ -525,7 +535,14 @@ fun AppShell(
             FAQScreen(onClose = { state.isFAQScreenOpen = false })
         }
         if (state.isSettingsScreenOpen) {
-            WebSettingsScreen(onClose = { state.isSettingsScreenOpen = false })
+            WebSettingsScreen(
+                currentLanguage = WebI18n.language,
+                translate = { key -> translate(key, null) },
+                onLanguageSelected = { code ->
+                    reminderScope.launch { WebI18n.setLanguage(languageContext, code, currentUser?.id) }
+                },
+                onClose = { state.isSettingsScreenOpen = false },
+            )
         }
         if (state.isPipSettingsModalOpen) {
             PipSettingsModal(isOpen = true, onClose = { state.isPipSettingsModalOpen = false })
@@ -533,7 +550,14 @@ fun AppShell(
         if (state.isLanguageModalOpen) {
             LanguageSelectionModal(
                 isOpen = true,
+                currentLanguage = WebI18n.language,
+                title = translate("languageModal.title", null),
+                saveText = translate("common.save", null),
                 onClose = { state.isLanguageModalOpen = false },
+                onSave = { code ->
+                    reminderScope.launch { WebI18n.setLanguage(languageContext, code, currentUser?.id) }
+                    state.isLanguageModalOpen = false
+                },
             )
         }
         if (state.isSearchScreenOpen) {

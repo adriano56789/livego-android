@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,20 +38,20 @@ fun LiveToolsModal(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).background(Color(0xFF1C1C1E).copy(alpha = 0.95f)).padding(16.dp)
                 .clickable(enabled = false) {}
         ) {
-            Text("Ferramentas", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Ferramentas"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(16.dp))
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF3B82F6))
                     .clickable { onOpenCoHostModal() }.padding(vertical = 8.dp),
                 contentAlignment = androidx.compose.ui.Alignment.Center
-            ) { Text("Co-Host", color = Color.White, fontSize = 14.sp) }
+            ) { Text(trRaw("Co-Host"), color = Color.White, fontSize = 14.sp) }
             if (isHost) {
                 Spacer(Modifier.height(8.dp))
                 Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF22C55E))
                         .clickable { showCallModal = true }.padding(vertical = 8.dp),
                     contentAlignment = androidx.compose.ui.Alignment.Center
-                ) { Text("📞 Convidar para live", color = Color.White, fontSize = 14.sp) }
+                ) { Text(trRaw("📞 Convidar para live"), color = Color.White, fontSize = 14.sp) }
             }
         }
     }
@@ -61,13 +63,13 @@ fun LiveToolsModal(
                 Modifier.fillMaxWidth().padding(24.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E).copy(alpha = 0.95f)).padding(24.dp)
                     .clickable(enabled = false) {}
             ) {
-                Text("Convidar usuário", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Convidar usuário"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(16.dp))
-                Text("Usuário", color = Color(0xFFD1D5DB), fontSize = 12.sp)
+                Text(trRaw("Usuário"), color = Color(0xFFD1D5DB), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 TextField(
                     value = guestUserId, onValueChange = { guestUserId = it },
-                    placeholder = { Text("nome de usuário", color = Color(0xFF6B7280)) },
+                    placeholder = { Text(trRaw("nome de usuário"), color = Color(0xFF6B7280)) },
                     singleLine = true,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color(0xFF1F2937), unfocusedContainerColor = Color(0xFF1F2937),
@@ -78,11 +80,11 @@ fun LiveToolsModal(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Nome do convidado (opcional)", color = Color(0xFFD1D5DB), fontSize = 12.sp)
+                Text(trRaw("Nome do convidado (opcional)"), color = Color(0xFFD1D5DB), fontSize = 12.sp)
                 Spacer(Modifier.height(4.dp))
                 TextField(
                     value = guestUserName, onValueChange = { guestUserName = it },
-                    placeholder = { Text("nome", color = Color(0xFF6B7280)) },
+                    placeholder = { Text(trRaw("nome"), color = Color(0xFF6B7280)) },
                     singleLine = true,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color(0xFF1F2937), unfocusedContainerColor = Color(0xFF1F2937),
@@ -95,10 +97,10 @@ fun LiveToolsModal(
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF4B5563)).clickable { showCallModal = false }.padding(vertical = 8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("Cancelar", color = Color.White)
+                        Text(trRaw("Cancelar"), color = Color.White)
                     }
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF22C55E)).clickable { onInviteToLive(guestUserId, guestUserName); showCallModal = false }.padding(vertical = 8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("Convidar", color = Color.White)
+                        Text(trRaw("Convidar"), color = Color.White)
                     }
                 }
             }

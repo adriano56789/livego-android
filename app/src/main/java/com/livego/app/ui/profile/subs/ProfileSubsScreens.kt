@@ -1,5 +1,8 @@
 package com.livego.app.ui.profile.subs
 
+import com.livego.app.ui.screens.i18n.trRaw
+import com.livego.app.ui.screens.i18n.trf
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -155,7 +158,7 @@ fun BroadcasterProfileScreen(
             try {
                 val response = ApiClient.api.toggleFollowById(userId)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível atualizar o seguimento."
+                    response["error"]?.toString() ?: trRaw("Não foi possível atualizar o seguimento.")
                 }
                 val state = response["isFollowing"] ?: response["following"]
                     ?: throw IllegalStateException("A API não informou o novo estado de seguimento.")
@@ -178,7 +181,7 @@ fun BroadcasterProfileScreen(
                 isFollowing = mBool(u?.get("isFollowed")) || mBool(u?.get("isFollowing"))
                 profileError = null
             } catch (e: Exception) {
-                profileError = e.message ?: "Não foi possível carregar o perfil."
+                profileError = e.message ?: trRaw("Não foi possível carregar o perfil.")
             }
             try {
                 status = ApiClient.api.getUserStatus(userId)
@@ -269,20 +272,20 @@ fun BroadcasterProfileScreen(
                         mapOf(
                             "userId" to meId,
                             "targetUserId" to userId,
-                            "reason" to "Bloqueio via perfil",
+                            "reason" to trRaw("Bloqueio via perfil"),
                             "success" to true,
                         ),
                     )
                 } catch (_: Exception) {}
                 val response = ApiClient.api.blockUserById(userId)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível bloquear este usuário."
+                    response["error"]?.toString() ?: trRaw("Não foi possível bloquear este usuário.")
                 }
                 showMenu = false
-                AppShellBridge.addToast("Usuário bloqueado", ToastType.SUCCESS)
+                AppShellBridge.addToast(trRaw("Usuário bloqueado"), ToastType.SUCCESS)
                 onBack()
             } catch (e: Exception) {
-                profileActionError = e.message ?: "Não foi possível bloquear este usuário."
+                profileActionError = e.message ?: trRaw("Não foi possível bloquear este usuário.")
             }
         }
     }
@@ -290,7 +293,7 @@ fun BroadcasterProfileScreen(
     fun reportUser() {
         // Web handleReportUser: apenas toast de confirmação (não persiste)
         showMenu = false
-        AppShellBridge.addToast("Denúncia enviada", ToastType.SUCCESS)
+        AppShellBridge.addToast(trRaw("Denúncia enviada"), ToastType.SUCCESS)
     }
 
     // Quadro de avatar: mostra o frame equipado, mesmo que o campo
@@ -323,23 +326,23 @@ fun BroadcasterProfileScreen(
         val city = mStr(user?.get("city")); val st = mStr(user?.get("state"))
         if (city.isNotBlank() && st.isNotBlank()) "$city, $st"
         else mStr(user?.get("location")).takeIf { it.isNotBlank() && it != "desconhecido" }
-            ?: "Brasil"
+            ?: trRaw("Brasil")
     }
 
     // Detalhes (aba 3) — mesmos campos do web detailItems
     val detailItems = listOfNotNull(
-        ("Apelido" to mStr(user?.get("name"))).takeIf { it.second.isNotBlank() },
-        ("Gênero" to when (mStr(user?.get("gender"))) {
-            "male" -> "Masculino"; "female" -> "Feminino"; else -> ""
+        (trRaw("Apelido") to mStr(user?.get("name"))).takeIf { it.second.isNotBlank() },
+        (trRaw("Gênero") to when (mStr(user?.get("gender"))) {
+            "male" -> trRaw("Masculino"); "female" -> trRaw("Feminino"); else -> ""
         }).takeIf { it.second.isNotBlank() },
-        ("Aniversário" to mStr(user?.get("birthday"))).takeIf { it.second.isNotBlank() },
-        ("Bio" to mStr(user?.get("bio"))).takeIf { it.second.isNotBlank() },
-        ("Residência" to mStr(user?.get("residence") ?: user?.get("location")))
+        (trRaw("Aniversário") to mStr(user?.get("birthday"))).takeIf { it.second.isNotBlank() },
+        (trRaw("Bio") to mStr(user?.get("bio"))).takeIf { it.second.isNotBlank() },
+        (trRaw("Residência") to mStr(user?.get("residence") ?: user?.get("location")))
             .takeIf { it.second.isNotBlank() && it.second != "desconhecido" },
-        ("Estado emocional" to mStr(user?.get("emotional_status")))
+        (trRaw("Estado emocional") to mStr(user?.get("emotional_status")))
             .takeIf { it.second.isNotBlank() },
-        ("Tags" to mStr(user?.get("tags"))).takeIf { it.second.isNotBlank() },
-        ("Profissão" to mStr(user?.get("profession"))).takeIf { it.second.isNotBlank() },
+        (trRaw("Tags") to mStr(user?.get("tags"))).takeIf { it.second.isNotBlank() },
+        (trRaw("Profissão") to mStr(user?.get("profession"))).takeIf { it.second.isNotBlank() },
     )
 
     if (loading && user == null) {
@@ -356,7 +359,7 @@ fun BroadcasterProfileScreen(
         ) {
             Text(profileError.orEmpty(), color = Color(0xFFEF4444), fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
-            TextButton(onClick = onBack) { Text("Voltar", color = Color.White) }
+            TextButton(onClick = onBack) { Text(trRaw("Voltar"), color = Color.White) }
         }
         return
     }
@@ -365,7 +368,7 @@ fun BroadcasterProfileScreen(
             GlassCircleButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    "Voltar", tint = Color.White, modifier = Modifier.size(18.dp),
+                    trRaw("Voltar"), tint = Color.White, modifier = Modifier.size(18.dp),
                 )
             }
             Column(
@@ -374,10 +377,10 @@ fun BroadcasterProfileScreen(
             ) {
                 Icon(Icons.Default.Shield, null, tint = Color(0xFFF87171), modifier = Modifier.size(56.dp))
                 Spacer(Modifier.height(16.dp))
-                Text("Você foi bloqueado", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Você foi bloqueado"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "${user?.get("name") ?: "Este usuário"} bloqueou você.",
+                    trRaw("${user?.get("name") ?: trRaw("Este usuário")} bloqueou você."),
                     color = Color(0xFF9CA3AF), fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -398,7 +401,7 @@ fun BroadcasterProfileScreen(
                         .background(Color(0xFF121214)),
                 ) {
                     coil.compose.AsyncImage(
-                        model = coverUrl, contentDescription = "Capa",
+                        model = coverUrl, contentDescription = trRaw("Capa"),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     )
@@ -412,19 +415,19 @@ fun BroadcasterProfileScreen(
                         GlassCircleButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                "Voltar", tint = Color.White, modifier = Modifier.size(18.dp),
+                                trRaw("Voltar"), tint = Color.White, modifier = Modifier.size(18.dp),
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (isSelf) {
                                 // Editar perfil → tela de edição do app
                                 GlassCircleButton(onClick = onEditProfile) {
-                                    Icon(Icons.Default.Edit, "Editar", tint = Color.White,
+                                    Icon(Icons.Default.Edit, trRaw("Editar"), tint = Color.White,
                                         modifier = Modifier.size(16.dp))
                                 }
                             }
                             GlassCircleButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, "Mais", tint = Color.White,
+                                Icon(Icons.Default.MoreVert, trRaw("Mais"), tint = Color.White,
                                     modifier = Modifier.size(18.dp))
                             }
                         }
@@ -518,10 +521,10 @@ fun BroadcasterProfileScreen(
                         Spacer(Modifier.width(8.dp))
                         // Pill online / última vez
                         val onlinePill = if (isOnline == true) {
-                            "Online agora" to true
+                            trRaw("Online agora") to true
                         } else if (lastSeen.isNotBlank()) {
-                            "Visto ${lastSeen.take(10)}" to false
-                        } else "Offline" to false
+                            trf("Visto {0}", lastSeen.take(10)) to false
+                        } else trRaw("Offline") to false
                         Row(
                             Modifier.clip(RoundedCornerShape(999.dp))
                                 .background(
@@ -560,15 +563,15 @@ fun BroadcasterProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "ID: $userId", color = Color(0xFF9CA3AF), fontSize = 14.sp,
+                            trRaw("ID: $userId"), color = Color(0xFF9CA3AF), fontSize = 14.sp,
                         )
                         Spacer(Modifier.width(6.dp))
                         Icon(
-                            Icons.Default.Link, "Copiar ID",
+                            Icons.Default.Link, trRaw("Copiar ID"),
                             tint = Color(0xFF6B7280), modifier = Modifier.size(14.dp)
                                 .clickable {
                                     clipboard.setPrimaryClip(
-                                        android.content.ClipData.newPlainText("id", userId)
+                                        android.content.ClipData.newPlainText(trRaw("id"), userId)
                                     )
                                 },
                         )
@@ -621,15 +624,15 @@ fun BroadcasterProfileScreen(
                         .border(1.dp, Color(0x05FFFFFF), RoundedCornerShape(16.dp))
                         .padding(vertical = 12.dp),
                 ) {
-                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("fans"))), "Fans") {
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("fans"))), trRaw("Fans")) {
                         onOpenFans(userId)
                     }
                     StatCell(Modifier.weight(1f),
-                        fmtCount(mNum(user?.get("following")).coerceAtLeast(0)), "Seguindo") {
+                        fmtCount(mNum(user?.get("following")).coerceAtLeast(0)), trRaw("Seguindo")) {
                         onOpenFollowing(userId)
                     }
-                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("receptores"))), "Receptores")
-                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("enviados"))), "Enviados")
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("receptores"))), trRaw("Receptores"))
+                    StatCell(Modifier.weight(1f), fmtCount(mNum(user?.get("enviados"))), trRaw("Enviados"))
                 }
 
                 // ── Barra Principais fãs ─────────────────────────────
@@ -668,7 +671,7 @@ fun BroadcasterProfileScreen(
                             Spacer(Modifier.width(14.dp))
                         }
                         Text(
-                            "Principais fãs", color = Color(0xFFE1CA7A),
+                            trRaw("Principais fãs"), color = Color(0xFFE1CA7A),
                             fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         )
                     }
@@ -681,25 +684,25 @@ fun BroadcasterProfileScreen(
                     Modifier.fillMaxWidth().padding(top = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    ProfileTab("Obras", Icons.Default.PlayCircle, activeTab == 0) { activeTab = 0 }
-                    ProfileTab("Curtidas", Icons.Default.Favorite, activeTab == 1) { activeTab = 1 }
-                    ProfileTab("Detalhes", Icons.Default.Info, activeTab == 2) { activeTab = 2 }
+                    ProfileTab(trRaw("Obras"), Icons.Default.PlayCircle, activeTab == 0) { activeTab = 0 }
+                    ProfileTab(trRaw("Curtidas"), Icons.Default.Favorite, activeTab == 1) { activeTab = 1 }
+                    ProfileTab(trRaw("Detalhes"), Icons.Default.Info, activeTab == 2) { activeTab = 2 }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF111827)))
 
                 // ── Conteúdo da aba ─────────────────────────────────
                 when (activeTab) {
-                    0 -> PhotoGrid(obras, loadingObras, "Nenhuma obra ainda.") { list, idx ->
+                    0 -> PhotoGrid(obras, loadingObras, trRaw("Nenhuma obra ainda.")) { list, idx ->
                         viewerPhotos = list.map { it.url } to idx
                     }
-                    1 -> PhotoGrid(curtidas, loadingCurtidas, "Nenhuma curtida ainda.") { list, idx ->
+                    1 -> PhotoGrid(curtidas, loadingCurtidas, trRaw("Nenhuma curtida ainda.")) { list, idx ->
                         viewerPhotos = list.map { it.url } to idx
                     }
                     else -> {
                         if (detailItems.isEmpty()) {
                             Box(Modifier.fillMaxWidth().height(160.dp),
                                 contentAlignment = Alignment.Center) {
-                                Text("Nenhum detalhe informado.", color = Color(0xFF6B7280),
+                                Text(trRaw("Nenhum detalhe informado."), color = Color(0xFF6B7280),
                                     fontSize = 14.sp)
                             }
                         } else {
@@ -710,7 +713,7 @@ fun BroadcasterProfileScreen(
                                     .padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
-                                Text("Informações do perfil", color = Color.White,
+                                Text(trRaw("Informações do perfil"), color = Color.White,
                                     fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 detailItems.forEach { (label, value) ->
                                     Row {
@@ -751,8 +754,8 @@ fun BroadcasterProfileScreen(
                         Text(
                             when {
                                 followPending -> "..."
-                                isFollowing -> "Seguindo"
-                                else -> "Seguir"
+                                isFollowing -> trRaw("Seguindo")
+                                else -> trRaw("Seguir")
                             },
                             color = if (isFollowing) Color(0xFFC9C7D4) else Color.White,
                             fontWeight = FontWeight.Bold, fontSize = 15.sp,
@@ -764,7 +767,7 @@ fun BroadcasterProfileScreen(
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9333EA)),
                     ) {
-                        Text("Conversar", color = Color.White,
+                        Text(trRaw("Conversar"), color = Color.White,
                             fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
@@ -804,7 +807,7 @@ fun BroadcasterProfileScreen(
             ) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
                 Spacer(Modifier.width(6.dp))
-                Text("AO VIVO", color = Color.White, fontSize = 11.sp,
+                Text(trRaw("AO VIVO"), color = Color.White, fontSize = 11.sp,
                     fontWeight = FontWeight.Black)
             }
         }
@@ -874,7 +877,7 @@ private fun LevelBadgeCompose(level: Int) {
         Icon(Icons.Default.Star, null, tint = text.copy(alpha = 0.8f),
             modifier = Modifier.size(11.dp))
         Spacer(Modifier.width(3.dp))
-        Text("Lvl. $level", color = text, fontSize = 9.sp,
+        Text(trRaw("Lvl. $level"), color = text, fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold)
     }
 }
@@ -964,7 +967,7 @@ private fun PhotoGrid(
                                 fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         if (p.isVideo) {
-                            Icon(Icons.Default.PlayCircle, "Vídeo", tint = Color.White,
+                            Icon(Icons.Default.PlayCircle, trRaw("Vídeo"), tint = Color.White,
                                 modifier = Modifier.size(22.dp).align(Alignment.Center))
                         }
                     }
@@ -988,31 +991,31 @@ fun EditProfileScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Editar Perfil", onBack) {
+        TopBar(trRaw("Editar Perfil"), onBack) {
             TextButton(onClick = {
                 saving = true
                 scope.launch {
                     try {
                         ApiClient.api.updateUser(me?.id ?: "", mapOf("name" to name, "bio" to bio))
-                        msg = "Perfil atualizado!"
+                        msg = trRaw("Perfil atualizado!")
                     } catch (_: Exception) {
-                        msg = "Erro ao salvar"
+                        msg = trRaw("Erro ao salvar")
                     }
                     saving = false
                 }
             }, enabled = !saving) {
-                Text(if (saving) "..." else "Salvar", color = AccentPink, fontWeight = FontWeight.Bold)
+                Text(if (saving) "..." else trRaw("Salvar"), color = AccentPink, fontWeight = FontWeight.Bold)
             }
         }
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             OutlinedTextField(
                 value = name, onValueChange = { name = it },
-                label = { Text("Nome") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(trRaw("Nome")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 colors = fieldColors(),
             )
             OutlinedTextField(
                 value = bio, onValueChange = { bio = it },
-                label = { Text("Bio") }, modifier = Modifier.fillMaxWidth().height(100.dp),
+                label = { Text(trRaw("Bio")) }, modifier = Modifier.fillMaxWidth().height(100.dp),
                 colors = fieldColors(),
             )
             msg?.let { Text(it, color = AccentCyan, fontSize = 13.sp) }
@@ -1062,13 +1065,13 @@ fun SettingsScreen(
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Configurações", onBack)
+        TopBar(trRaw("Configurações"), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             // ── Toggle: prévia das transmissões (igual ao topo do web) ──
             SettingsToggleRow(
                 icon = Icons.Default.PlayCircle,
-                title = "Mostrar prévia das transmissões",
-                desc = "Ative para ver a transmissão passando direto nos cards, sem precisar entrar na live.",
+                title = trRaw("Mostrar prévia das transmissões"),
+                desc = trRaw("Ative para ver a transmissão passando direto nos cards, sem precisar entrar na live."),
                 checked = me?.streamPreviewEnabled == true,
                 onToggle = { v ->
                     togglePref("streamPreviewEnabled", v) { u -> u.copy(streamPreviewEnabled = v) }
@@ -1076,23 +1079,23 @@ fun SettingsScreen(
             )
 
             // ── Itens de menu (mesma ordem do web) ──
-            SettingsNavRow(Icons.Default.Link, "Contas Conectadas") { onOpenRoute("connected-accounts") }
-            SettingsNavRow(Icons.Default.Notifications, "Configurações de notificação") { onOpenRoute("notification-settings") }
-            SettingsNavRow(Icons.Default.CardGiftcard, "Notificações de Presente") { onOpenRoute("gift-notifications") }
-            SettingsNavRow(Icons.Default.Email, "Convite privado ao vivo") { onOpenRoute("private-live-settings") }
-            SettingsNavRow(Icons.Default.Lock, "Configurações de privacidade") { onOpenRoute("privacy-settings") }
-            SettingsNavRow(Icons.Default.CreditCard, "Informações de Ganhos") { onOpenRoute("earnings-info") }
-            SettingsNavRow(Icons.Default.Language, "Idioma") { onOpenRoute("language") }
-            SettingsNavRow(Icons.Default.Copyright, "Direitos Autorais") { onOpenRoute("copyright") }
-            SettingsNavRow(Icons.Default.Smartphone, "Versão do aplicativo") { onOpenRoute("app-version") }
-            SettingsNavRow(Icons.Default.Search, "Ajuste de Zoom") { onOpenRoute("zoom-settings") }
-            SettingsNavRow(Icons.Default.Delete, "Excluir Conta", destructive = true) { onOpenRoute("delete-account") }
+            SettingsNavRow(Icons.Default.Link, trRaw("Contas Conectadas")) { onOpenRoute("connected-accounts") }
+            SettingsNavRow(Icons.Default.Notifications, trRaw("Configurações de notificação")) { onOpenRoute("notification-settings") }
+            SettingsNavRow(Icons.Default.CardGiftcard, trRaw("Notificações de Presente")) { onOpenRoute("gift-notifications") }
+            SettingsNavRow(Icons.Default.Email, trRaw("Convite privado ao vivo")) { onOpenRoute("private-live-settings") }
+            SettingsNavRow(Icons.Default.Lock, trRaw("Configurações de privacidade")) { onOpenRoute("privacy-settings") }
+            SettingsNavRow(Icons.Default.CreditCard, trRaw("Informações de Ganhos")) { onOpenRoute("earnings-info") }
+            SettingsNavRow(Icons.Default.Language, trRaw("Idioma")) { onOpenRoute("language") }
+            SettingsNavRow(Icons.Default.Copyright, trRaw("Direitos Autorais")) { onOpenRoute("copyright") }
+            SettingsNavRow(Icons.Default.Smartphone, trRaw("Versão do aplicativo")) { onOpenRoute("app-version") }
+            SettingsNavRow(Icons.Default.Search, trRaw("Ajuste de Zoom")) { onOpenRoute("zoom-settings") }
+            SettingsNavRow(Icons.Default.Delete, trRaw("Excluir Conta"), destructive = true) { onOpenRoute("delete-account") }
 
             // ── Toggle: proteção de tela (igual ao fim da lista do web) ──
             SettingsToggleRow(
                 icon = Icons.Default.Lock,
-                title = "Bloquear prints e gravação de tela",
-                desc = "Ao marcar, quem tentar tirar print ou gravar a tela verá tudo preto (no app Android). Também bloqueia salvar, copiar, baixar ou compartilhar sua foto e seus vídeos — inclusive por bot do Telegram. A live continua podendo ser compartilhada.",
+                title = trRaw("Bloquear prints e gravação de tela"),
+                desc = trRaw("Ao marcar, quem tentar tirar print ou gravar a tela verá tudo preto (no app Android). Também bloqueia salvar, copiar, baixar ou compartilhar sua foto e seus vídeos — inclusive por bot do Telegram. A live continua podendo ser compartilhada."),
                 checked = me?.screenSecurityEnabled == true,
                 onToggle = { v ->
                     togglePref("screenSecurityEnabled", v) { u -> u.copy(screenSecurityEnabled = v) }
@@ -1108,7 +1111,7 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA334D)),
             ) {
-                Text("Sair", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Sair"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1221,20 +1224,20 @@ fun BlockListScreen(
             users = ApiClient.api.getBlockList()
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar a lista de bloqueio."
+            error = e.message ?: trRaw("Não foi possível carregar a lista de bloqueio.")
         } finally {
             loading = false
         }
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Lista de Bloqueio", onBack)
+        TopBar(trRaw("Lista de Bloqueio"), onBack)
         error?.let {
             Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (loading) LoadingBox(Modifier.fillMaxSize())
         else if (users.isEmpty()) {
-            EmptyState(Icons.Default.Block, "Você não bloqueou ninguém.")
+            EmptyState(Icons.Default.Block, trRaw("Você não bloqueou ninguém."))
         } else {
             LazyColumn {
                 items(users, key = { it.id }) { u ->
@@ -1250,7 +1253,7 @@ fun BlockListScreen(
                             Spacer(Modifier.width(16.dp))
                             Column {
                             Text(u.name, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Text("ID: ${u.id}", color = TextSecondary, fontSize = 13.sp)
+                                Text(trRaw("ID: ${u.id}"), color = TextSecondary, fontSize = 13.sp)
                             }
                         }
                         TextButton(
@@ -1262,11 +1265,11 @@ fun BlockListScreen(
                                 try {
                                     val response = ApiClient.api.unblockUser(u.id)
                                     check(response["success"] == true) {
-                                        response["error"]?.toString() ?: "Não foi possível desbloquear este usuário."
+                                        response["error"]?.toString() ?: trRaw("Não foi possível desbloquear este usuário.")
                                     }
                                     users = users.filterNot { it.id == u.id }
                                 } catch (e: Exception) {
-                                    error = e.message ?: "Não foi possível desbloquear este usuário."
+                                    error = e.message ?: trRaw("Não foi possível desbloquear este usuário.")
                                 } finally {
                                     pendingUnblocks = pendingUnblocks - u.id
                                 }
@@ -1274,7 +1277,7 @@ fun BlockListScreen(
                         },
                         ) {
                             Text(
-                                if (u.id in pendingUnblocks) "..." else "Desbloquear",
+                                if (u.id in pendingUnblocks) "..." else trRaw("Desbloquear"),
                                 color = AccentPink, fontSize = 13.sp,
                             )
                         }
@@ -1302,7 +1305,7 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
     LaunchedEffect(me?.id) {
         val userId = me?.id
         if (userId.isNullOrBlank()) {
-            error = "Não foi possível identificar sua conta."
+            error = trRaw("Não foi possível identificar sua conta.")
             loading = false
             return@LaunchedEffect
         }
@@ -1328,9 +1331,9 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = TextPrimary)
             }
-            Text("Proteção de avatar", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Proteção de avatar"), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(
                 enabled = !loading && !saving && error == null && enabled != savedEnabled,
                 onClick = {
@@ -1343,7 +1346,7 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
                                 userId, mapOf("isEnabled" to enabled),
                             )
                             check(response["success"] == true) {
-                                response["error"]?.toString() ?: "Falha ao salvar a configuração."
+                                response["error"]?.toString() ?: trRaw("Falha ao salvar a configuração.")
                             }
                             val userData = response["user"]
                                 ?: throw IllegalStateException("A API não retornou o usuário atualizado.")
@@ -1354,14 +1357,14 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
                             savedEnabled = enabled
                             onBack()
                         } catch (e: Exception) {
-                            error = e.message ?: "Não foi possível salvar a proteção de avatar."
+                            error = e.message ?: trRaw("Não foi possível salvar a proteção de avatar.")
                         } finally {
                             saving = false
                         }
                     }
                 }
             ) {
-                Text(if (saving) "Salvando..." else "Salvar", color = TextPrimary, fontSize = 16.sp)
+                Text(if (saving) trRaw("Salvando...") else trRaw("Salvar"), color = TextPrimary, fontSize = 16.sp)
             }
         }
         Box(
@@ -1392,10 +1395,10 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.height(24.dp))
-                        Text("Proteja seu avatar", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Proteja seu avatar"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Ative a proteção para evitar que outras pessoas usem sua foto de perfil, prevenindo golpes e perfis falsos.",
+                            trRaw("Ative a proteção para evitar que outras pessoas usem sua foto de perfil, prevenindo golpes e perfis falsos."),
                             color = TextSecondary, fontSize = 14.sp,
                         )
                     }
@@ -1408,7 +1411,7 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Ativar proteção de avatar", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Ativar proteção de avatar"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Switch(
                             checked = enabled,
                             onCheckedChange = { enabled = it },
@@ -1428,16 +1431,16 @@ fun AvatarProtectionScreen(onBack: () -> Unit) {
 @Composable
 fun FAQScreen(onBack: () -> Unit) {
     val faqs = listOf(
-        "Como ganho diamantes?" to "Você ganha diamantes quando viewers enviam presentes durante suas lives.",
-        "Como funciona o saque?" to "Acesse Carteira → Ganhos e solicite o saque via Pix ou transferência bancária.",
-        "O que é o nível VIP?" to "O VIP dá benefícios como badge exclusivo, mais visibilidade e gifts especiais.",
-        "Como funcionam os presentes?" to "Durante uma live, viewers podem enviar presentes que viram diamantes para o streamer.",
-        "Posso transmitir pelo celular?" to "Sim! Use o app nativo ou o site para iniciar sua live com câmera e efeitos.",
+        trRaw("Como ganho diamantes?") to trRaw("Você ganha diamantes quando viewers enviam presentes durante suas lives."),
+        trRaw("Como funciona o saque?") to trRaw("Acesse Carteira → Ganhos e solicite o saque via Pix ou transferência bancária."),
+        trRaw("O que é o nível VIP?") to trRaw("O VIP dá benefícios como badge exclusivo, mais visibilidade e gifts especiais."),
+        trRaw("Como funcionam os presentes?") to trRaw("Durante uma live, viewers podem enviar presentes que viram diamantes para o streamer."),
+        trRaw("Posso transmitir pelo celular?") to trRaw("Sim! Use o app nativo ou o site para iniciar sua live com câmera e efeitos."),
     )
     var openIdx by remember { mutableStateOf<Int?>(null) }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Perguntas Frequentes", onBack)
+        TopBar(trRaw("Perguntas Frequentes"), onBack)
         LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(faqs.size) { i ->
                 val (q, a) = faqs[i]

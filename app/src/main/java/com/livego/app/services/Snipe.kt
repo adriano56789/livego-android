@@ -1,5 +1,7 @@
 package com.livego.app.services
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.util.Log
 import org.json.JSONObject
 
@@ -71,10 +73,10 @@ object Snipe {
             }
 
             val situacao = when {
-                kbH == 0 -> "SEM TECLADO DETECTADO"
-                gap == null -> "SEM BARRA ENCONTRADA"
-                kotlin.math.abs(gap) <= 4 -> "✅ BARRA NO LUGAR CERTO"
-                else -> "❌ BARRA ATRÁS DO TECLADO"
+                kbH == 0 -> trRaw("SEM TECLADO DETECTADO")
+                gap == null -> trRaw("SEM BARRA ENCONTRADA")
+                kotlin.math.abs(gap) <= 4 -> trRaw("✅ BARRA NO LUGAR CERTO")
+                else -> trRaw("❌ BARRA ATRÁS DO TECLADO")
             }
             Log.i(TAG, "$situacao teclado=$kbH($fonte) barra=$actualBottom esperado=$expectedBottom gap=$gap")
         } catch (_: Exception) {}

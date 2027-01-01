@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,6 +52,9 @@ fun WebSettingsScreen(
     hasNotificationPermission: Boolean = false,
     zoomValue: Int = 100,
     pkBattleMinutes: Int = 7,
+    currentLanguage: String = "pt",
+    translate: (String) -> String = { it },
+    onLanguageSelected: (String) -> Unit = {},
     onClose: () -> Unit = {},
     onLogout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
@@ -143,30 +148,30 @@ fun WebSettingsScreen(
                     Box(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(40.dp).clickable { onClose() }, contentAlignment = Alignment.Center) {
                         BackIcon(Modifier.size(24.dp), tint = Color(0xFFD4D4D8))
                     }
-                    Text("Configurações", color = Color(0xFFF4F4F5), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                    Text(translate("settings.title"), color = Color(0xFFF4F4F5), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                 }
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     // toggle: mostrar prévia das transmissões
                     ToggleSettingRow(
                         icon = { PlayIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) },
-                        label = "Mostrar prévia das transmissões",
-                        description = "Ative para ver a transmissão passando direto nos cards, sem precisar entrar na live.",
+                        label = translate("settings.main.streamPreview"),
+                        description = translate("settings.main.streamPreviewDesc"),
                         checked = streamPreviewEnabled, onToggle = onToggleStreamPreview
                     )
                     SettingsMenuDivider()
                     // itens de menu
                     val items = listOf(
-                        SettingsMenuItem({ LinkIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Contas Conectadas") { page = "connected_accounts" },
-                        SettingsMenuItem({ BellIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Notificações") { page = "notifications" },
-                        SettingsMenuItem({ GiftIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Notificações de presentes") { page = "gift_notifications" },
-                        SettingsMenuItem({ EnvelopeIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Convites de live privada") { page = "private_live" },
-                        SettingsMenuItem({ LockIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Privacidade") { page = "privacy" },
-                        SettingsMenuItem({ DollarCircleIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Informações de Ganhos") { page = "earnings_info" },
-                        SettingsMenuItem({ GlobeIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Idioma") { showLanguageModal = true; onOpenLanguageModal() },
-                        SettingsMenuItem({ DocumentTextIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Direitos autorais") { page = "copyright" },
-                        SettingsMenuItem({ SmartphoneIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Versão do app") { page = "app_version" },
-                        SettingsMenuItem({ ZoomInIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, "Ajuste de zoom") { page = "zoom" },
-                        SettingsMenuItem({ TrashIcon(Modifier.size(20.dp), tint = Color(0xFFEF4444)) }, "Excluir conta", destructive = true) { page = "delete_account" },
+                        SettingsMenuItem({ LinkIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.connectedAccounts")) { page = "connected_accounts" },
+                        SettingsMenuItem({ BellIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.notificationSettings")) { page = "notifications" },
+                        SettingsMenuItem({ GiftIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.giftNotifications")) { page = "gift_notifications" },
+                        SettingsMenuItem({ EnvelopeIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.privateLiveInvite")) { page = "private_live" },
+                        SettingsMenuItem({ LockIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.privacySettings")) { page = "privacy" },
+                        SettingsMenuItem({ DollarCircleIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.earningsInfo")) { page = "earnings_info" },
+                        SettingsMenuItem({ GlobeIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.language")) { showLanguageModal = true },
+                        SettingsMenuItem({ DocumentTextIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.copyright")) { page = "copyright" },
+                        SettingsMenuItem({ SmartphoneIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.appVersion")) { page = "app_version" },
+                        SettingsMenuItem({ ZoomInIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) }, translate("settings.main.zoomAdjustment")) { page = "zoom" },
+                        SettingsMenuItem({ TrashIcon(Modifier.size(20.dp), tint = Color(0xFFEF4444)) }, translate("settings.main.deleteAccount"), destructive = true) { page = "delete_account" },
                     )
                     items.forEach { item ->
                         SettingsMenuRow(icon = item.icon, label = item.label, destructive = item.destructive, onClick = item.action)
@@ -175,8 +180,8 @@ fun WebSettingsScreen(
                     // toggle: proteção de tela
                     ToggleSettingRow(
                         icon = { LockIcon(Modifier.size(20.dp), tint = Color(0xFFD4D4D8)) },
-                        label = "Bloquear prints e gravação de tela",
-                        description = "Ao marcar, quem tentar tirar print ou gravar a tela verá tudo preto (no app Android). Também bloqueia salvar, copiar, baixar ou compartilhar sua foto e seus vídeos.",
+                        label = translate("settings.main.screenSecurity"),
+                        description = translate("settings.main.screenSecurityDesc"),
                         checked = screenSecurityEnabled, onToggle = onToggleScreenSecurity
                     )
                     Spacer(Modifier.height(8.dp))
@@ -188,7 +193,7 @@ fun WebSettingsScreen(
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Sair", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(translate("settings.main.logout"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -196,7 +201,14 @@ fun WebSettingsScreen(
         }
 
         // modais de settings
-        LanguageSelectionModal(isOpen = showLanguageModal, onClose = { showLanguageModal = false }, onSave = { showLanguageModal = false; onOpenLanguageModal() })
+        LanguageSelectionModal(
+            isOpen = showLanguageModal,
+            currentLanguage = currentLanguage,
+            title = translate("languageModal.title").ifBlank { trRaw("Idioma") },
+            saveText = translate("common.save").ifBlank { trRaw("Salvar") },
+            onClose = { showLanguageModal = false },
+            onSave = { code -> onLanguageSelected(code); showLanguageModal = false },
+        )
         PipSettingsModal(
             isOpen = showPipModal,
             autoPipEnabled = pipAutoEnabled,

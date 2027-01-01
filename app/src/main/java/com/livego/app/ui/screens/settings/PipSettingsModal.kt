@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,16 +35,16 @@ fun PipSettingsModal(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Configurações de PiP", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(trRaw("Configurações de PiP"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CloseIcon(Modifier.size(24.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             }
-            Text("O Picture-in-Picture mantém a transmissão visível enquanto você usa outros apps.", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("O Picture-in-Picture mantém a transmissão visível enquanto você usa outros apps."), color = SettingsTextSecondary, fontSize = 14.sp)
 
-            PipToggleRow("Ativar PiP automaticamente", "Ativa o modo PiP quando você sair do app durante uma live", autoPipEnabled, onToggleAutoPip)
-            PipToggleRow("Somente durante chamadas", "Restringe o PiP a momentos de chamada ativa", onlyDuringCall, onToggleOnlyDuringCall)
+            PipToggleRow(trRaw("Ativar PiP automaticamente"), trRaw("Ativa o modo PiP quando você sair do app durante uma live"), autoPipEnabled, onToggleAutoPip)
+            PipToggleRow(trRaw("Somente durante chamadas"), trRaw("Restringe o PiP a momentos de chamada ativa"), onlyDuringCall, onToggleOnlyDuringCall)
 
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(SettingsCyan).clickable { onClose() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                Text("Concluir", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Concluir"), color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

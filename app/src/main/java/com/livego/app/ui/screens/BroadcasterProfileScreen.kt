@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,7 +99,7 @@ fun BroadcasterProfileScreen(
     onOpenLive: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var activeTab by remember { mutableStateOf("Obras") }
+    var activeTab by remember { mutableStateOf(trRaw("Obras")) }
     var isModalOpen by remember { mutableStateOf(false) }
 
     // estado bloqueado
@@ -108,9 +110,9 @@ fun BroadcasterProfileScreen(
                     ShieldIcon(Modifier.size(40.dp), tint = Color(0xFFF87171))
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Você foi bloqueado", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Você foi bloqueado"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Este usuário não está disponível", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                Text(trRaw("Este usuário não está disponível"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
             }
             Box(Modifier.align(Alignment.TopStart).padding(16.dp).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)).clickable { onBack() }, contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(20.dp), tint = Color.White)
@@ -177,7 +179,7 @@ fun BroadcasterProfileScreen(
 
                 // ID + copiar
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    Text("ID: ${user.id}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                    Text(trRaw("ID: ${user.id}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     CopyIcon(Modifier.size(16.dp), tint = Color(0xFF6B7280))
                 }
 
@@ -191,7 +193,7 @@ fun BroadcasterProfileScreen(
                 Box(Modifier.padding(vertical = 16.dp).width(1.dp).height(12.dp).background(Color(0xFF1F2937)))
                 Text(
                     if (user.city.isNotEmpty() && user.state.isNotEmpty()) "${user.city}, ${user.state}"
-                    else if (user.location.isNotEmpty() && user.location != "desconhecido") user.location else "Brasil",
+                    else if (user.location.isNotEmpty() && user.location != "desconhecido") user.location else trRaw("Brasil"),
                     color = Color(0xFF9CA3AF), fontSize = 12.sp
                 )
 
@@ -206,10 +208,10 @@ fun BroadcasterProfileScreen(
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    BroadcasterStat(formatCompactP(user.fans), "Fãs") { onOpenFans() }
-                    BroadcasterStat(formatCompactP(maxOf(0, user.following)), "Seguindo") { onOpenFollowing() }
-                    BroadcasterStat(formatCompactP(user.receptores), "Receptores")
-                    BroadcasterStat(formatCompactP(user.enviados), "Enviados")
+                    BroadcasterStat(formatCompactP(user.fans), trRaw("Fãs")) { onOpenFans() }
+                    BroadcasterStat(formatCompactP(maxOf(0, user.following)), trRaw("Seguindo")) { onOpenFollowing() }
+                    BroadcasterStat(formatCompactP(user.receptores), trRaw("Receptores"))
+                    BroadcasterStat(formatCompactP(user.enviados), trRaw("Enviados"))
                 }
 
                 // barra principais fãs
@@ -237,7 +239,7 @@ fun BroadcasterProfileScreen(
                                 }
                             }
                         }
-                        Text("Principais Fãs", color = Color(0xFFE1CA7A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Principais Fãs"), color = Color(0xFFE1CA7A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     ChevronRightIcon(Modifier.size(20.dp), tint = Color(0xFFE1CA7A).copy(alpha = 0.6f))
                 }
@@ -246,9 +248,9 @@ fun BroadcasterProfileScreen(
 
                 // abas
                 Row(Modifier.fillMaxWidth().border(1.dp, Color.Transparent).padding(bottom = 0.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    BroadcasterTab("Obras", { PlayIcon(Modifier.size(16.dp)) }, activeTab == "Obras") { activeTab = "Obras" }
-                    BroadcasterTab("Curtidas", { HeartIcon(Modifier.size(16.dp)) }, activeTab == "Curtidas") { activeTab = "Curtidas" }
-                    BroadcasterTab("Detalhes", { DetailsIcon(Modifier.size(16.dp)) }, activeTab == "Detalhes") { activeTab = "Detalhes" }
+                    BroadcasterTab(trRaw("Obras"), { PlayIcon(Modifier.size(16.dp)) }, activeTab == "Obras") { activeTab = trRaw("Obras") }
+                    BroadcasterTab(trRaw("Curtidas"), { HeartIcon(Modifier.size(16.dp)) }, activeTab == "Curtidas") { activeTab = trRaw("Curtidas") }
+                    BroadcasterTab(trRaw("Detalhes"), { DetailsIcon(Modifier.size(16.dp)) }, activeTab == "Detalhes") { activeTab = trRaw("Detalhes") }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF111827)))
                 Spacer(Modifier.height(8.dp))
@@ -258,7 +260,7 @@ fun BroadcasterProfileScreen(
                     "Obras" -> {
                         if (obras.isEmpty()) {
                             Box(Modifier.fillMaxWidth().height(192.dp), contentAlignment = Alignment.Center) {
-                                Text("Nenhuma obra publicada", color = Color(0xFF6B7280), fontSize = 14.sp)
+                                Text(trRaw("Nenhuma obra publicada"), color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                         } else {
                             LazyVerticalGrid(
@@ -299,7 +301,7 @@ fun BroadcasterProfileScreen(
                     "Curtidas" -> {
                         if (likedPhotos.isEmpty()) {
                             Box(Modifier.fillMaxWidth().height(192.dp), contentAlignment = Alignment.Center) {
-                                Text("Nenhuma curtida", color = Color(0xFF6B7280), fontSize = 14.sp)
+                                Text(trRaw("Nenhuma curtida"), color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                         } else {
                             LazyVerticalGrid(
@@ -336,7 +338,7 @@ fun BroadcasterProfileScreen(
                                     .background(Color(0xFF1C1C1E))
                                     .padding(16.dp)
                             ) {
-                                Text("Informações do perfil", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(trRaw("Informações do perfil"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(16.dp))
                                 detailItems.forEach { item ->
                                     Row(Modifier.padding(vertical = 8.dp)) {
@@ -347,7 +349,7 @@ fun BroadcasterProfileScreen(
                             }
                         } else {
                             Box(Modifier.fillMaxWidth().height(192.dp), contentAlignment = Alignment.Center) {
-                                Text("Sem detalhes", color = Color(0xFF6B7280), fontSize = 14.sp)
+                                Text(trRaw("Sem detalhes"), color = Color(0xFF6B7280), fontSize = 14.sp)
                             }
                         }
                     }
@@ -359,7 +361,7 @@ fun BroadcasterProfileScreen(
         // badge AO VIVO flutuante
         if (user.isLive) {
             Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp)) {
-                LiveBadge(label = "AO VIVO", onClick = { onOpenLive() })
+                LiveBadge(label = trRaw("AO VIVO"), onClick = { onOpenLive() })
             }
         }
 
@@ -384,7 +386,7 @@ fun BroadcasterProfileScreen(
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (followed) "Seguindo" else "Seguir", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (followed) trRaw("Seguindo") else trRaw("Seguir"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
                     modifier = Modifier
@@ -395,7 +397,7 @@ fun BroadcasterProfileScreen(
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Conversar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Conversar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -423,7 +425,7 @@ private fun OnlinePill(online: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(if (online) Color(0xFF22C55E) else Color(0xFF9CA3AF)))
-        Text(if (online) "Online agora" else "Offline", color = if (online) Color(0xFF22C55E) else Color(0xFF9CA3AF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(if (online) trRaw("Online agora") else trRaw("Offline"), color = if (online) Color(0xFF22C55E) else Color(0xFF9CA3AF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

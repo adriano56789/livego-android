@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -21,15 +23,15 @@ import com.livego.app.ui.screens.icons.BackIcon
 /** Réplica de components/settings/EarningsInfoScreen.tsx — só design. */
 @Composable
 fun EarningsInfoScreen(
-    policyTitle: String = "Nossa Política de Ganhos",
-    conversionTitle: String = "Conversão de Ganhos para Dinheiro",
-    conversionBody: String = "A conversão dos seus 'Ganhos' acumulados na plataforma para Reais (BRL) é totalmente gratuita. Não há nenhuma taxa oculta neste processo.",
-    feeTitle: String = "Taxa de Saque",
-    feeBody: String = "Quando você solicita um saque, uma taxa de serviço é aplicada para cobrir os custos operacionais e de processamento de pagamento. A divisão é transparente:",
-    streamerShareTitle: String = "80% para Você (Streamer)",
-    streamerShareBody: String = "A maior parte do valor é sua! Acreditamos em recompensar nossos criadores de conteúdo.",
-    platformShareTitle: String = "20% para a Plataforma",
-    platformShareBody: String = "Esta taxa nos ajuda a manter a plataforma segura, desenvolver novos recursos e oferecer suporte à comunidade.",
+    policyTitle: String = trRaw("Nossa Política de Ganhos"),
+    conversionTitle: String = trRaw("Conversão de Ganhos para Dinheiro"),
+    conversionBody: String = trRaw("A conversão dos seus 'Ganhos' acumulados na plataforma para Reais (BRL) é totalmente gratuita. Não há nenhuma taxa oculta neste processo."),
+    feeTitle: String = trRaw("Taxa de Saque"),
+    feeBody: String = trRaw("Quando você solicita um saque, uma taxa de serviço é aplicada para cobrir os custos operacionais e de processamento de pagamento. A divisão é transparente:"),
+    streamerShareTitle: String = trRaw("80% para Você (Streamer)"),
+    streamerShareBody: String = trRaw("A maior parte do valor é sua! Acreditamos em recompensar nossos criadores de conteúdo."),
+    platformShareTitle: String = trRaw("20% para a Plataforma"),
+    platformShareBody: String = trRaw("Esta taxa nos ajuda a manter a plataforma segura, desenvolver novos recursos e oferecer suporte à comunidade."),
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -39,7 +41,7 @@ fun EarningsInfoScreen(
                 BackIcon(Modifier.size(20.dp), tint = Color.White)
             }
             Spacer(Modifier.width(8.dp))
-            Text("Informações de Ganhos", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Informações de Ganhos"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Text(policyTitle, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)

@@ -1,5 +1,7 @@
 package com.livego.app.ui.messages
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,13 +102,13 @@ fun MessagesScreen(
         val errors = mutableListOf<String>()
         conversationsResult
             .onSuccess { conversations = it }
-            .onFailure { errors += it.message ?: "Não foi possível carregar o histórico de mensagens." }
+            .onFailure { errors += it.message ?: trRaw("Não foi possível carregar o histórico de mensagens.") }
         friendsResult
             .onSuccess { friends = it }
-            .onFailure { errors += it.message ?: "Não foi possível carregar seus amigos." }
+            .onFailure { errors += it.message ?: trRaw("Não foi possível carregar seus amigos.") }
         followingResult
             .onSuccess { followingUsers = it }
-            .onFailure { errors += it.message ?: "Não foi possível carregar quem você segue." }
+            .onFailure { errors += it.message ?: trRaw("Não foi possível carregar quem você segue.") }
         loadError = errors.firstOrNull()
         loading = false
 
@@ -123,12 +125,12 @@ fun MessagesScreen(
 
         fansResult
             .onSuccess { fans = it }
-            .onFailure { if (loadError == null) loadError = it.message ?: "Não foi possível carregar seus fãs." }
+            .onFailure { if (loadError == null) loadError = it.message ?: trRaw("Não foi possível carregar seus fãs.") }
         liveResult
             .onSuccess { liveUsers = it }
             .onFailure {
                 if (loadError == null) {
-                    loadError = it.message ?: "Não foi possível carregar as transmissões ao vivo."
+                    loadError = it.message ?: trRaw("Não foi possível carregar as transmissões ao vivo.")
                 }
             }
     }
@@ -145,7 +147,7 @@ fun MessagesScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack, "Voltar",
+                    Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"),
                     tint = TextPrimary,
                 )
             }
@@ -154,8 +156,8 @@ fun MessagesScreen(
         // ===== Header com abas =====
         Column(Modifier.fillMaxWidth().border(width = 0.5.dp, color = Color(0x802C2C2E))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                MsgTab("Mensagens", tab == 0, Modifier.weight(1f)) { tab = 0 }
-                MsgTab("Amigos", tab == 1, Modifier.weight(1f)) { tab = 1 }
+                MsgTab(trRaw("Mensagens"), tab == 0, Modifier.weight(1f)) { tab = 0 }
+                MsgTab(trRaw("Amigos"), tab == 1, Modifier.weight(1f)) { tab = 1 }
             }
         }
 
@@ -213,10 +215,10 @@ fun MessagesScreen(
                     .clickable(enabled = false) {}
                     .padding(20.dp),
             ) {
-                Text("Apagar conversa?", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Apagar conversa?"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Todo o histórico de mensagens com ${partner?.name ?: "este usuário"} será apagado permanentemente.",
+                    trRaw("Todo o histórico de mensagens com ${partner?.name ?: trRaw("este usuário")} será apagado permanentemente."),
                     color = Color(0xFFA0A0A5), fontSize = 14.sp, lineHeight = 20.sp,
                 )
                 deleteError?.let {
@@ -231,7 +233,7 @@ fun MessagesScreen(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0x0FFFFFFF)),
-                    ) { Text("Cancelar", color = Color(0xFFE4E4E7), fontSize = 14.sp) }
+                    ) { Text(trRaw("Cancelar"), color = Color(0xFFE4E4E7), fontSize = 14.sp) }
                     Button(
                         onClick = {
                             val me = user?.id
@@ -243,25 +245,25 @@ fun MessagesScreen(
                                     try {
                                         val response = ApiClient.api.deleteUserMessage(me, partnerId, me)
                                         check(response["success"] == true) {
-                                            response["error"]?.toString() ?: "Não foi possível apagar a conversa."
+                                            response["error"]?.toString() ?: trRaw("Não foi possível apagar a conversa.")
                                         }
                                         conversations = conversations.filter { it.id != c.id }
                                         deleteTarget = null
                                     } catch (e: Exception) {
-                                        deleteError = e.message ?: "Não foi possível apagar a conversa."
+                                        deleteError = e.message ?: trRaw("Não foi possível apagar a conversa.")
                                     } finally {
                                         deleting = false
                                     }
                                 }
                             } else if (partnerId.isNullOrBlank()) {
-                                deleteError = "Não foi possível identificar esta conversa."
+                                deleteError = trRaw("Não foi possível identificar esta conversa.")
                             }
                         },
                         enabled = !deleting,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                    ) { Text(if (deleting) "Apagando..." else "Apagar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                    ) { Text(if (deleting) trRaw("Apagando...") else trRaw("Apagar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -346,7 +348,7 @@ private fun MessagesTab(
                                         .background(Brush.horizontalGradient(listOf(Color(0xFFFF007A), Color(0xFFE11D48))))
                                         .padding(horizontal = 6.dp, vertical = 1.dp),
                                 ) {
-                                    Text("AO VIVO", color = Color.White, fontSize = 8.sp,
+                                    Text(trRaw("AO VIVO"), color = Color.White, fontSize = 8.sp,
                                         fontWeight = FontWeight.ExtraBold)
                                 }
                             }
@@ -379,10 +381,10 @@ private fun MessagesTab(
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Pedido de amizade", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Pedido de amizade"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            incomingRequests.lastOrNull()?.let { "@${it.name} te seguiu — siga de volta para virarem amigos." }
-                                ?: "Veja seus pedidos de amizade.",
+                            incomingRequests.lastOrNull()?.let { trRaw("@${it.name} te seguiu — siga de volta para virarem amigos.") }
+                                ?: trRaw("Veja seus pedidos de amizade."),
                             color = Color(0xFF9CA3AF), fontSize = 14.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -397,7 +399,7 @@ private fun MessagesTab(
         } else if (conversations.isEmpty() && friends.isNotEmpty()) {
             item {
                 Text(
-                    "Comece uma nova conversa",
+                    trRaw("Comece uma nova conversa"),
                     color = Color(0xFF9CA3AF), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth().background(Color(0x80000000))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -436,8 +438,8 @@ private fun MessagesTab(
                     Modifier.fillMaxWidth().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("Nenhum item aqui.", color = Color(0xFF6B7280), fontSize = 15.sp)
-                    Text("Comece a conversar com pessoas!", color = Color(0xFF6B7280), fontSize = 13.sp)
+                    Text(trRaw("Nenhum item aqui."), color = Color(0xFF6B7280), fontSize = 15.sp)
+                    Text(trRaw("Comece a conversar com pessoas!"), color = Color(0xFF6B7280), fontSize = 13.sp)
                 }
             }
         }
@@ -516,7 +518,7 @@ private fun ConversationItem(
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    c.lastMessage ?: c.lastMessageText ?: "Nenhuma mensagem ainda",
+                    c.lastMessage ?: c.lastMessageText ?: trRaw("Nenhuma mensagem ainda"),
                     color = Color(0xFFA0A0A5), fontSize = 14.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -591,7 +593,7 @@ private fun FriendItem(
                 MsgLevelBadge(friend.level)
             }
             Spacer(Modifier.height(4.dp))
-            Text("ID: ${friend.id}", color = Color(0xFFA0A0A5), fontSize = 14.sp, maxLines = 1,
+            Text(trRaw("ID: ${friend.id}"), color = Color(0xFFA0A0A5), fontSize = 14.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }
@@ -619,8 +621,8 @@ private fun FriendsTab(
         ) {
             Icon(Icons.Default.PersonAdd, null, tint = Color(0xFF6B7280), modifier = Modifier.size(48.dp))
             Spacer(Modifier.height(12.dp))
-            Text("Nenhum amigo ainda.", color = Color(0xFF6B7280), fontSize = 15.sp)
-            Text("Siga pessoas para ver aqui.", color = Color(0xFF6B7280), fontSize = 13.sp)
+            Text(trRaw("Nenhum amigo ainda."), color = Color(0xFF6B7280), fontSize = 15.sp)
+            Text(trRaw("Siga pessoas para ver aqui."), color = Color(0xFF6B7280), fontSize = 13.sp)
         }
     } else {
         LazyColumn(Modifier.fillMaxSize()) {
@@ -673,7 +675,7 @@ private fun MsgLevelBadge(level: Int?) {
     ) {
         Text("★", color = textColor, fontSize = 8.sp)
         Spacer(Modifier.width(2.dp))
-        Text("Lvl. $l", color = textColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+        Text(trRaw("Lvl. $l"), color = textColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 

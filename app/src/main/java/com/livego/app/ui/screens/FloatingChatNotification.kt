@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,7 +66,7 @@ private fun FloatingNotifBanner(
         delay(5_000)
         onDismiss(notification.id)
     }
-    val senderName = notification.sender.name.ifEmpty { "Usuário" }
+    val senderName = notification.sender.name.ifEmpty { trRaw("Usuário") }
     val preview = notification.text.take(60)
     Column(modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).clickable { onOpen(notification) }) {
         Row(

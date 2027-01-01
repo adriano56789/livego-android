@@ -1,5 +1,7 @@
 package com.livego.app.hooks
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import com.livego.app.data.ApiClient
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,10 +83,10 @@ private fun isoNow(): String {
 fun formatLastSeen(lastSeen: String): String {
     val diffMs = System.currentTimeMillis() - parseIso(lastSeen)
     val diffMinutes = diffMs / 60000
-    if (diffMinutes < 1) return "Online agora"
-    if (diffMinutes < 60) return "Online há $diffMinutes minuto${if (diffMinutes > 1) "s" else ""}"
+    if (diffMinutes < 1) return trRaw("Online agora")
+    if (diffMinutes < 60) return trRaw("Online há $diffMinutes minuto${if (diffMinutes > 1) "s" else ""}")
     val diffHours = diffMinutes / 60
-    if (diffHours < 24) return "Online há $diffHours hora${if (diffHours > 1) "s" else ""}"
+    if (diffHours < 24) return trRaw("Online há $diffHours hora${if (diffHours > 1) "s" else ""}")
     val diffDays = diffHours / 24
-    return "Online há $diffDays dia${if (diffDays > 1) "s" else ""}"
+    return trRaw("Online há $diffDays dia${if (diffDays > 1) "s" else ""}")
 }

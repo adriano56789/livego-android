@@ -1,5 +1,7 @@
 package com.livego.app.ui.components
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,7 +116,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(6.dp).background(Color.White, CircleShape))
         Spacer(Modifier.width(4.dp))
-        Text("AO VIVO", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -149,7 +151,7 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = TextPrimary)
         }
         Text(title, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -237,7 +239,7 @@ fun AppBottomSheet(
 fun ConfirmDialog(
     title: String,
     message: String,
-    confirmText: String = "Confirmar",
+    confirmText: String = trRaw("Confirmar"),
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     destructive: Boolean = false,
@@ -253,7 +255,7 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(trRaw("Cancelar"), color = TextSecondary) }
         },
     )
 }

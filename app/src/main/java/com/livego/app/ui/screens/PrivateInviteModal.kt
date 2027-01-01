@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,7 +72,7 @@ fun PrivateInviteModal(
                 Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onClose() }.padding(4.dp)) {
                     CloseIcon(modifier = Modifier.size(20.dp), tint = Color(0xFF1F2937))
                 }
-                Text("Convidar", color = Color(0xFF111827), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                Text(trRaw("Convidar"), color = Color(0xFF111827), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
                 Spacer(Modifier.align(Alignment.CenterEnd).size(20.dp))
             }
             // botões seguir/invitar todos
@@ -84,7 +86,7 @@ fun PrivateInviteModal(
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (isFollowingAll) "Seguindo..." else "Seguir todos", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isFollowingAll) trRaw("Seguindo...") else trRaw("Seguir todos"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
                     modifier = Modifier
@@ -101,7 +103,7 @@ fun PrivateInviteModal(
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (isInvitingAll) "Convidando..." else "Convidar todos", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isInvitingAll) trRaw("Convidando...") else trRaw("Convidar todos"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
             // lista
@@ -155,11 +157,11 @@ fun PrivateInviteModal(
                                         ) {
                                             Text("🌭", fontSize = 10.sp)
                                             Spacer(Modifier.width(4.dp))
-                                            Text("x${user.topGiftQuantity}", color = Color(0xFFB45309), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                            Text(trRaw("x${user.topGiftQuantity}"), color = Color(0xFFB45309), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                                         }
                                         if (user.otherGiftsCount > 0) {
                                             Spacer(Modifier.width(8.dp))
-                                            Text("+${user.otherGiftsCount} outros", color = Color(0xFF6B7280), fontSize = 10.sp)
+                                            Text(trRaw("+${user.otherGiftsCount} outros"), color = Color(0xFF6B7280), fontSize = 10.sp)
                                         }
                                     }
                                 }
@@ -181,7 +183,7 @@ fun PrivateInviteModal(
                                     .padding(horizontal = 20.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    when { invited -> "Convidado"; inviting -> "..."; else -> "Convidar" },
+                                    when { invited -> trRaw("Convidado"); inviting -> "..."; else -> trRaw("Convidar") },
                                     color = if (invited || inviting) Color(0xFF9CA3AF) else Color.White,
                                     fontSize = 14.sp, fontWeight = FontWeight.Bold
                                 )
@@ -202,13 +204,13 @@ fun PrivateInviteModal(
                         GiftIcon(modifier = Modifier.size(28.dp), tint = Color(0xFF9CA3AF))
                     }
                     Spacer(Modifier.height(16.dp))
-                    Text("Nenhum espectador elegível", color = Color(0xFF4B5563), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("Apenas usuários que já interagiram na live podem ser convidados.", color = Color(0xFF9CA3AF), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(trRaw("Nenhum espectador elegível"), color = Color(0xFF4B5563), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Apenas usuários que já interagiram na live podem ser convidados."), color = Color(0xFF9CA3AF), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 }
             }
             // footer
             Box(Modifier.fillMaxWidth().background(Color(0xFFF9FAFB)).padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                Text("LUMINA STREAM DESIGN SYSTEM", color = Color(0xFFD1D5DB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text(trRaw("LUMINA STREAM DESIGN SYSTEM"), color = Color(0xFFD1D5DB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.profile
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -269,7 +271,7 @@ fun ProfileScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Identificação: ${d.id}", color = Color(0xFF9CA3AF),
+                        trRaw("Identificação: ${d.id}"), color = Color(0xFF9CA3AF),
                         fontSize = 14.sp,
                     )
                     Spacer(Modifier.width(6.dp))
@@ -278,7 +280,7 @@ fun ProfileScreen(
                 val location = when {
                     !d.city.isNullOrBlank() && !d.state.isNullOrBlank() -> "${d.city}, ${d.state}"
                     !d.location.isNullOrBlank() && d.location != "desconhecido" -> d.location
-                    else -> "Brasil"
+                    else -> trRaw("Brasil")
                 }
                 Text(location, color = Color(0xFF9CA3AF), fontSize = 14.sp)
             }
@@ -287,9 +289,9 @@ fun ProfileScreen(
 
             // Stats: Seguindo / Fãs / Visitantes
             Row(Modifier.fillMaxWidth()) {
-                StatButton(formatCount(followingCount), "Seguindo", Modifier.weight(1f)) { onOpenFollowing() }
-                StatButton(formatCount(fansCount), "Fãs", Modifier.weight(1f)) { onOpenFans() }
-                StatButton(formatCount(visitors), "Visitantes", Modifier.weight(1f)) { onOpenVisitors() }
+                StatButton(formatCount(followingCount), trRaw("Seguindo"), Modifier.weight(1f)) { onOpenFollowing() }
+                StatButton(formatCount(fansCount), trRaw("Fãs"), Modifier.weight(1f)) { onOpenFans() }
+                StatButton(formatCount(visitors), trRaw("Visitantes"), Modifier.weight(1f)) { onOpenVisitors() }
             }
         }
 
@@ -312,11 +314,11 @@ fun ProfileScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            "Ganhos", color = Color.White, fontSize = 15.sp,
+                            trRaw("Ganhos"), color = Color.White, fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                         )
                         Text(
-                            "R$ ${String.format("%.2f", d.earnings).replace('.', ',')}",
+                            trRaw("R$ ${String.format("%.2f", d.earnings).replace('.', ',')}"),
                             color = Color(0xFFFB923C), fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -345,7 +347,7 @@ fun ProfileScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            "Carteira", color = Color.White, fontSize = 15.sp,
+                            trRaw("Carteira"), color = Color.White, fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -400,14 +402,14 @@ fun ProfileScreen(
                     .border(1.dp, GlassCardBorder, RoundedCornerShape(16.dp)),
             ) {
                 val items = listOf(
-                    ProfileMenuEntry(Icons.Default.Storefront, Color(0xFF38BDF8), "Loja VIP", onOpenMarket),
-                    ProfileMenuEntry(Icons.Default.Star, Color(0xFFF59E0B), "Minha Patente", onOpenMyLevel),
-                    ProfileMenuEntry(Icons.Default.Groups, Color(0xFF34D399), "Meus Fãs", onOpenTopFans),
-                    ProfileMenuEntry(Icons.Default.Block, Color(0xFFEF4444), "Lista de Bloqueio", onOpenBlockList),
-                    ProfileMenuEntry(Icons.Default.Shield, Color(0xFFA78BFA), "Proteção de Avatar", onOpenAvatarProtection),
-                    ProfileMenuEntry(Icons.Default.WorkspacePremium, Color(0xFFEC4899), "Nível", onOpenUserLevels),
-                    ProfileMenuEntry(Icons.Default.Info, Color(0xFF60A5FA), "Perguntas Frequentes", onOpenFAQ),
-                    ProfileMenuEntry(Icons.Default.Settings, Color(0xFF94A3B8), "Configurações", onOpenSettings),
+                    ProfileMenuEntry(Icons.Default.Storefront, Color(0xFF38BDF8), trRaw("Loja VIP"), onOpenMarket),
+                    ProfileMenuEntry(Icons.Default.Star, Color(0xFFF59E0B), trRaw("Minha Patente"), onOpenMyLevel),
+                    ProfileMenuEntry(Icons.Default.Groups, Color(0xFF34D399), trRaw("Meus Fãs"), onOpenTopFans),
+                    ProfileMenuEntry(Icons.Default.Block, Color(0xFFEF4444), trRaw("Lista de Bloqueio"), onOpenBlockList),
+                    ProfileMenuEntry(Icons.Default.Shield, Color(0xFFA78BFA), trRaw("Proteção de Avatar"), onOpenAvatarProtection),
+                    ProfileMenuEntry(Icons.Default.WorkspacePremium, Color(0xFFEC4899), trRaw("Nível"), onOpenUserLevels),
+                    ProfileMenuEntry(Icons.Default.Info, Color(0xFF60A5FA), trRaw("Perguntas Frequentes"), onOpenFAQ),
+                    ProfileMenuEntry(Icons.Default.Settings, Color(0xFF94A3B8), trRaw("Configurações"), onOpenSettings),
                 )
                 items.forEachIndexed { i, item ->
                     Row(
@@ -494,7 +496,7 @@ private fun LevelPill(level: Int) {
         Text("★", color = starColor, fontSize = 9.sp)
         Spacer(Modifier.width(3.dp))
         Text(
-            "Lvl. $level",
+            trRaw("Lvl. $level"),
             color = if (level >= 11) Color.White else Color(0xFF374151),
             fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
         )
@@ -507,7 +509,7 @@ private fun formatCount(num: Any?): String {
     val n = (num as? Number)?.toDouble() ?: (num?.toString()?.toDoubleOrNull() ?: 0.0)
     return when {
         n >= 1_000_000 -> "${"%.1f".format(n / 1_000_000).removeSuffix(".0")}M"
-        n >= 1_000 -> "${"%.1f".format(n / 1_000).removeSuffix(".0")}K"
+        n >= 1_000 -> trRaw("${"%.1f".format(n / 1_000).removeSuffix(".0")}K")
         else -> n.toLong().toString()
     }
 }

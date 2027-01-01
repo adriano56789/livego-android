@@ -1,5 +1,7 @@
 package com.livego.app.ui.profile
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,11 +88,11 @@ fun FrameScreen(
     fun owned(frameId: String) = userFrames.any { (it["frameId"] ?: it["id"] ?: it["_id"])?.toString() == frameId }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Molduras", onBack, actions = {
+        TopBar(trRaw("Molduras"), onBack, actions = {
             DiamanteDisplay(diamonds, showPlus = false)
         })
         if (loading) LoadingBox(Modifier.fillMaxWidth().height(200.dp))
-        else if (frames.isEmpty()) EmptyState(Icons.Filled.AutoAwesome, "Nenhuma moldura disponível")
+        else if (frames.isEmpty()) EmptyState(Icons.Filled.AutoAwesome, trRaw("Nenhuma moldura disponível"))
         else LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -100,7 +102,7 @@ fun FrameScreen(
         ) {
             items(frames, key = { it["_id"]?.toString() ?: it["id"]?.toString() ?: it.toString() }) { frame ->
                 val fid = (frame["_id"] ?: frame["id"] ?: "").toString()
-                val name = (frame["name"] ?: frame["title"] ?: "Moldura").toString()
+                val name = (frame["name"] ?: frame["title"] ?: trRaw("Moldura")).toString()
                 val price = (frame["price"] ?: frame["diamonds"] ?: 0)
                 val priceInt = (price as? Number)?.toInt() ?: price.toString().toIntOrNull() ?: 0
                 val image = (frame["image"] ?: frame["icon"] ?: frame["url"] ?: "").toString()
@@ -129,7 +131,7 @@ fun FrameScreen(
                     Text(name, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     when {
-                        isEquipped -> Text("Equipada", color = OnlineGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        isEquipped -> Text(trRaw("Equipada"), color = OnlineGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         isOwned -> TextButton(onClick = {
                             scope.launch {
                                 try {
@@ -137,11 +139,11 @@ fun FrameScreen(
                                     equippedId = fid
                                 } catch (_: Exception) { }
                             }
-                        }) { Text("Equipar", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        }) { Text(trRaw("Equipar"), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         else -> Button(
                             onClick = {
                                 if (diamonds < priceInt) {
-                                    onToast?.invoke("Diamantes insuficientes", ToastType.WARNING)
+                                    onToast?.invoke(trRaw("Diamantes insuficientes"), ToastType.WARNING)
                                     onOpenWallet(); return@Button
                                 }
                                 scope.launch {
@@ -152,8 +154,8 @@ fun FrameScreen(
                                         }))
                                         diamonds -= priceInt
                                         load()
-                                        onToast?.invoke("Moldura comprada!", ToastType.SUCCESS)
-                                    } catch (_: Exception) { onToast?.invoke("Erro na compra", ToastType.ERROR) }
+                                        onToast?.invoke(trRaw("Moldura comprada!"), ToastType.SUCCESS)
+                                    } catch (_: Exception) { onToast?.invoke(trRaw("Erro na compra"), ToastType.ERROR) }
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
@@ -193,9 +195,9 @@ fun VideoScreen(
         loading = false
     }
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Explorar mídia", onBack = {})
+        TopBar(trRaw("Explorar mídia"), onBack = {})
         if (loading) LoadingBox(Modifier.fillMaxWidth().height(300.dp))
-        else if (photos.isEmpty()) EmptyState(Icons.Filled.Photo, "Nenhuma mídia ainda")
+        else if (photos.isEmpty()) EmptyState(Icons.Filled.Photo, trRaw("Nenhuma mídia ainda"))
         else LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize(),
@@ -283,12 +285,12 @@ fun CadastralDataScreen(onBack: () -> Unit, onSaved: () -> Unit, onToast: ((Stri
     val canSave = docValid && fullName.isNotBlank() && birthDate.length == 10
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Dados cadastrais", onBack)
+        TopBar(trRaw("Dados cadastrais"), onBack)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("🇧🇷 Brasil", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("🇧🇷 Brasil"), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             // Tipo de documento
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("cpf" to "CPF", "cnpj" to "CNPJ").forEach { (k, l) ->
@@ -315,14 +317,14 @@ fun CadastralDataScreen(onBack: () -> Unit, onSaved: () -> Unit, onToast: ((Stri
             )
             if (docValue.isNotEmpty()) {
                 Text(
-                    if (docValid) "✓ Documento válido" else "Documento inválido",
+                    if (docValid) trRaw("✓ Documento válido") else trRaw("Documento inválido"),
                     color = if (docValid) OnlineGreen else DangerRed, fontSize = 11.sp,
                 )
             }
             OutlinedTextField(
                 value = fullName, onValueChange = { fullName = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Nome completo", color = TextFaint) },
+                placeholder = { Text(trRaw("Nome completo"), color = TextFaint) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -337,7 +339,7 @@ fun CadastralDataScreen(onBack: () -> Unit, onSaved: () -> Unit, onToast: ((Stri
                     else d
                 } },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Data de nascimento (DD/MM/AAAA)", color = TextFaint) },
+                placeholder = { Text(trRaw("Data de nascimento (DD/MM/AAAA)"), color = TextFaint) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -357,9 +359,9 @@ fun CadastralDataScreen(onBack: () -> Unit, onSaved: () -> Unit, onToast: ((Stri
                                 put("fullName", fullName)
                                 put("birthDate", birthDate)
                             }))
-                            onToast?.invoke("Dados salvos", ToastType.SUCCESS)
+                            onToast?.invoke(trRaw("Dados salvos"), ToastType.SUCCESS)
                             onSaved()
-                        } catch (_: Exception) { onToast?.invoke("Erro ao salvar", ToastType.ERROR) }
+                        } catch (_: Exception) { onToast?.invoke(trRaw("Erro ao salvar"), ToastType.ERROR) }
                         saving = false
                     }
                 },
@@ -369,7 +371,7 @@ fun CadastralDataScreen(onBack: () -> Unit, onSaved: () -> Unit, onToast: ((Stri
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink, disabledContainerColor = BgCard2),
             ) {
                 if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("Salvar", fontWeight = FontWeight.Bold)
+                else Text(trRaw("Salvar"), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -386,34 +388,34 @@ fun BasicInfoScreen(onBack: () -> Unit, onNext: (Map<String, Any?>) -> Unit) {
     var showGenderSheet by remember { mutableStateOf(false) }
     var showMonthSheet by remember { mutableStateOf(false) }
 
-    val genders = listOf("female" to "Feminino", "male" to "Masculino", "not_specified" to "Prefiro não dizer", "custom" to "Personalizado")
-    val months = listOf("Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro")
+    val genders = listOf("female" to trRaw("Feminino"), "male" to trRaw("Masculino"), "not_specified" to trRaw("Prefiro não dizer"), "custom" to trRaw("Personalizado"))
+    val months = listOf(trRaw("Janeiro"),trRaw("Fevereiro"),trRaw("Março"),trRaw("Abril"),trRaw("Maio"),trRaw("Junho"),trRaw("Julho"),trRaw("Agosto"),trRaw("Setembro"),trRaw("Outubro"),trRaw("Novembro"),trRaw("Dezembro"))
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Informações básicas", onBack)
+        TopBar(trRaw("Informações básicas"), onBack)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Gênero", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Gênero"), color = TextSecondary, fontSize = 13.sp)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(BgCard)
                     .clickable { showGenderSheet = true }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(genders.firstOrNull { it.first == gender }?.second ?: "Selecionar", color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(genders.firstOrNull { it.first == gender }?.second ?: trRaw("Selecionar"), color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text("▾", color = TextFaint)
             }
-            Text("Data de nascimento", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Data de nascimento"), color = TextSecondary, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(BgCard)
                     .clickable { showMonthSheet = true }.padding(14.dp)) {
-                    Text(birthMonth.ifEmpty { "Mês" }, color = if (birthMonth.isEmpty()) TextFaint else TextPrimary, fontSize = 14.sp)
+                    Text(birthMonth.ifEmpty { trRaw("Mês") }, color = if (birthMonth.isEmpty()) TextFaint else TextPrimary, fontSize = 14.sp)
                 }
                 OutlinedTextField(
                     value = birthYear, onValueChange = { birthYear = it.filter(Char::isDigit).take(4) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Ano", color = TextFaint) },
+                    placeholder = { Text(trRaw("Ano"), color = TextFaint) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Gold, unfocusedBorderColor = TextFaint,
@@ -429,14 +431,14 @@ fun BasicInfoScreen(onBack: () -> Unit, onNext: (Map<String, Any?>) -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-            ) { Text("Continuar", fontWeight = FontWeight.Bold) }
+            ) { Text(trRaw("Continuar"), fontWeight = FontWeight.Bold) }
         }
     }
 
     if (showGenderSheet) {
         AppBottomSheet(onDismiss = { showGenderSheet = false }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text("Gênero", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                Text(trRaw("Gênero"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                 genders.forEach { (k, l) ->
                     Row(
                         Modifier.fillMaxWidth().clickable { gender = k; showGenderSheet = false }
@@ -455,7 +457,7 @@ fun BasicInfoScreen(onBack: () -> Unit, onNext: (Map<String, Any?>) -> Unit) {
     if (showMonthSheet) {
         AppBottomSheet(onDismiss = { showMonthSheet = false }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text("Mês", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                Text(trRaw("Mês"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                 LazyRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(months) { m ->
                         CategoryChip(m, birthMonth == m) { birthMonth = m; showMonthSheet = false }

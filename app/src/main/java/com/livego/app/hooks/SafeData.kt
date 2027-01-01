@@ -1,5 +1,7 @@
 package com.livego.app.hooks
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import org.json.JSONObject
 
 // Réplica de hooks/useSafeData.ts — helpers de dados seguros + chamada de API segura.
@@ -49,7 +51,7 @@ class SafeApi {
             error = null
             val result = apiCall()
             if (validate != null && !validate(result)) {
-                val e = Exception("Dados inválidos recebidos da API")
+                val e = Exception(trRaw("Dados inválidos recebidos da API"))
                 error = e
                 return fallback to e
             }

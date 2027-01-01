@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,9 +43,9 @@ fun MarketScreen(
             Box(modifier = Modifier.clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Mercado", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Mercado"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFF911EFF)).clickable { onSell() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text("Vender", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Vender"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
         when {
@@ -51,7 +53,7 @@ fun MarketScreen(
             items.isEmpty() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MarketIcon(modifier = Modifier.size(48.dp), tint = Color(0xFF6B7280))
-                    Text("Nenhum item à venda.", color = Color(0xFF6B7280), fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+                    Text(trRaw("Nenhum item à venda."), color = Color(0xFF6B7280), fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
                 }
             }
             else -> LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {

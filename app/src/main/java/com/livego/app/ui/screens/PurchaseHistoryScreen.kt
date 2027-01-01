@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,12 +35,12 @@ fun PurchaseHistoryScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Histórico de compras", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Histórico de compras"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         when {
             isLoading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { LoadingSpinner() }
             purchases.isEmpty() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Nenhuma compra ainda.", color = Color(0xFF6B7280), fontSize = 14.sp)
+                Text(trRaw("Nenhuma compra ainda."), color = Color(0xFF6B7280), fontSize = 14.sp)
             }
             else -> LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(purchases) { p ->

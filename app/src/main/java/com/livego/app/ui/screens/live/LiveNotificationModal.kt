@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -74,7 +76,7 @@ fun LiveNotificationModal(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(data.streamerName, color = Color(0xFFF4F4F5), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("entrou ao vivo", color = Color(0xFF9CA3AF), fontSize = 12.sp, maxLines = 1)
+                Text(trRaw("entrou ao vivo"), color = Color(0xFF9CA3AF), fontSize = 12.sp, maxLines = 1)
             }
             CloseIcon(Modifier.size(20.dp).clickable { visible = false; onClose() }, tint = Color(0xFF6B7280))
         }

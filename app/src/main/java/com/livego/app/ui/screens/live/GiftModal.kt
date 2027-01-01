@@ -1,5 +1,8 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+import com.livego.app.ui.screens.i18n.trf
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -282,7 +285,7 @@ fun GiftModal(
                 Box(Modifier.fillMaxWidth().height(40.dp)) {
                     if (canReorder) {
                         Text(
-                            if (isEditMode) "Concluir" else "Reordenar",
+                            if (isEditMode) trRaw("Concluir") else trRaw("Reordenar"),
                             color = Color(0xFFE5E7EB),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -296,7 +299,7 @@ fun GiftModal(
                         )
                     }
                     Text(
-                        "PRESENTES",
+                        trRaw("PRESENTES"),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -347,7 +350,7 @@ fun GiftModal(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                "Recarregar ▶",
+                                trRaw("Recarregar ▶"),
                                 color = Color.Black,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
@@ -372,7 +375,7 @@ fun GiftModal(
                                 .padding(vertical = 8.dp)
                         ) {
                             Text(
-                                if (loading) "..." else tab,
+                                if (loading) "..." else trRaw(tab),
                                 color = if (active) Color.White else Color(0xFF6B7280),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -405,7 +408,7 @@ fun GiftModal(
                             Text("🎁", fontSize = 30.sp)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "Nenhum presente na galeria ainda.",
+                                trRaw("Nenhum presente na galeria ainda."),
                                 color = Color(0xFF6B7280),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -450,7 +453,7 @@ fun GiftModal(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        "x${gift.count}",
+                                        trRaw("x${gift.count}"),
                                         color = GOLD,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Black,
@@ -595,7 +598,7 @@ fun GiftModal(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "Arraste para reordenar",
+                        trRaw("Arraste para reordenar"),
                         color = Color(0xFF6B7280),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -617,10 +620,10 @@ fun GiftModal(
                             Text(
                                 when {
                                     isBroadcaster && !isAppOwner ->
-                                        "Você não pode enviar presentes para si mesmo"
+                                        trRaw("Você não pode enviar presentes para si mesmo")
                                     selectedGift != null ->
-                                        "Enviar ${selectedGift?.name ?: ""} (Max: $maxCanSend)"
-                                    else -> "Selecione um presente"
+                                        trf("Enviar {0} (Max: {1})", selectedGift?.name ?: "", maxCanSend)
+                                    else -> trRaw("Selecione um presente")
                                 },
                                 color = Color(0xFF9CA3AF),
                                 fontSize = 11.sp,
@@ -678,7 +681,7 @@ fun GiftModal(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                if (isSendingGift) "..." else "Enviar",
+                                if (isSendingGift) "..." else trRaw("Enviar"),
                                 color = if (canSend) Color.Black else Color(0xFF6B7280),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Black,

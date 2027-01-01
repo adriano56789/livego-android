@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -40,9 +42,9 @@ fun CopyrightScreen(
                 }
             }
             Column {
-                Text("Contato", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Contato"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
-                Text("Para questões de direitos autorais, entre em contato:", color = Color(0xFFD1D5DB), fontSize = 14.sp)
+                Text(trRaw("Para questões de direitos autorais, entre em contato:"), color = Color(0xFFD1D5DB), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(contactEmail, color = Color(0xFFC084FC), fontSize = 14.sp)
             }

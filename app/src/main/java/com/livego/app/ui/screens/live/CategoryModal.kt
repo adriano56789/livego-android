@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,7 +33,7 @@ fun CategoryModal(
             .background(Color(0xFF1C1C1E).copy(alpha = 0.95f)).padding(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Selecionar categoria", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(trRaw("Selecionar categoria"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             CloseIcon(Modifier.size(20.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
         }
         Spacer(Modifier.height(16.dp))

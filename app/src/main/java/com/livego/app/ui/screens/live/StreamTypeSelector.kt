@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,14 +20,14 @@ import androidx.compose.ui.unit.sp
 /** Réplica de components/live/StreamTypeSelector.tsx — pills WebRTC/RTMP/SRT. */
 @Composable
 fun StreamTypeSelector(
-    streamType: String = "WebRTC",
+    streamType: String = trRaw("WebRTC"),
     isInviteMode: Boolean = false,
     onStreamTypeChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (isInviteMode) return
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Tipo de transmissão", color = Color(0xFFD1D5DB), fontSize = 14.sp)
+        Text(trRaw("Tipo de transmissão"), color = Color(0xFFD1D5DB), fontSize = 14.sp)
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("WebRTC", "RTMP", "SRT").forEach { type ->

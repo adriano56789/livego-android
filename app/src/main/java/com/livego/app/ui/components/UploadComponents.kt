@@ -1,5 +1,7 @@
 package com.livego.app.ui.components
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,7 +74,7 @@ fun ImageSelector(
                         .background(Color.Black.copy(alpha = 0.6f)).clickable { onRemove(index) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Close, "Remover", tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Filled.Close, trRaw("Remover"), tint = Color.White, modifier = Modifier.size(14.dp))
                 }
             }
         }
@@ -86,7 +88,7 @@ fun ImageSelector(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Add, null, tint = TextFaint, modifier = Modifier.size(28.dp))
-                        Text("Adicionar", color = TextFaint, fontSize = 10.sp)
+                        Text(trRaw("Adicionar"), color = TextFaint, fontSize = 10.sp)
                     }
                 }
             }
@@ -138,10 +140,10 @@ fun ImagePreview(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TextButton(onClick = onCancel) { Text("Cancelar", color = TextSecondary) }
-                TextButton(onClick = onRetake) { Text("Refazer", color = AccentGold) }
+                TextButton(onClick = onCancel) { Text(trRaw("Cancelar"), color = TextSecondary) }
+                TextButton(onClick = onRetake) { Text(trRaw("Refazer"), color = AccentGold) }
                 Button(onClick = onConfirm, colors = ButtonDefaults.buttonColors(containerColor = AccentPink)) {
-                    Text("Usar foto", fontWeight = FontWeight.Bold)
+                    Text(trRaw("Usar foto"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -172,7 +174,7 @@ fun UploadStatus(
                 trackColor = BgCard2,
             )
             Spacer(Modifier.height(6.dp))
-            Text("Enviando... ${(progress * 100).toInt()}%", color = TextSecondary, fontSize = 11.sp)
+            Text(trRaw("Enviando... ${(progress * 100).toInt()}%"), color = TextSecondary, fontSize = 11.sp)
         }
     }
 }

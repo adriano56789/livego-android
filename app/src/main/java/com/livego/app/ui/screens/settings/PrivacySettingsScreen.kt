@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -36,33 +38,33 @@ fun PrivacySettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color(0xFFD1D5DB))
             }
-            Text("Privacidade", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Privacidade"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SettingsCard {
-                SettingsNavRow(label = "Quem pode me enviar mensagens", value = whoCanMessageLabel(whoCanMessage), onClick = onWhoCanMessage)
+                SettingsNavRow(label = trRaw("Quem pode me enviar mensagens"), value = whoCanMessageLabel(whoCanMessage), onClick = onWhoCanMessage)
                 RowDivider()
-                SettingsNavRow(label = "Proteção de avatar", value = if (avatarProtectionEnabled) "Ativada" else "Desativada", onClick = onAvatarProtection)
+                SettingsNavRow(label = trRaw("Proteção de avatar"), value = if (avatarProtectionEnabled) trRaw("Ativada") else trRaw("Desativada"), onClick = onAvatarProtection)
             }
             SettingsCard {
-                ToggleNavRow(label = "Mostrar minha localização", value = showLocation, onClick = onShowLocation)
+                ToggleNavRow(label = trRaw("Mostrar minha localização"), value = showLocation, onClick = onShowLocation)
                 RowDivider()
-                ToggleNavRow(label = "Status de atividade", value = showActiveStatus, onClick = { onActiveStatus(!showActiveStatus) })
+                ToggleNavRow(label = trRaw("Status de atividade"), value = showActiveStatus, onClick = { onActiveStatus(!showActiveStatus) })
             }
             SettingsCard {
-                SettingsNavRow(label = "Configurações de PiP", value = if (pipAutoEnabled) "Ativado" else "Desativado", onClick = onPipSettings)
+                SettingsNavRow(label = trRaw("Configurações de PiP"), value = if (pipAutoEnabled) trRaw("Ativado") else trRaw("Desativado"), onClick = onPipSettings)
             }
         }
     }
 }
 
 internal fun whoCanMessageLabel(code: String): String = when (code) {
-    "everyone" -> "Todos"
-    "followers" -> "Seguidores"
-    "mutual" -> "Seguidores mútuos"
-    "vip" -> "Somente VIP"
-    "nobody" -> "Ninguém"
+    "everyone" -> trRaw("Todos")
+    "followers" -> trRaw("Seguidores")
+    "mutual" -> trRaw("Seguidores mútuos")
+    "vip" -> trRaw("Somente VIP")
+    "nobody" -> trRaw("Ninguém")
     else -> code
 }
 

@@ -1,5 +1,7 @@
 package com.livego.app.ui.shop
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -101,7 +103,7 @@ fun ShopScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
             }
-            Text("Loja", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            Text(trRaw("Loja"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("🪙", fontSize = 14.sp)
@@ -129,7 +131,7 @@ fun ShopScreen(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        label, color = if (selected) Color.White else Color(0xFFD1D5DB),
+                        trRaw(label), color = if (selected) Color.White else Color(0xFFD1D5DB),
                         fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                     )
                 }
@@ -145,7 +147,7 @@ fun ShopScreen(
         if (loading) {
             LoadingBox(Modifier.fillMaxSize())
         } else if (items.isEmpty()) {
-            EmptyState(Icons.Default.Info, "Nenhum item nesta categoria.")
+            EmptyState(Icons.Default.Info, trRaw("Nenhum item nesta categoria."))
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
@@ -168,7 +170,7 @@ fun ShopScreen(
                                 try {
                                     val res = ApiClient.api.equipShopItem(tab, item.id, mapOf("userId" to (me?.id ?: "")))
                                     if (res["success"] == true) {
-                                        msg = "${item.name} equipado!"
+                                        msg = trRaw("${item.name} equipado!")
                                         if (tab == "avatars") {
                                             val avatar = res["currentAvatar"] as? Map<*, *>
                                             val url = avatar?.get("imageUrl") as? String
@@ -179,10 +181,10 @@ fun ShopScreen(
                                         }
                                         load(tab)
                                     } else {
-                                        msg = res["message"] as? String ?: "Erro ao equipar"
+                                        msg = res["message"] as? String ?: trRaw("Erro ao equipar")
                                     }
                                 } catch (_: Exception) {
-                                    msg = "Erro ao equipar"
+                                    msg = trRaw("Erro ao equipar")
                                 }
                                 busy = false
                             }
@@ -195,9 +197,9 @@ fun ShopScreen(
 
     buyTarget?.let { item ->
         ConfirmDialog(
-            title = "Comprar ${item.name}?",
-            message = "Custa 🪙 ${item.price} diamantes.",
-            confirmText = "Comprar",
+            title = trRaw("Comprar ${item.name}?"),
+            message = trRaw("Custa 🪙 ${item.price} diamantes."),
+            confirmText = trRaw("Comprar"),
             onConfirm = {
                 scope.launch {
                     busy = true
@@ -219,14 +221,14 @@ fun ShopScreen(
                                         }
                                     } catch (_: Exception) {}
                                 }
-                                msg = "${item.name} comprado!"
+                                msg = trRaw("${item.name} comprado!")
                                 load(tab)
                             } else {
-                                msg = res["message"] as? String ?: "Diamantes insuficientes"
+                                msg = res["message"] as? String ?: trRaw("Diamantes insuficientes")
                             }
                         }
                     } catch (_: Exception) {
-                        msg = "Erro ao comprar"
+                        msg = trRaw("Erro ao comprar")
                     }
                     busy = false
                     buyTarget = null
@@ -272,8 +274,8 @@ private fun ShopItemCard(
             }
             // badges
             when {
-                equipped -> ShopBadge("Equipado", Color(0xFF22C55E), Alignment.TopEnd)
-                owned -> ShopBadge("Possuído", Color(0xFF3B82F6), Alignment.TopEnd)
+                equipped -> ShopBadge(trRaw("Equipado"), Color(0xFF22C55E), Alignment.TopEnd)
+                owned -> ShopBadge(trRaw("Possuído"), Color(0xFF3B82F6), Alignment.TopEnd)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -285,7 +287,7 @@ private fun ShopItemCard(
         }
         val durDays = item.durationDays ?: item.duration
         if (durDays != null && durDays > 0) {
-            Text("Duração: $durDays dias", color = Color(0xFFA78BFA), fontSize = 12.sp)
+            Text(trRaw("Duração: $durDays dias"), color = Color(0xFFA78BFA), fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +306,7 @@ private fun ShopItemCard(
                             .clickable(enabled = canAfford, onClick = onBuy)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
-                        Text("Comprar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Comprar"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 canEquip && !equipped -> {
@@ -314,7 +316,7 @@ private fun ShopItemCard(
                             .clickable(onClick = onEquip)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
-                        Text("Equipar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Equipar"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 equipped -> {
@@ -323,7 +325,7 @@ private fun ShopItemCard(
                             .background(Color(0xFF22C55E))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
-                        Text("Ativo", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Ativo"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

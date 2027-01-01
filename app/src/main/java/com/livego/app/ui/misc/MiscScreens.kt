@@ -1,5 +1,7 @@
 package com.livego.app.ui.misc
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -55,7 +57,7 @@ fun SearchScreen(
         try {
             followingIds = ApiClient.api.getFollowing(userId).map { it.id }.toSet()
         } catch (_: Exception) {
-            error = "Não foi possível carregar quem você segue."
+            error = trRaw("Não foi possível carregar quem você segue.")
         }
     }
 
@@ -75,7 +77,7 @@ fun SearchScreen(
             users = res.users
         } catch (_: Exception) {
             users = emptyList()
-            error = "Não foi possível buscar usuários."
+            error = trRaw("Não foi possível buscar usuários.")
         } finally {
             searching = false
         }
@@ -89,7 +91,7 @@ fun SearchScreen(
             try {
                 val response = ApiClient.api.toggleFollowById(target.id)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível atualizar o seguimento."
+                    response["error"]?.toString() ?: trRaw("Não foi possível atualizar o seguimento.")
                 }
                 val following = response["isFollowing"] as? Boolean
                     ?: response["following"] as? Boolean
@@ -97,7 +99,7 @@ fun SearchScreen(
                 followOverrides = followOverrides + (target.id to following)
                 followingIds = if (following) followingIds + target.id else followingIds - target.id
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível atualizar o seguimento."
+                error = e.message ?: trRaw("Não foi possível atualizar o seguimento.")
             } finally {
                 pendingFollows = pendingFollows - target.id
             }
@@ -111,7 +113,7 @@ fun SearchScreen(
         ) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
-                placeholder = { Text("Buscar streamers e amigos...", color = TextFaint, fontSize = 14.sp) },
+                placeholder = { Text(trRaw("Buscar streamers e amigos..."), color = TextFaint, fontSize = 14.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = TextFaint) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -124,7 +126,7 @@ fun SearchScreen(
                 ),
             )
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = TextPrimary)
             }
         }
 
@@ -138,8 +140,8 @@ fun SearchScreen(
             ) {
                 Icon(Icons.Default.Search, null, tint = Color(0xFFA855F7), modifier = Modifier.size(72.dp))
                 Spacer(Modifier.height(20.dp))
-                Text("Pesquise por", color = TextSecondary, fontSize = 18.sp)
-                Text("streamers e amigos", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(trRaw("Pesquise por"), color = TextSecondary, fontSize = 18.sp)
+                Text(trRaw("streamers e amigos"), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
             }
             error != null -> Unit
             users.isEmpty() -> Column(
@@ -147,8 +149,8 @@ fun SearchScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text("Nenhum usuário encontrado.", color = TextSecondary, fontSize = 14.sp)
-                Text("Tente outra busca.", color = TextMuted, fontSize = 12.sp)
+                Text(trRaw("Nenhum usuário encontrado."), color = TextSecondary, fontSize = 14.sp)
+                Text(trRaw("Tente outra busca."), color = TextMuted, fontSize = 12.sp)
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(users, key = { it.id }) { result ->
@@ -174,7 +176,7 @@ fun SearchScreen(
                                     Icon(Icons.Default.PersonAdd, null, tint = OnlineGreen, modifier = Modifier.size(14.dp))
                                 }
                             }
-                            Text("ID: ${result.id}", color = TextSecondary, fontSize = 13.sp)
+                            Text(trRaw("ID: ${result.id}"), color = TextSecondary, fontSize = 13.sp)
                         }
                         if (!isSelf) {
                             TextButton(
@@ -187,8 +189,8 @@ fun SearchScreen(
                                 Text(
                                     when {
                                         result.id in pendingFollows -> "..."
-                                        isFollowed -> "Seguindo"
-                                        else -> "Seguir"
+                                        isFollowed -> trRaw("Seguindo")
+                                        else -> trRaw("Seguir")
                                     },
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -220,7 +222,7 @@ fun FriendRequestsScreen(
     LaunchedEffect(user?.id) {
         val userId = user?.id
         if (userId.isNullOrBlank()) {
-            error = "Faça login para ver seus pedidos de amizade."
+            error = trRaw("Faça login para ver seus pedidos de amizade.")
             loading = false
             return@LaunchedEffect
         }
@@ -231,20 +233,20 @@ fun FriendRequestsScreen(
             val followingIds = ApiClient.api.getFollowing(userId).map { it.id }.toSet()
             requests = followers.filter { it.id.isNotBlank() && it.id !in followingIds }
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar os pedidos de amizade."
+            error = e.message ?: trRaw("Não foi possível carregar os pedidos de amizade.")
         } finally {
             loading = false
         }
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Pedido de amizade", onBack)
+        TopBar(trRaw("Pedido de amizade"), onBack)
         error?.let {
             Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (loading) LoadingBox(Modifier.fillMaxSize())
         else if (requests.isEmpty()) {
-            EmptyState(Icons.Default.PersonAdd, "Nenhum pedido de amizade recebido.")
+            EmptyState(Icons.Default.PersonAdd, trRaw("Nenhum pedido de amizade recebido."))
         } else {
             LazyColumn {
                 items(requests, key = { it.id }) { u ->
@@ -270,7 +272,7 @@ fun FriendRequestsScreen(
                                             .padding(horizontal = 8.dp, vertical = 2.dp),
                                     )
                                 }
-                                Text("Lvl. ${u.level}", color = TextSecondary, fontSize = 11.sp)
+                                Text(trRaw("Lvl. ${u.level}"), color = TextSecondary, fontSize = 11.sp)
                             }
                         }
                         TextButton(
@@ -281,11 +283,11 @@ fun FriendRequestsScreen(
                                 try {
                                     val response = ApiClient.api.toggleFollowById(u.id)
                                     check(response["success"] == true && response["isFollowing"] == true) {
-                                        response["error"]?.toString() ?: "Não foi possível seguir este usuário."
+                                        response["error"]?.toString() ?: trRaw("Não foi possível seguir este usuário.")
                                     }
                                     requests = requests.filterNot { it.id == u.id }
                                 } catch (e: Exception) {
-                                    error = e.message ?: "Não foi possível seguir este usuário."
+                                    error = e.message ?: trRaw("Não foi possível seguir este usuário.")
                                 } finally {
                                     pendingFollows = pendingFollows - u.id
                                 }
@@ -293,7 +295,7 @@ fun FriendRequestsScreen(
                         },
                         ) {
                             Text(
-                                if (u.id in pendingFollows) "..." else "Seguir",
+                                if (u.id in pendingFollows) "..." else trRaw("Seguir"),
                                 color = Color(0xFFA855F7), fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -330,9 +332,9 @@ fun LiveHistoryScreen(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Histórico de Lives", onBack)
+        TopBar(trRaw("Histórico de Lives"), onBack)
         if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (items.isEmpty()) EmptyState(Icons.Default.Search, "Nenhuma live anterior.")
+        else if (items.isEmpty()) EmptyState(Icons.Default.Search, trRaw("Nenhuma live anterior."))
         else LazyColumn(Modifier.padding(horizontal = 16.dp)) {
             items(items) { s ->
                 Row(
@@ -349,7 +351,7 @@ fun LiveHistoryScreen(onBack: () -> Unit) {
                         Text((s["name"] ?: "Live") as String, color = TextPrimary,
                             fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "${s["date"] ?: s["endedAt"] ?: ""} • ${(s["viewers"] ?: s["viewerCount"] ?: 0)} viewers",
+                            trRaw("${s["date"] ?: s["endedAt"] ?: ""} • ${(s["viewers"] ?: s["viewerCount"] ?: 0)} viewers"),
                             color = TextMuted, fontSize = 11.sp,
                         )
                     }
@@ -378,13 +380,13 @@ fun EndStreamSummaryScreen(
     ) {
         Text("🏁", fontSize = 48.sp)
         Spacer(Modifier.height(16.dp))
-        Text("Live encerrada!", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text(trRaw("Live encerrada!"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text(streamTitle, color = TextSecondary, fontSize = 14.sp)
         Spacer(Modifier.height(32.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            SummaryStat("👁", "$viewers", "Viewers")
-            SummaryStat("❤️", "$likes", "Curtidas")
-            SummaryStat("⏱", duration, "Duração")
+            SummaryStat("👁", "$viewers", trRaw("Viewers"))
+            SummaryStat("❤️", "$likes", trRaw("Curtidas"))
+            SummaryStat("⏱", duration, trRaw("Duração"))
         }
         Spacer(Modifier.height(40.dp))
         Button(
@@ -392,7 +394,7 @@ fun EndStreamSummaryScreen(
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(25.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-        ) { Text("Fechar", color = Color.White, fontWeight = FontWeight.Bold) }
+        ) { Text(trRaw("Fechar"), color = Color.White, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -419,24 +421,24 @@ fun AgeVerifyScreen(onVerified: () -> Unit, onBack: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(BgDark).padding(24.dp)) {
-        Text("Verificação de idade", color = TextPrimary, fontSize = 22.sp,
+        Text(trRaw("Verificação de idade"), color = TextPrimary, fontSize = 22.sp,
             fontWeight = FontWeight.Black)
         Spacer(Modifier.height(8.dp))
-        Text("Confirme que você tem 18 anos ou mais para continuar.",
+        Text(trRaw("Confirme que você tem 18 anos ou mais para continuar."),
             color = TextSecondary, fontSize = 13.sp)
         Spacer(Modifier.height(32.dp))
 
-        Text("Data de nascimento", color = TextMuted, fontSize = 12.sp,
+        Text(trRaw("Data de nascimento"), color = TextMuted, fontSize = 12.sp,
             fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = day, onValueChange = { day = it.take(2) },
-                placeholder = { Text("DD") }, singleLine = true,
+                placeholder = { Text(trRaw("DD")) }, singleLine = true,
                 modifier = Modifier.weight(1f), colors = fieldColors())
             OutlinedTextField(value = month, onValueChange = { month = it.take(2) },
-                placeholder = { Text("MM") }, singleLine = true,
+                placeholder = { Text(trRaw("MM")) }, singleLine = true,
                 modifier = Modifier.weight(1f), colors = fieldColors())
             OutlinedTextField(value = year, onValueChange = { year = it.take(4) },
-                placeholder = { Text("AAAA") }, singleLine = true,
+                placeholder = { Text(trRaw("AAAA")) }, singleLine = true,
                 modifier = Modifier.weight(1.4f), colors = fieldColors())
         }
         error?.let {
@@ -447,11 +449,11 @@ fun AgeVerifyScreen(onVerified: () -> Unit, onBack: () -> Unit = {}) {
             onClick = {
                 val d = day.toIntOrNull(); val m = month.toIntOrNull(); val y = year.toIntOrNull()
                 if (d == null || m == null || y == null) {
-                    error = "Preencha a data completa"; return@Button
+                    error = trRaw("Preencha a data completa"); return@Button
                 }
                 val age = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - y
                 if (age < 18) {
-                    error = "Você precisa ter 18 anos ou mais"; return@Button
+                    error = trRaw("Você precisa ter 18 anos ou mais"); return@Button
                 }
                 loading = true
                 scope.launch {
@@ -462,7 +464,7 @@ fun AgeVerifyScreen(onVerified: () -> Unit, onBack: () -> Unit = {}) {
                         ))
                         onVerified()
                     } catch (_: Exception) {
-                        error = "Erro ao verificar"
+                        error = trRaw("Erro ao verificar")
                         loading = false
                     }
                 }
@@ -472,7 +474,7 @@ fun AgeVerifyScreen(onVerified: () -> Unit, onBack: () -> Unit = {}) {
             shape = RoundedCornerShape(25.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
         ) {
-            Text(if (loading) "Verificando..." else "Confirmar", color = Color.White,
+            Text(if (loading) trRaw("Verificando...") else trRaw("Confirmar"), color = Color.White,
                 fontWeight = FontWeight.Bold)
         }
     }
@@ -501,9 +503,9 @@ fun NotificationCenter(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Notificações", onBack)
+        TopBar(trRaw("Notificações"), onBack)
         if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (items.isEmpty()) EmptyState(Icons.Default.Check, "Nenhuma notificação.")
+        else if (items.isEmpty()) EmptyState(Icons.Default.Check, trRaw("Nenhuma notificação."))
         else LazyColumn(Modifier.padding(horizontal = 16.dp)) {
             items(items) { n ->
                 Row(
@@ -515,7 +517,7 @@ fun NotificationCenter(onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            (n["title"] ?: "Notificação") as String,
+                            (n["title"] ?: trRaw("Notificação")) as String,
                             color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         )
                         Text(

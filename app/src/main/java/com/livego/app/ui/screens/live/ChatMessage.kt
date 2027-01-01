@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -142,7 +144,7 @@ fun ChatMessage(
             )
             if (isModerator) {
                 Text(
-                    "Adm", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
+                    trRaw("Adm"), color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.clip(RoundedCornerShape(4.dp))
                         .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF6366F1), Color(0xFF9333EA))))
                         .padding(horizontal = 2.dp, vertical = 1.dp)
@@ -150,7 +152,7 @@ fun ChatMessage(
             }
             // nível
             Text(
-                "Lvl. ${level}", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
+                trRaw("Lvl. ${level}"), color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF64748B)).padding(horizontal = 6.dp, vertical = 2.dp)
             )
             // gênero+idade
@@ -194,7 +196,7 @@ private fun SystemBubble(message: String, purple: Boolean, onClick: () -> Unit, 
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Sistema:", color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text(trRaw("Sistema:"), color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.width(4.dp))
             Text(message, color = if (purple) Color(0xFFF3E8FF) else Color(0xFFFEF3C7), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }

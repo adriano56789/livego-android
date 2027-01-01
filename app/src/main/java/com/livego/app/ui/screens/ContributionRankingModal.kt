@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,7 +61,7 @@ private fun Map<String, Any?>.toRankEntry(): RankEntry? {
         return null
     }
     val id = pick("id", "userId", "user_id", "_id")?.toString()?.trim().orEmpty()
-    val name = pick("name", "username", "userName", "nickname")?.toString()?.trim().orEmpty()
+    val name = pick("name", "username", trRaw("userName"), "nickname")?.toString()?.trim().orEmpty()
     if (id.isBlank() || name.isBlank() || !id.all { it.isDigit() }) return null
     val contribution = (pick("contribution", "value", "diamonds", "coins") as? Number)?.toLong() ?: 0L
     val avatar = pick("avatarUrl", "avatar", "profileImage")?.toString().orEmpty()
@@ -130,7 +132,7 @@ fun ContributionRankingModal(
                 .sortedByDescending { it.contribution }
         } catch (e: Exception) {
             data = emptyList()
-            error = e.message ?: "Não foi possível carregar o ranking"
+            error = e.message ?: trRaw("Não foi possível carregar o ranking")
         } finally {
             isLoading = false
         }
@@ -205,7 +207,7 @@ fun ContributionRankingModal(
                         }
 
                         Text(
-                            "Ranking de Contribuição",
+                            trRaw("Ranking de Contribuição"),
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                             color = Color.White,
                             fontSize = 18.sp,
@@ -229,7 +231,7 @@ fun ContributionRankingModal(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(
-                                        tab,
+                                        trRaw(tab),
                                         color = if (active) Color.White else Color(0xFF6B7280),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -283,7 +285,7 @@ fun ContributionRankingModal(
                                     RankIcon(Modifier.size(32.dp), tint = Color(0xFFF87171))
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Text("Erro ao carregar", color = Color(0xFFF87171), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(trRaw("Erro ao carregar"), color = Color(0xFFF87171), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(4.dp))
                                 Text(error.orEmpty(), color = Color(0xFF6B7280), fontSize = 12.sp, textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(16.dp))
@@ -294,7 +296,7 @@ fun ContributionRankingModal(
                                         .clickable { reloadKey++ }
                                         .padding(horizontal = 16.dp, vertical = 8.dp),
                                 ) {
-                                    Text("Tentar novamente", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text(trRaw("Tentar novamente"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
 
@@ -313,9 +315,9 @@ fun ContributionRankingModal(
                                     RankIcon(Modifier.size(32.dp), tint = Color(0xFF9CA3AF))
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Text("Nenhum dado disponível", color = Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Nenhum dado disponível"), color = Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.height(4.dp))
-                                Text("Tente novamente mais tarde", color = Color(0xFF4B5563), fontSize = 12.sp)
+                                Text(trRaw("Tente novamente mais tarde"), color = Color(0xFF4B5563), fontSize = 12.sp)
                             }
 
                             else -> LazyColumn(
@@ -380,7 +382,7 @@ fun ContributionRankingModal(
                                                     .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
                                                     .padding(horizontal = 8.dp, vertical = 1.dp),
                                             ) {
-                                                Text("TOP 1", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                                Text(trRaw("TOP 1"), color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Black)
                                             }
                                         }
                                         Spacer(Modifier.height(18.dp))

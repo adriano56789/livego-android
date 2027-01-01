@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +69,7 @@ fun EntryChatMessage(
         "Frame20275" to Color(0x7FA855F7),
     )
 
-    val entryText = "entrou na sala"
+    val entryText = trRaw("entrou na sala")
     var translatedText by remember { mutableStateOf<String?>(null) }
     var translating by remember { mutableStateOf(false) }
     var showTranslated by remember { mutableStateOf(false) }
@@ -82,7 +84,7 @@ fun EntryChatMessage(
         } else {
             scope.launch {
                 translating = true
-                val result = translateText(entryText, "pt")
+                val result = translateText(entryText, trRaw("pt"))
                 translating = false
                 if (result != null) {
                     translatedText = result
@@ -219,7 +221,7 @@ fun EntryChatMessage(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     BasicText(
-                        text = "Lvl. ${user.level ?: 1}",
+                        text = trRaw("Lvl. ${user.level ?: 1}"),
                         style = TextStyle(
                             color = Color.White,
                             fontSize = 9.5.sp,
@@ -244,7 +246,7 @@ fun EntryChatMessage(
                             .padding(horizontal = 2.dp, vertical = 1.dp),
                     ) {
                         BasicText(
-                            text = "Adm",
+                            text = trRaw("Adm"),
                             style = TextStyle(
                                 color = Color.White,
                                 fontSize = 6.sp,
@@ -315,7 +317,7 @@ fun AgeBadge(gender: String?, age: Int?) {
             ),
         )
         BasicText(
-            text = "OO",
+            text = trRaw("OO"),
             style = TextStyle(
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 7.5.sp,

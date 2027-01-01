@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.icons
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -142,43 +144,43 @@ private val VolumeOffIconVector: ImageVector by lazy {
 // Bandeiras — no web são <img src="https://flagcdn.com/xx.svg">. Aqui usamos AsyncImage igual.
 @Composable
 fun ArgentinaFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/ar.svg", contentDescription = "Argentina",
+    AsyncImage(model = "https://flagcdn.com/ar.svg", contentDescription = trRaw("Argentina"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun BrazilFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/br.svg", contentDescription = "Brasil",
+    AsyncImage(model = "https://flagcdn.com/br.svg", contentDescription = trRaw("Brasil"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun ColombiaFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/co.svg", contentDescription = "Colombia",
+    AsyncImage(model = "https://flagcdn.com/co.svg", contentDescription = trRaw("Colombia"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun EcuadorFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/ec.svg", contentDescription = "Equador",
+    AsyncImage(model = "https://flagcdn.com/ec.svg", contentDescription = trRaw("Equador"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun PhilippinesFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/ph.svg", contentDescription = "Filipinas",
+    AsyncImage(model = "https://flagcdn.com/ph.svg", contentDescription = trRaw("Filipinas"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun PortugalFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/pt.svg", contentDescription = "Portugal",
+    AsyncImage(model = "https://flagcdn.com/pt.svg", contentDescription = trRaw("Portugal"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
 @Composable
 fun USAFlagIcon(modifier: Modifier = Modifier) {
-    AsyncImage(model = "https://flagcdn.com/us.svg", contentDescription = "EUA",
+    AsyncImage(model = "https://flagcdn.com/us.svg", contentDescription = trRaw("EUA"),
         modifier = modifier.size(24.dp), contentScale = ContentScale.Crop)
 }
 
@@ -225,7 +227,7 @@ fun PKIcon(modifier: Modifier = Modifier) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Text("PK", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(trRaw("PK"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -260,7 +262,7 @@ fun LiveGoLogo(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.size(4.dp))
         Text(
-            "livenza",
+            trRaw("livenza"),
             style = androidx.compose.ui.text.TextStyle(brush = grad),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold

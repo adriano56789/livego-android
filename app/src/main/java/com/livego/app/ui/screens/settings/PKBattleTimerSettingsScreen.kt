@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,8 +37,8 @@ fun PKBattleTimerSettingsScreen(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(Color(0xFF1C1C1E)).padding(24.dp).clickable(enabled = false) {},
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Configurações", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text("Tempo da batalha", color = Color(0xFFD1D5DB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Configurações"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(trRaw("Tempo da batalha"), color = Color(0xFFD1D5DB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
                 options.forEach { m ->
                     Box(
@@ -45,7 +47,7 @@ fun PKBattleTimerSettingsScreen(
                             .clickable { selected = m }
                             .padding(horizontal = 24.dp, vertical = 8.dp)
                     ) {
-                        Text("$m min", color = if (selected == m) Color.White else Color(0xFFE5E7EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("$m min"), color = if (selected == m) Color.White else Color(0xFFE5E7EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -56,7 +58,7 @@ fun PKBattleTimerSettingsScreen(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Salvar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Salvar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

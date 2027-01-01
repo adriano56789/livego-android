@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,7 +127,7 @@ fun PKBattleScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PKIcon(Modifier.size(14.dp))
-                    Text("PK", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(trRaw("PK"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 if (isPrivate) {
                     Row(
@@ -134,7 +136,7 @@ fun PKBattleScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         LockIcon(Modifier.size(12.dp), tint = Color(0xFFF6B432))
-                        Text("Privada", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Privada"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -162,7 +164,7 @@ fun PKBattleScreen(
                         .border(2.dp, Color(0xFF3F3F46), RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("VS", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.rotate(-45f))
+                    Text(trRaw("VS"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.rotate(-45f))
                 }
             }
             Text(

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,8 +39,8 @@ data class WebNotification(
     val timestamp: String = ""
 )
 
-private val NOTIF_CATEGORIES = listOf(
-    "all" to "Todas", "live" to "Lives", "social" to "Sociais", "system" to "Sistema"
+private val NOTIF_CATEGORIES get() = listOf(
+    "all" to trRaw("Todas"), "live" to trRaw("Lives"), "social" to trRaw("Sociais"), "system" to trRaw("Sistema")
 )
 private val CATEGORY_MAP = mapOf(
     "live" to setOf("live", "stream", "pk"),
@@ -78,7 +80,7 @@ fun NotificationCenter(
                     BackIcon(modifier = Modifier.size(24.dp), tint = Color.White.copy(alpha = 0.7f))
                 }
                 Spacer(Modifier.width(12.dp))
-                Text("Notificações", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Notificações"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 if (unreadCount > 0) {
                     Spacer(Modifier.width(8.dp))
                     Box(
@@ -89,7 +91,7 @@ fun NotificationCenter(
                 }
             }
             if (unreadCount > 0) {
-                Text("Marcar como lidas", color = Color(0xFFD0AE69), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                Text(trRaw("Marcar como lidas"), color = Color(0xFFD0AE69), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.clickable { onMarkAllRead() })
             }
         }
@@ -112,13 +114,13 @@ fun NotificationCenter(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Ative as notificações", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Receba alertas de lives, presentes e mensagens", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                    Text(trRaw("Ative as notificações"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Receba alertas de lives, presentes e mensagens"), color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
                 }
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFD0AE69)).clickable { onEnableNotifications() }.padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("Ativar", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Ativar"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(modifier = Modifier.clickable { onDismissPermission() }.padding(4.dp)) {
@@ -141,8 +143,8 @@ fun NotificationCenter(
                 BellOffIcon(modifier = Modifier.size(20.dp), tint = Color(0xFFF87171))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Notificações bloqueadas", color = Color(0xFFFCA5A5), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Ative nas configurações do dispositivo", color = Color(0xFFFCA5A5).copy(alpha = 0.6f), fontSize = 12.sp)
+                    Text(trRaw("Notificações bloqueadas"), color = Color(0xFFFCA5A5), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Ative nas configurações do dispositivo"), color = Color(0xFFFCA5A5).copy(alpha = 0.6f), fontSize = 12.sp)
                 }
             }
         }
@@ -178,13 +180,13 @@ fun NotificationCenter(
         when {
             isLoading -> Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 androidx.compose.material3.CircularProgressIndicator(color = Color(0xFFD0AE69), modifier = Modifier.size(32.dp), strokeWidth = 2.dp)
-                Text("Carregando...", color = Color.White.copy(alpha = 0.4f), fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+                Text(trRaw("Carregando..."), color = Color.White.copy(alpha = 0.4f), fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
             }
             filtered.isEmpty() -> Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.size(64.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.05f)), contentAlignment = Alignment.Center) {
                     BellIcon(modifier = Modifier.size(32.dp), tint = Color.White.copy(alpha = 0.2f))
                 }
-                Text("Nenhuma notificação ainda", color = Color.White.copy(alpha = 0.4f), fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+                Text(trRaw("Nenhuma notificação ainda"), color = Color.White.copy(alpha = 0.4f), fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
             }
             else -> LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 items(filtered) { n ->

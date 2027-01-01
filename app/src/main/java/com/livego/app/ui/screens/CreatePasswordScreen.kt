@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,22 +32,22 @@ fun CreatePasswordScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modif
         modifier = modifier.fillMaxSize().background(Color.Black).padding(horizontal = 32.dp).padding(top = 64.dp, bottom = 32.dp)
     ) {
         Column(modifier = Modifier.weight(1f).widthIn(max = 448.dp)) {
-            Text("Google", color = Color.White, fontSize = 24.sp)
+            Text(trRaw("Google"), color = Color.White, fontSize = 24.sp)
             Spacer(Modifier.height(32.dp))
-            Text("Crie uma senha forte", color = Color.White, fontSize = 30.sp)
+            Text(trRaw("Crie uma senha forte"), color = Color.White, fontSize = 30.sp)
             Spacer(Modifier.height(8.dp))
-            Text("Crie uma senha forte com uma combinação de letras, números e símbolos", color = Color(0xFF9CA3AF), fontSize = 16.sp)
+            Text(trRaw("Crie uma senha forte com uma combinação de letras, números e símbolos"), color = Color(0xFF9CA3AF), fontSize = 16.sp)
             Spacer(Modifier.height(40.dp))
 
-            PasswordField("Senha", password, showPassword, { password = it }, mismatch)
+            PasswordField(trRaw("Senha"), password, showPassword, { password = it }, mismatch)
             Spacer(Modifier.height(16.dp))
-            PasswordField("Confirmar", confirm, showPassword, { confirm = it }, mismatch)
+            PasswordField(trRaw("Confirmar"), confirm, showPassword, { confirm = it }, mismatch)
 
             if (mismatch) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("⚠", color = Color(0xFFEF4444), fontSize = 14.sp)
-                    Text("As senhas não são iguais. Tente novamente.", color = Color(0xFFEF4444), fontSize = 12.sp)
+                    Text(trRaw("As senhas não são iguais. Tente novamente."), color = Color(0xFFEF4444), fontSize = 12.sp)
                 }
             }
 
@@ -62,7 +64,7 @@ fun CreatePasswordScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modif
                 ) {
                     if (showPassword) Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Mostrar senha", color = Color(0xFFE5E7EB), fontSize = 16.sp)
+                Text(trRaw("Mostrar senha"), color = Color(0xFFE5E7EB), fontSize = 16.sp)
             }
         }
         Row(Modifier.fillMaxWidth().widthIn(max = 448.dp), horizontalArrangement = Arrangement.End) {
@@ -73,7 +75,7 @@ fun CreatePasswordScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modif
                 shape = RoundedCornerShape(4.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
             ) {
-                Text("Avançar", color = if (!isNextDisabled) Color.Black else Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Avançar"), color = if (!isNextDisabled) Color.Black else Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

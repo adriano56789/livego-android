@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.chatkeyboard
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,9 +32,9 @@ import androidx.compose.ui.unit.sp
 
 private data class EmojiCategory(val name: String, val emojis: List<String>)
 
-private val EMOJI_CATEGORIES = listOf(
-    EmojiCategory("AO VIVO", listOf("❤️", "🔥", "👏", "👑", "🎉", "😍", "✨", "🚀", "💯", "🤩", "💎", "🌹")),
-    EmojiCategory("EXPRESSÕES", listOf("😂", "🤣", "😎", "😜", "🤔", "😳", "🥰", "🥳", "😭", "🤯", "🤫", "😴")),
+private val EMOJI_CATEGORIES get() = listOf(
+    EmojiCategory(trRaw("AO VIVO"), listOf("❤️", "🔥", "👏", "👑", "🎉", "😍", "✨", "🚀", "💯", "🤩", "💎", "🌹")),
+    EmojiCategory(trRaw("EXPRESSÕES"), listOf("😂", "🤣", "😎", "😜", "🤔", "😳", "🥰", "🥳", "😭", "🤯", "🤫", "😴")),
     EmojiCategory("GESTOS", listOf("👍", "👎", "✌️", "🤞", "🙏", "💪", "👋", "👀", "🤙", "🙌", "🤝", "👊")),
 )
 
@@ -52,7 +54,7 @@ fun EmojiPickerMini(
         // header com sparkles
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("✦", color = Color(0xFFFBBF24), fontSize = 14.sp)
-            Text("Emojis", color = Color(0xFF9CA3AF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Emojis"), color = Color(0xFF9CA3AF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Column(modifier = Modifier.weight(1f).padding(top = 8.dp)) {
@@ -89,7 +91,7 @@ fun EmojiPickerMini(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("Toque em um emoji para adicionar", color = Color(0xFF6B7280), fontSize = 11.sp)
+            Text(trRaw("Toque em um emoji para adicionar"), color = Color(0xFF6B7280), fontSize = 11.sp)
         }
     }
 }

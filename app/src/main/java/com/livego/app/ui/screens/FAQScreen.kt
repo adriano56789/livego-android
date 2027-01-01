@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 // Réplica de components/FAQScreen.tsx — tela de FAQ (shell; conteúdo vem de parâmetro).
 @Composable
 fun FAQScreen(
-    title: String = "Perguntas frequentes",
+    title: String = trRaw("Perguntas frequentes"),
     onClose: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -37,7 +39,7 @@ fun FAQScreen(
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F2937)))
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Text("FAQ", color = Color(0xFF6B7280), fontSize = 14.sp)
+            Text(trRaw("FAQ"), color = Color(0xFF6B7280), fontSize = 14.sp)
         }
     }
 }

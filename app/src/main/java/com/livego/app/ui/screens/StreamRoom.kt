@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -160,7 +162,7 @@ fun StreamRoom(
                                 .clickable { onFollow() }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Seguir", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Seguir"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(Modifier.size(32.dp).clip(CircleShape).clickable { onViewers() }, contentAlignment = Alignment.Center) {
                             ViewerIcon(Modifier.size(18.dp), tint = Color.White)
@@ -213,7 +215,7 @@ fun StreamRoom(
                                 .clickable { onNewMessagesClick() }
                                 .padding(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("↓ Novas mensagens", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("↓ Novas mensagens"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -232,7 +234,7 @@ fun StreamRoom(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
-                            Text("AO VIVO", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                            Text(trRaw("AO VIVO"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
                         }
                         // privada/pública
                         Row(
@@ -241,7 +243,7 @@ fun StreamRoom(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (streamer?.isPrivate == true) LockIcon(Modifier.size(12.dp), tint = Color(0xFFF6B432))
-                            Text(if (streamer?.isPrivate == true) "Privada" else "Pública", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(if (streamer?.isPrivate == true) trRaw("Privada") else trRaw("Pública"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         // PK badge
                         if (pkActive) {
@@ -251,7 +253,7 @@ fun StreamRoom(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 PKIcon(Modifier.size(12.dp))
-                                Text("PK ${pkMyScore}×${pkOpponentScore}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text(trRaw("PK ${pkMyScore}×${pkOpponentScore}"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
                             }
                         }
                     }
@@ -293,7 +295,7 @@ fun StreamRoom(
                             textStyle = TextStyle(color = Color(0xFF1F2937), fontSize = 15.sp),
                             singleLine = false, maxLines = 3,
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                            decorationBox = { inner -> Box { if (chatInput.isEmpty()) Text("Diga algo...", color = Color(0xFF9CA3AF), fontSize = 15.sp); inner() } }
+                            decorationBox = { inner -> Box { if (chatInput.isEmpty()) Text(trRaw("Diga algo..."), color = Color(0xFF9CA3AF), fontSize = 15.sp); inner() } }
                         )
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFF43F5E)).clickable(enabled = chatInput.isNotBlank()) { onChatSend() }, contentAlignment = Alignment.Center) {
                             SendIcon(Modifier.size(18.dp), tint = Color.White)
@@ -315,7 +317,7 @@ fun StreamRoom(
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Diga oi...", color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(trRaw("Diga oi..."), color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.clickable { onLike() }) {
@@ -354,15 +356,15 @@ fun StreamRoom(
                         LockIcon(Modifier.size(32.dp), tint = Color(0xFFF6B432))
                     }
                     Spacer(Modifier.height(16.dp))
-                    Text("Sala Privada", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Esta transmissão cobra taxa de entrada", color = Color(0xFF9CA3AF), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(trRaw("Sala Privada"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Esta transmissão cobra taxa de entrada"), color = Color(0xFF9CA3AF), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("💎", fontSize = 22.sp)
                         Text("${streamer.entryFee}", color = Color(0xFFFBBF24), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Seu saldo: 0 💎", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                    Text(trRaw("Seu saldo: 0 💎"), color = Color(0xFF9CA3AF), fontSize = 12.sp)
                     Spacer(Modifier.height(20.dp))
                     Box(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
@@ -371,10 +373,10 @@ fun StreamRoom(
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Pagar e assistir", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Pagar e assistir"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Sair da live", color = Color(0xFF9CA3AF), fontSize = 13.sp, modifier = Modifier.clickable { onLeaveStream() })
+                    Text(trRaw("Sair da live"), color = Color(0xFF9CA3AF), fontSize = 13.sp, modifier = Modifier.clickable { onLeaveStream() })
                 }
             }
         }
@@ -429,12 +431,12 @@ private fun StreamChatItem(msg: StreamChatMsg) {
                 ProfileLevelBadge(level = msg.senderLevel)
                 if (msg.isAdmin) {
                     Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFEF4444), Color(0xFFF59E0B)))).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                        Text("Adm", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                        Text(trRaw("Adm"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
                     }
                 }
                 if (msg.isHost) {
                     Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Color(0xFF3B82F6).copy(alpha = 0.8f)).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                        Text("HOST", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                        Text(trRaw("HOST"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }

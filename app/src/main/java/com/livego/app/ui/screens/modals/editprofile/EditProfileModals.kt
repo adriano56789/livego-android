@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.modals.editprofile
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,13 +54,13 @@ internal fun ModalCancelSaveButtons(onCancel: () -> Unit, onSave: () -> Unit, sh
             Box(
                 Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF4B5563))
                     .clickable { onCancel() }.padding(horizontal = 24.dp, vertical = 8.dp)
-            ) { Text("Cancelar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(trRaw("Cancelar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.width(12.dp))
         }
         Box(
             Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF9333EA))
                 .clickable { onSave() }.padding(horizontal = 24.dp, vertical = 8.dp)
-        ) { Text("Salvar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+        ) { Text(trRaw("Salvar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
 

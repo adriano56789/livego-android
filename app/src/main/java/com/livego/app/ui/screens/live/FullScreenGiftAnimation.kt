@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -143,15 +145,15 @@ fun FullScreenGiftAnimation(
                         Spacer(Modifier.width(8.dp))
                         Text(fromUser.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.width(6.dp))
-                        Text("enviou", color = Color(0xFFD4D4D8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("enviou"), color = Color(0xFFD4D4D8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(6.dp))
                         Text(gift.name, color = Color(0xFFFCD34D), fontSize = 14.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("X $quantity", color = Color(0xFFFFD700), fontSize = 30.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
+                        Text(trRaw("X $quantity"), color = Color(0xFFFFD700), fontSize = 30.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
                         Spacer(Modifier.width(6.dp))
-                        Text("PRESENTE DE LUXO", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("PRESENTE DE LUXO"), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -172,12 +174,12 @@ fun FullScreenGiftAnimation(
                 AsyncImage(model = fromUser.avatarUrl.ifEmpty { null }, contentDescription = fromUser.name, modifier = Modifier.size(if (compact) 16.dp else 20.dp).clip(CircleShape).border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.7f), CircleShape), contentScale = ContentScale.Crop)
                 Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
                 Text(fromUser.name, color = Color.White, fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 80.dp))
-                Text("enviou", color = Color(0xFFD4D4D8), fontSize = if (compact) 8.sp else 10.sp)
+                Text(trRaw("enviou"), color = Color(0xFFD4D4D8), fontSize = if (compact) 8.sp else 10.sp)
                 Spacer(Modifier.width(4.dp))
                 Text(gift.name, color = Color(0xFFFCD34D), fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 90.dp))
                 if (quantity > 1) {
                     Spacer(Modifier.width(4.dp))
-                    Text("x$quantity", color = Color(0xFFFFD700), fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("x$quantity"), color = Color(0xFFFFD700), fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
                 }
             }
         }

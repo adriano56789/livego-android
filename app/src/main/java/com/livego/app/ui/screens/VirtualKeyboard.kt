@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -52,7 +54,7 @@ fun VirtualKeyboard(
                 // linha inferior: ?123 / shift / espaço / backspace / enter
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                     KeyButton(
-                        label = if (numericMode) "ABC" else "?123",
+                        label = if (numericMode) trRaw("ABC") else "?123",
                         weight = 1.4f,
                         onClick = { numericMode = !numericMode }
                     )
@@ -65,13 +67,13 @@ fun VirtualKeyboard(
                         )
                     }
                     KeyButton(
-                        label = "espaço",
+                        label = trRaw("espaço"),
                         weight = 5f,
                         onClick = { onKeyPress(" ") }
                     )
                     KeyButton(label = "⌫", weight = 1.6f, onClick = onBackspace)
                     KeyButton(
-                        label = "enviar",
+                        label = trRaw("enviar"),
                         weight = 1.8f,
                         accent = true,
                         enabled = canSend,

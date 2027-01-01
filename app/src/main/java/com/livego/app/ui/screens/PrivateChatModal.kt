@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,7 +72,7 @@ fun PrivateChatModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Mensagens Privadas", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+                Text(trRaw("Mensagens Privadas"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
                 Box(modifier = Modifier.clickable { onClose() }.padding(4.dp)) {
                     CloseIcon(modifier = Modifier.size(24.dp), tint = Color(0xFFA1A1AA))
                 }
@@ -90,8 +92,8 @@ fun PrivateChatModal(
                         Text("💬", fontSize = 28.sp)
                     }
                     Spacer(Modifier.height(16.dp))
-                    Text("Nenhuma conversa", color = Color(0xFF9CA3AF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("Suas conversas privadas aparecerão aqui.", color = Color(0xFF52525B), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(trRaw("Nenhuma conversa"), color = Color(0xFF9CA3AF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Suas conversas privadas aparecerão aqui."), color = Color(0xFF52525B), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             } else {
                 LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
@@ -138,7 +140,7 @@ private fun PrivateChatItem(conversation: PrivateChatConversation, onClick: () -
                 PrivateChatLevelBadge(conversation.friend.level)
             }
             Text(
-                conversation.lastMessage.ifEmpty { "mensagem de mídia" },
+                conversation.lastMessage.ifEmpty { trRaw("mensagem de mídia") },
                 color = Color(0xFFA1A1AA), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
@@ -187,6 +189,6 @@ private fun PrivateChatLevelBadge(level: Int) {
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text("Lvl. $level", color = text, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(trRaw("Lvl. $level"), color = text, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
     }
 }

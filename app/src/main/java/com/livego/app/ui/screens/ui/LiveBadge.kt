@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.ui
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +30,7 @@ fun LiveBadge(
     color: Color = Color(0xFFFF3B56),
     asSpan: Boolean = false,
 ) {
-    val displayLabel = label ?: "AO VIVO"
+    val displayLabel = label ?: trRaw("AO VIVO")
     val clickable = onClick != null && !asSpan
     Row(
         modifier = modifier

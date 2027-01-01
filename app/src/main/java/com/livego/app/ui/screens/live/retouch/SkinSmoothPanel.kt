@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live.retouch
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,7 +84,7 @@ fun SkinSmoothPanel(
                     RetouchIcon.Back(Modifier.size(22.dp), tint = Color.White.copy(alpha = 0.85f))
                 }
                 Text(
-                    if (subPanel == "suavizar-pele") "Suavizar pele" else "Maquiagem leve",
+                    if (subPanel == "suavizar-pele") trRaw("Suavizar pele") else trRaw("Maquiagem leve"),
                     color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f), textAlign = TextAlign.Center
                 )
@@ -108,7 +110,7 @@ fun SkinSmoothPanel(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onRevertAll() }) {
                     RetouchIcon.Reset(Modifier.size(13.dp), tint = Color(0xFFB5B0AA))
                     Spacer(Modifier.width(4.dp))
-                    Text("Reverter", color = Color(0xFFB5B0AA), fontSize = 15.5.sp)
+                    Text(trRaw("Reverter"), color = Color(0xFFB5B0AA), fontSize = 15.5.sp)
                 }
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.size(44.dp).clickable { onCloseClick() }, contentAlignment = Alignment.Center) {
@@ -238,7 +240,7 @@ private fun BelezaToolsGrid(selected: String, levels: Map<String, Int>, onSelect
         val level = levels[selected] ?: BELEZA_TOOLS.firstOrNull { it.id == selected }?.defaultIntensity ?: 0
         if (level > 0) {
             Text(
-                "Intensidade: $level",
+                trRaw("Intensidade: $level"),
                 color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )

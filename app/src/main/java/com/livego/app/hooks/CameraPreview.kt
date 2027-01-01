@@ -1,5 +1,7 @@
 package com.livego.app.hooks
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -194,7 +196,7 @@ class CameraPreview(
             videoSink = stream
             controller.registerStream(stream)
         } catch (e: Exception) {
-            addToast(ToastType.Error, "Não foi possível acessar câmera/microfone.")
+            addToast(ToastType.Error, trRaw("Não foi possível acessar câmera/microfone."))
         } finally {
             initInFlight = false
         }

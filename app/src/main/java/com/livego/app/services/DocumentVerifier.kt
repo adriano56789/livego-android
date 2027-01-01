@@ -1,5 +1,7 @@
 package com.livego.app.services
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.graphics.Bitmap
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +59,7 @@ suspend fun verifyDocumentPhoto(image: Bitmap, guestId: String): DocumentVerifyO
             if (res.optBoolean("underage") || status == 403) {
                 DocumentVerifyOutcome.Fail(
                     reason = "underage",
-                    message = res.optString("error", "Documento indica menor de idade. O acesso é permitido apenas para maiores de 18 anos."),
+                    message = res.optString("error", trRaw("Documento indica menor de idade. O acesso é permitido apenas para maiores de 18 anos.")),
                 )
             } else {
                 val attestation = res.optString("attestation", "")
@@ -73,13 +75,13 @@ suspend fun verifyDocumentPhoto(image: Bitmap, guestId: String): DocumentVerifyO
                 } else if (status == 422 || res.optBoolean("readable").not() && res.has("readable")) {
                     DocumentVerifyOutcome.Fail(
                         reason = "unreadable",
-                        message = res.optString("error", "Não foi possível ler a data de nascimento do documento. Tente uma foto mais nítida."),
+                        message = res.optString("error", trRaw("Não foi possível ler a data de nascimento do documento. Tente uma foto mais nítida.")),
                         side = res.optString("document_side", "").ifEmpty { null },
                     )
                 } else {
                     DocumentVerifyOutcome.Fail(
                         reason = "unreadable",
-                        message = res.optString("error", "Não foi possível ler a data de nascimento do documento. Tente uma foto mais nítida."),
+                        message = res.optString("error", trRaw("Não foi possível ler a data de nascimento do documento. Tente uma foto mais nítida.")),
                         side = res.optString("document_side", "").ifEmpty { null },
                     )
                 }
@@ -88,7 +90,7 @@ suspend fun verifyDocumentPhoto(image: Bitmap, guestId: String): DocumentVerifyO
             Log.w(TAG, "Falha ao verificar documento: ${e.message}")
             DocumentVerifyOutcome.Fail(
                 reason = "error",
-                message = "Falha de conexão ao analisar o documento. Tente novamente.",
+                message = trRaw("Falha de conexão ao analisar o documento. Tente novamente."),
             )
         }
     }

@@ -1,5 +1,8 @@
 package com.livego.app.ui.modals
 
+import com.livego.app.ui.screens.i18n.trRaw
+import com.livego.app.ui.screens.i18n.trf
+
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -119,12 +122,12 @@ private fun rouletteColor(hex: String, fallback: Color): Color = try {
 
 // 🎡 Setores de exemplo quando a roleta ainda não tem itens cadastrados.
 private val RouletteExampleItems = listOf(
-    RouletteItem(id = "placeholder", label = "Cadastrar", icon = "🎁", color = "#8b5cf6", textColor = "#ffffff"),
-    RouletteItem(id = "placeholder2", label = "Dançar", icon = "💃", color = "#f59e0b", textColor = "#1f2937"),
-    RouletteItem(id = "placeholder3", label = "Música", icon = "🎵", color = "#7c3aed", textColor = "#ffffff"),
-    RouletteItem(id = "placeholder4", label = "Cantar", icon = "🎤", color = "#06b6d4", textColor = "#ffffff"),
-    RouletteItem(id = "placeholder5", label = "Conversar", icon = "🗣️", color = "#ef4444", textColor = "#ffffff"),
-    RouletteItem(id = "placeholder6", label = "Surpresa", icon = "✨", color = "#10b981", textColor = "#ffffff"),
+    RouletteItem(id = "placeholder", label = trRaw("Cadastrar"), icon = "🎁", color = "#8b5cf6", textColor = "#ffffff"),
+    RouletteItem(id = "placeholder2", label = trRaw("Dançar"), icon = "💃", color = "#f59e0b", textColor = "#1f2937"),
+    RouletteItem(id = "placeholder3", label = trRaw("Música"), icon = "🎵", color = "#7c3aed", textColor = "#ffffff"),
+    RouletteItem(id = "placeholder4", label = trRaw("Cantar"), icon = "🎤", color = "#06b6d4", textColor = "#ffffff"),
+    RouletteItem(id = "placeholder5", label = trRaw("Conversar"), icon = "🗣️", color = "#ef4444", textColor = "#ffffff"),
+    RouletteItem(id = "placeholder6", label = trRaw("Surpresa"), icon = "✨", color = "#10b981", textColor = "#ffffff"),
 )
 
 // 🔄 Setores NEUTROS do carregamento (mesma cor, sem prêmio nenhum).
@@ -254,7 +257,7 @@ fun RouletteModal(
         } catch (_: Exception) {
             itemsLoaded = true
             RouletteCache.itemsLoaded = true
-            if (notifyFail) toast("Falha ao carregar a roleta.", ToastType.ERROR)
+            if (notifyFail) toast(trRaw("Falha ao carregar a roleta."), ToastType.ERROR)
         }
     }
 
@@ -475,12 +478,12 @@ fun RouletteModal(
                     itemsLoaded = true
                     RouletteCache.items = updated
                     newLabel = ""
-                    toast("\"$label\" salvo na roleta!", ToastType.SUCCESS)
+                    toast(trRaw("\"$label\" salvo na roleta!"), ToastType.SUCCESS)
                 } else {
-                    toast("Falha ao salvar o item.", ToastType.ERROR)
+                    toast(trRaw("Falha ao salvar o item."), ToastType.ERROR)
                 }
             } catch (_: Exception) {
-                toast("Falha ao salvar o item.", ToastType.ERROR)
+                toast(trRaw("Falha ao salvar o item."), ToastType.ERROR)
             }
         }
     }
@@ -502,12 +505,12 @@ fun RouletteModal(
                     RouletteCache.items = list
                     editingItemId = null
                     editLabel = ""
-                    toast("Setor atualizado: \"$label\"!", ToastType.SUCCESS)
+                    toast(trRaw("Setor atualizado: \"$label\"!"), ToastType.SUCCESS)
                 } else {
-                    toast("Falha ao atualizar o setor.", ToastType.ERROR)
+                    toast(trRaw("Falha ao atualizar o setor."), ToastType.ERROR)
                 }
             } catch (_: Exception) {
-                toast("Falha ao atualizar o setor.", ToastType.ERROR)
+                toast(trRaw("Falha ao atualizar o setor."), ToastType.ERROR)
             } finally {
                 savingEdit = false
             }
@@ -533,12 +536,12 @@ fun RouletteModal(
                     costInput = spinCost.toString()
                     RouletteCache.spinCost = spinCost
                     stateLoaded = true
-                    toast("$spinCost 💎 definidos para girar!", ToastType.SUCCESS)
+                    toast(trRaw("$spinCost 💎 definidos para girar!"), ToastType.SUCCESS)
                 } else {
-                    toast("Falha ao salvar o custo do giro.", ToastType.ERROR)
+                    toast(trRaw("Falha ao salvar o custo do giro."), ToastType.ERROR)
                 }
             } catch (_: Exception) {
-                toast("Falha ao salvar o custo do giro.", ToastType.ERROR)
+                toast(trRaw("Falha ao salvar o custo do giro."), ToastType.ERROR)
             }
         }
     }
@@ -551,21 +554,21 @@ fun RouletteModal(
     fun handleSpin() {
         if (isSpinning || spinInFlight) return
         if (!stateLoaded) {
-            toast("Carregando dados da roleta...", ToastType.INFO)
+            toast(trRaw("Carregando dados da roleta..."), ToastType.INFO)
             return
         }
         val costToSpin = spinCost.coerceAtLeast(0)
         if (costToSpin > 0 && currentUserDiamonds < costToSpin) {
-            toast("Você precisa de $costToSpin 💎 para girar! Recarregue na carteira.", ToastType.ERROR)
+            toast(trRaw("Você precisa de $costToSpin 💎 para girar! Recarregue na carteira."), ToastType.ERROR)
             onOpenWallet?.invoke()
             return
         }
         if (ownerId.isBlank()) {
-            toast("Roleta indisponível nesta transmissão.", ToastType.ERROR)
+            toast(trRaw("Roleta indisponível nesta transmissão."), ToastType.ERROR)
             return
         }
         if (items.isEmpty()) {
-            toast("A roleta ainda não tem itens. Cadastre antes de girar.", ToastType.ERROR)
+            toast(trRaw("A roleta ainda não tem itens. Cadastre antes de girar."), ToastType.ERROR)
             if (canEdit) editing = true
             return
         }
@@ -595,7 +598,7 @@ fun RouletteModal(
                 if (!success || itemMap == null) {
                     onDiamondsChanged?.invoke(originalDiamonds)
                     spinInFlight = false
-                    toast("Falha ao girar a roleta. Tente novamente.", ToastType.ERROR)
+                    toast(trRaw("Falha ao girar a roleta. Tente novamente."), ToastType.ERROR)
                     return@launch
                 }
                 val prize = RouletteItem.fromMap(itemMap)
@@ -623,11 +626,11 @@ fun RouletteModal(
                 }
                 val msg = errorText(e)
                 if (Regex("insuficiente|diamantes", RegexOption.IGNORE_CASE).containsMatchIn(msg)) {
-                    toast("Diamantes insuficientes! Recarregue na carteira para girar.", ToastType.ERROR)
+                    toast(trRaw("Diamantes insuficientes! Recarregue na carteira para girar."), ToastType.ERROR)
                     onOpenWallet?.invoke()
                     return@launch
                 }
-                toast("Falha ao girar a roleta. Tente novamente.", ToastType.ERROR)
+                toast(trRaw("Falha ao girar a roleta. Tente novamente."), ToastType.ERROR)
             }
         }
     }
@@ -692,7 +695,7 @@ fun RouletteModal(
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            "ROLETA", color = Color(0xFFFBBF24), fontSize = 12.sp,
+                            trRaw("ROLETA"), color = Color(0xFFFBBF24), fontSize = 12.sp,
                             fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                         )
                     }
@@ -723,7 +726,7 @@ fun RouletteModal(
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            "${items.size} itens", color = Color(0xFFD1D5DB),
+                            trRaw("${items.size} itens"), color = Color(0xFFD1D5DB),
                             fontSize = 10.sp, fontWeight = FontWeight.Bold,
                         )
                     }
@@ -736,7 +739,7 @@ fun RouletteModal(
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                if (editing) "Concluir" else "✏️ Editar",
+                                if (editing) trRaw("Concluir") else trRaw("✏️ Editar"),
                                 color = Color.White, fontSize = 11.sp,
                                 fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                             )
@@ -769,7 +772,7 @@ fun RouletteModal(
                                 Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                     if (newLabel.isEmpty()) {
                                         Text(
-                                            "Novo nome (dança, música...)",
+                                            trRaw("Novo nome (dança, música...)"),
                                             color = Color(0xFF9CA3AF), fontSize = 13.sp,
                                         )
                                     }
@@ -787,7 +790,7 @@ fun RouletteModal(
                                 .clickable(enabled = newLabel.isNotBlank()) { handleSaveItem() }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Text("OK", color = Color(0xFF4C1D95), fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            Text(trRaw("OK"), color = Color(0xFF4C1D95), fontSize = 13.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -796,7 +799,7 @@ fun RouletteModal(
                 if (canEdit && editingItemId == null && items.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "💡 Toque num setor da roleta para editar o nome",
+                        trRaw("💡 Toque num setor da roleta para editar o nome"),
                         color = Color(0xFF9CA3AF), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -940,7 +943,7 @@ fun RouletteModal(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                "GO", color = Color(0xFF4C1D95), fontSize = 18.sp,
+                                trRaw("GO"), color = Color(0xFF4C1D95), fontSize = 18.sp,
                                 fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                             )
                             if (costToShow > 0) {
@@ -972,7 +975,7 @@ fun RouletteModal(
                         .padding(12.dp)
                 ) {
                     Text(
-                        "✏️ EDITANDO O NOME DESTE SETOR",
+                        trRaw("✏️ EDITANDO O NOME DESTE SETOR"),
                         color = Color(0xFFFBBF24), fontSize = 10.sp,
                         fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                     )
@@ -999,7 +1002,7 @@ fun RouletteModal(
                             decorationBox = { inner ->
                                 Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                     if (editLabel.isEmpty()) {
-                                        Text("Nome do setor", color = Color(0xFF9CA3AF), fontSize = 13.sp)
+                                        Text(trRaw("Nome do setor"), color = Color(0xFF9CA3AF), fontSize = 13.sp)
                                     }
                                     inner()
                                 }
@@ -1016,7 +1019,7 @@ fun RouletteModal(
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                if (savingEdit) "..." else "Salvar",
+                                if (savingEdit) "..." else trRaw("Salvar"),
                                 color = Color(0xFF4C1D95), fontSize = 12.sp, fontWeight = FontWeight.Black,
                             )
                         }
@@ -1087,7 +1090,7 @@ fun RouletteModal(
                         )
                     } else {
                         Text(
-                            "$costToShow💎 DIAMANTES PRA RODAR",
+                            trRaw("$costToShow💎 DIAMANTES PRA RODAR"),
                             color = Color(0xFFFBBF24), fontSize = 13.sp, fontWeight = FontWeight.Black,
                         )
                     }
@@ -1103,9 +1106,9 @@ fun RouletteModal(
                 ) {
                     Text(
                         if (canEdit) {
-                            "Cada rodada custa $costToShow 💎 (definido por você). Você pode girar pra testar."
+                            trf("Cada rodada custa {0} 💎 (definido por você). Você pode girar pra testar.", costToShow)
                         } else {
-                            "Cada rodada custa $costToShow 💎 (definido pela host). Ao girar, esses diamantes vão direto para a host da live."
+                            trf("Cada rodada custa {0} 💎 (definido pela host). Ao girar, esses diamantes vão direto para a host da live.", costToShow)
                         },
                         color = Color(0xFFFDE68A), fontSize = 11.sp,
                         fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
@@ -1127,7 +1130,7 @@ fun RouletteModal(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (isSpinning) "GIRANDO..." else "GIRAR ROLETA",
+                        if (isSpinning) trRaw("GIRANDO...") else trRaw("GIRAR ROLETA"),
                         color = Color(0xFF4C1D95), fontSize = 15.sp,
                         fontWeight = FontWeight.Black, letterSpacing = 2.sp,
                     )

@@ -1,5 +1,7 @@
 package com.livego.app.ui.login
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,13 +57,13 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
     ) {
         // Logo
         Text(
-            "LiveGo",
+            trRaw("LiveGo"),
             fontSize = 42.sp,
             fontWeight = FontWeight.Black,
             color = TextPrimary,
         )
         Text(
-            "Top Streamers, Boas Vibrações!",
+            trRaw("Top Streamers, Boas Vibrações!"),
             fontSize = 14.sp,
             color = TextSecondary,
             modifier = Modifier.padding(top = 8.dp, bottom = 48.dp),
@@ -70,7 +72,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("E-mail") },
+            label = { Text(trRaw("E-mail")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
@@ -83,7 +85,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Senha") },
+            label = { Text(trRaw("Senha")) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
@@ -103,7 +105,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         Button(
             onClick = {
                 if (email.isBlank() || password.isBlank()) {
-                    error = "Preencha e-mail e senha"
+                    error = trRaw("Preencha e-mail e senha")
                     return@Button
                 }
                 loading = true
@@ -115,7 +117,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                             AuthStore.login(res.user, res.token)
                             onLoginSuccess()
                         } else {
-                            error = res.error ?: "Email ou senha inválidos"
+                            error = res.error ?: trRaw("Email ou senha inválidos")
                         }
                     } catch (e: retrofit2.HttpException) {
                         // Backend responde 401 com {"error":"Email ou senha inválidos"}
@@ -124,9 +126,9 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                         val msg = try {
                             com.google.gson.Gson().fromJson(body, AuthResponse::class.java)?.error
                         } catch (_: Exception) { null }
-                        error = msg ?: "Email ou senha inválidos"
+                        error = msg ?: trRaw("Email ou senha inválidos")
                     } catch (e: Exception) {
-                        error = "Falha de conexão. Verifique sua internet."
+                        error = trRaw("Falha de conexão. Verifique sua internet.")
                     } finally {
                         loading = false
                     }
@@ -142,13 +144,13 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
             } else {
-                Text("Entrar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(trRaw("Entrar"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
 
         Spacer(Modifier.height(24.dp))
         Text(
-            "Login/registro significa que você leu e concorda com o Contrato do Usuário e a Política de Privacidade",
+            trRaw("Login/registro significa que você leu e concorda com o Contrato do Usuário e a Política de Privacidade"),
             fontSize = 10.sp,
             color = TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

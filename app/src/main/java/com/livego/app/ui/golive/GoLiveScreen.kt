@@ -1,5 +1,8 @@
 package com.livego.app.ui.golive
 
+import com.livego.app.ui.screens.i18n.trRaw
+import com.livego.app.ui.screens.i18n.trf
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -63,30 +66,30 @@ private val ResSelectedBg = Color(0x40BD00FF)
 private val ResSelectedBorder = Color(0x80BD00FF)
 
 private data class GoLiveCategory(val key: String, val label: String)
-private val CATEGORIES = listOf(
+private val CATEGORIES get() = listOf(
     GoLiveCategory("popular", "Popular"),
-    GoLiveCategory("followed", "Seguindo"),
-    GoLiveCategory("nearby", "Perto"),
+    GoLiveCategory("followed", trRaw("Seguindo")),
+    GoLiveCategory("nearby", trRaw("Perto")),
     GoLiveCategory("pk", "PK"),
-    GoLiveCategory("new", "Novo"),
-    GoLiveCategory("voice_chat", "Chat de Voz"),
-    GoLiveCategory("dance", "Dança"),
-    GoLiveCategory("private", "Privada"),
+    GoLiveCategory("new", trRaw("Novo")),
+    GoLiveCategory("voice_chat", trRaw("Chat de Voz")),
+    GoLiveCategory("dance", trRaw("Dança")),
+    GoLiveCategory("private", trRaw("Privada")),
 )
 
 private data class GoLiveRegion(val code: String, val name: String)
-private val REGIONS = listOf(
-    GoLiveRegion("global", "Global"),
-    GoLiveRegion("br", "Brasil"),
-    GoLiveRegion("us", "Estados Unidos"),
-    GoLiveRegion("pt", "Portugal"),
-    GoLiveRegion("es", "Espanha"),
-    GoLiveRegion("mx", "México"),
-    GoLiveRegion("it", "Itália"),
-    GoLiveRegion("fr", "França"),
-    GoLiveRegion("de", "Alemanha"),
-    GoLiveRegion("gb", "Reino Unido"),
-    GoLiveRegion("ca", "Canadá"),
+private val REGIONS get() = listOf(
+    GoLiveRegion("global", trRaw("Global")),
+    GoLiveRegion("br", trRaw("Brasil")),
+    GoLiveRegion("us", trRaw("Estados Unidos")),
+    GoLiveRegion("pt", trRaw("Portugal")),
+    GoLiveRegion("es", trRaw("Espanha")),
+    GoLiveRegion("mx", trRaw("México")),
+    GoLiveRegion("it", trRaw("Itália")),
+    GoLiveRegion("fr", trRaw("França")),
+    GoLiveRegion("de", trRaw("Alemanha")),
+    GoLiveRegion("gb", trRaw("Reino Unido")),
+    GoLiveRegion("ca", trRaw("Canadá")),
 )
 
 private val RESOLUTIONS = listOf("1080p", "720p", "480p", "360p", "auto")
@@ -160,7 +163,7 @@ fun GoLiveScreen(
         cameraPerm = grants[android.Manifest.permission.CAMERA] == true
         microphonePerm = grants[android.Manifest.permission.RECORD_AUDIO] == true
         cameraError = if (cameraPerm && microphonePerm) null
-            else "Permita o acesso à câmera e ao microfone para transmitir."
+            else trRaw("Permita o acesso à câmera e ao microfone para transmitir.")
     }
     LaunchedEffect(Unit) {
         if (!cameraPerm || !microphonePerm) {
@@ -201,7 +204,7 @@ fun GoLiveScreen(
                     preview,
                 )
             } catch (e: Exception) {
-                cameraError = "Não foi possível iniciar a câmera: ${e.message ?: "erro desconhecido"}"
+                cameraError = trRaw("Não foi possível iniciar a câmera: ${e.message ?: trRaw("erro desconhecido")}")
                 android.util.Log.e("GoLive", "Falha ao iniciar a prévia da câmera", e)
             }
         }, ContextCompat.getMainExecutor(context))
@@ -234,7 +237,7 @@ fun GoLiveScreen(
                 // web (useStreamManager): envia userId + tags — o backend usa o
                 // userId para vincular o draft ao host e gerar a streamKey/URLs.
                 "userId" to uid,
-                "name" to title.ifBlank { "Live de $realHostName" },
+                "name" to title.ifBlank { trRaw("Live de $realHostName") },
                 "message" to description,
                 "category" to selectedCategory,
                 "tags" to listOf(selectedCategory),
@@ -245,7 +248,7 @@ fun GoLiveScreen(
                 "entryFee" to entryFee,
             ))
             check(res["success"] == true) {
-                res["error"]?.toString() ?: "O servidor não conseguiu preparar a transmissão."
+                res["error"]?.toString() ?: trRaw("O servidor não conseguiu preparar a transmissão.")
             }
             val stream = res["stream"] as? Map<*, *> ?: res
             val id = stream["id"]?.toString()?.takeIf { it.isNotBlank() }
@@ -302,11 +305,11 @@ fun GoLiveScreen(
                 try {
                     val sid = ensureDraft()
                     if (sid == null) {
-                        error = "Falha ao preparar transmissão. Tente novamente."; return@launch
+                        error = trRaw("Falha ao preparar transmissão. Tente novamente."); return@launch
                     }
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes == null || bytes.isEmpty()) {
-                        error = "Não foi possível ler a imagem."; return@launch
+                        error = trRaw("Não foi possível ler a imagem."); return@launch
                     }
                     val mime = (context.contentResolver.getType(uri) ?: "image/jpeg")
                         .toMediaTypeOrNull() ?: "image/jpeg".toMediaType()
@@ -318,12 +321,12 @@ fun GoLiveScreen(
                         val stream = res["stream"] as? Map<*, *>
                         coverUrl = (res["coverUrl"] ?: stream?.get("coverUrl")
                             ?: stream?.get("cover"))?.toString()
-                        showToast("Capa da live atualizada!")
+                        showToast(trRaw("Capa da live atualizada!"))
                     } else {
-                        error = "Falha ao enviar a capa."
+                        error = trRaw("Falha ao enviar a capa.")
                     }
                 } catch (e: Exception) {
-                    error = "Falha ao enviar a capa: ${e.message}"
+                    error = trRaw("Falha ao enviar a capa: ${e.message}")
                 }
             }
         }
@@ -350,7 +353,7 @@ fun GoLiveScreen(
             )
         } else {
             Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
-                Text("Permita o acesso à câmera para ver a prévia", color = Color(0xFFA0A6A4), fontSize = 13.sp)
+                Text(trRaw("Permita o acesso à câmera para ver a prévia"), color = Color(0xFFA0A6A4), fontSize = 13.sp)
             }
         }
         cameraError?.let {
@@ -402,7 +405,7 @@ fun GoLiveScreen(
                     ) {
                         if (coverUrl != null) {
                             AsyncImage(
-                                model = coverUrl, contentDescription = "Capa da live",
+                                model = coverUrl, contentDescription = trRaw("Capa da live"),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
                             )
@@ -410,7 +413,7 @@ fun GoLiveScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("+", color = Color(0xFFB0B0B0), fontSize = 24.sp,
                                     fontWeight = FontWeight.Light)
-                                Text("Adicionar Capa", color = Color(0xFFB0B0B0),
+                                Text(trRaw("Adicionar Capa"), color = Color(0xFFB0B0B0),
                                     fontSize = 10.sp, maxLines = 2,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
@@ -434,7 +437,7 @@ fun GoLiveScreen(
                             decorationBox = { inner ->
                                 Box {
                                     if (title.isEmpty()) {
-                                        Text("Adicione um título", color = Color(0xFF8A8894),
+                                        Text(trRaw("Adicione um título"), color = Color(0xFF8A8894),
                                             fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                     }
                                     inner()
@@ -455,7 +458,7 @@ fun GoLiveScreen(
                             decorationBox = { inner ->
                                 Box {
                                     if (description.isEmpty()) {
-                                        Text("Adicione uma descrição", color = Color(0xFF8A8894),
+                                        Text(trRaw("Adicione uma descrição"), color = Color(0xFF8A8894),
                                             fontSize = 14.sp)
                                     }
                                     inner()
@@ -472,13 +475,13 @@ fun GoLiveScreen(
                                 scope.launch {
                                     if (ensureDraft() != null) {
                                         persistPrivacy()
-                                        showToast("Configuração salva")
+                                        showToast(trRaw("Configuração salva"))
                                     }
                                 }
                             }
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                     ) {
-                        Text("Salvar", color = Color.Black, fontSize = 13.sp,
+                        Text(trRaw("Salvar"), color = Color.Black, fontSize = 13.sp,
                             fontWeight = FontWeight.Medium)
                     }
                 }
@@ -492,7 +495,7 @@ fun GoLiveScreen(
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            CATEGORIES.firstOrNull { it.key == selectedCategory }?.label ?: "Popular",
+                            CATEGORIES.firstOrNull { it.key == selectedCategory }?.label ?: trRaw("Popular"),
                             color = PillText, fontSize = 13.sp,
                         )
                     }
@@ -506,7 +509,7 @@ fun GoLiveScreen(
                             RegionFlag(selectedRegion, 16.dp)
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                REGIONS.firstOrNull { it.code == selectedRegion }?.name ?: "Global",
+                                REGIONS.firstOrNull { it.code == selectedRegion }?.name ?: trRaw("Global"),
                                 color = PillText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
@@ -525,7 +528,7 @@ fun GoLiveScreen(
                         .padding(16.dp),
                 ) {
                     Text(
-                        "Configurações da Live", color = Color.White,
+                        trRaw("Configurações da Live"), color = Color.White,
                         fontSize = 15.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -533,17 +536,17 @@ fun GoLiveScreen(
                     Spacer(Modifier.height(8.dp))
 
                     // Manual de Transmissão
-                    ToolRow(icon = "📖", label = "Manual de Transmissão ao Vivo") {
+                    ToolRow(icon = "📖", label = trRaw("Manual de Transmissão ao Vivo")) {
                         showManual = true
                     }
                     // Efeitos de Beleza → mesmo painel de retouch do web
                     // (components/GoLiveScreen.tsx: onOpenBeautyPanel).
-                    ToolRow(icon = "✨", label = "Efeitos de Beleza") {
+                    ToolRow(icon = "✨", label = trRaw("Efeitos de Beleza")) {
                         showBeautyPanel = true
                     }
                     // Resolução da Câmera (expansível)
                     ToolRow(
-                        icon = "📷", label = "Resolução da Câmera",
+                        icon = "📷", label = trRaw("Resolução da Câmera"),
                         trailing = {
                             Text(currentRes, color = CyanBright, fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold)
@@ -574,7 +577,7 @@ fun GoLiveScreen(
                                                         it, mapOf("resolution" to res)
                                                     )
                                                 }
-                                                showToast("Resolução da câmera alterada para $res")
+                                                showToast(trRaw("Resolução da câmera alterada para $res"))
                                             } catch (_: Exception) {}
                                         }
                                     }
@@ -591,14 +594,14 @@ fun GoLiveScreen(
                     }
                     // Batalha PK (toggle visual — igual web)
                     ToolToggleRow(
-                        badge = "PK", label = "Batalha PK",
+                        badge = "PK", label = trRaw("Batalha PK"),
                         checked = pkEnabled,
                         onCheckedChange = { pkEnabled = it },
                         checkedColor = ToolsPurple,
                     )
                     // Sala Privada
                     ToolToggleRow(
-                        icon = "🔒", label = "Sala Privada",
+                        icon = "🔒", label = trRaw("Sala Privada"),
                         checked = isPrivate,
                         onCheckedChange = { v ->
                             isPrivate = v
@@ -616,9 +619,9 @@ fun GoLiveScreen(
                             Text("💎", fontSize = 18.sp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Taxa de Entrada", color = PillText,
+                                Text(trRaw("Taxa de Entrada"), color = PillText,
                                     fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text("Cobrar diamantes para entrar", color = Color(0xFF6B7280),
+                                Text(trRaw("Cobrar diamantes para entrar"), color = Color(0xFF6B7280),
                                     fontSize = 11.sp)
                             }
                             OutlinedTextField(
@@ -655,9 +658,9 @@ fun GoLiveScreen(
                                             showToast(
                                                 if (ok) {
                                                     if (entryFee > 0)
-                                                        "💾 Taxa salva: ${entryFee}💎 para entrar na sala privada!"
-                                                    else "💾 Taxa removida — entrada gratuita."
-                                                } else "Erro ao salvar a taxa. Tente novamente."
+                                                        trf("💾 Taxa salva: {0}💎 para entrar na sala privada!", entryFee)
+                                                    else trRaw("💾 Taxa removida — entrada gratuita.")
+                                                } else trRaw("Erro ao salvar a taxa. Tente novamente.")
                                             )
                                             savingFee = false
                                         }
@@ -670,14 +673,14 @@ fun GoLiveScreen(
                     }
                     // Sala de Voz
                     ToolToggleRow(
-                        icon = "🎙️", label = "Sala de Voz",
+                        icon = "🎙️", label = trRaw("Sala de Voz"),
                         checked = isVoiceRoom,
                         onCheckedChange = {
                             isVoiceRoom = it
                             if (it) draftPrefetchDone = true // web: voz não pré-cria draft
                         },
                         checkedColor = CyanBright,
-                        subtitle = "Converse por voz com avatar",
+                        subtitle = trRaw("Converse por voz com avatar"),
                     )
                 }
 
@@ -699,13 +702,13 @@ fun GoLiveScreen(
                     onClick = {
                         val uid = user?.id
                         if (uid.isNullOrEmpty()) {
-                            showToast("Faça login para transmitir"); return@Button
+                            showToast(trRaw("Faça login para transmitir")); return@Button
                         }
                         loading = true
                         scope.launch {
                             try {
                                 if (!cameraPerm || !microphonePerm) {
-                                    cameraError = "Permita o acesso à câmera e ao microfone para transmitir."
+                                    cameraError = trRaw("Permita o acesso à câmera e ao microfone para transmitir.")
                                     permissionLauncher.launch(
                                         arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
                                     )
@@ -714,7 +717,7 @@ fun GoLiveScreen(
                                 if (isVoiceRoom) {
                                     val res = ApiClient.api.createVoiceRoom(mapOf(
                                         "hostId" to uid,
-                                        "name" to title.ifBlank { "Sala de ${user?.name ?: "host"}" },
+                                        "name" to title.ifBlank { trRaw("Sala de ${user?.name ?: "host"}") },
                                         "category" to "voice_chat",
                                         "minLevelToSpeak" to 1,
                                         "isPrivate" to isPrivate,
@@ -727,12 +730,12 @@ fun GoLiveScreen(
                                         cameraProvider?.unbindAll()
                                         onOpenVoiceRoom(roomId)
                                     } else {
-                                        showToast("Falha ao criar sala de voz.")
+                                        showToast(trRaw("Falha ao criar sala de voz."))
                                     }
                                 } else {
                                     val sid = ensureDraft()
                                     if (sid == null) {
-                                        showToast("Falha ao preparar transmissão. Tente novamente.")
+                                        showToast(trRaw("Falha ao preparar transmissão. Tente novamente."))
                                     } else {
                                         // Grava título/descrição/categoria atuais antes de abrir a sala.
                                         persistPrivacy()
@@ -748,7 +751,7 @@ fun GoLiveScreen(
                                                 ?: draft.streamId.takeIf { it.isNotBlank() }
                                                 ?: "stream_$uid",
                                             name = title.ifBlank {
-                                                draft.name.ifBlank { "Live de $realHostName" }
+                                                draft.name.ifBlank { trRaw("Live de $realHostName") }
                                             },
                                             avatar = user?.let { it.avatarUrl.ifBlank { it.avatar } } ?: draft.avatar,
                                             coverUrl = coverUrl ?: draft.coverUrl,
@@ -765,7 +768,7 @@ fun GoLiveScreen(
                                     }
                                 }
                             } catch (e: Exception) {
-                                showToast("Erro ao iniciar: ${e.message}")
+                                showToast(trRaw("Erro ao iniciar: ${e.message}"))
                             } finally {
                                 loading = false
                             }
@@ -780,9 +783,9 @@ fun GoLiveScreen(
                 ) {
                     Text(
                         when {
-                            loading -> "Criando..."
-                            isVoiceRoom -> "Entrar na Sala"
-                            else -> "Iniciar Transmissão"
+                            loading -> trRaw("Criando...")
+                            isVoiceRoom -> trRaw("Entrar na Sala")
+                            else -> trRaw("Iniciar Transmissão")
                         },
                         color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
                     )
@@ -802,7 +805,7 @@ fun GoLiveScreen(
                     lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT)
                         CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT
                 }) {
-                    Icon(Icons.Default.Cameraswitch, "Alternar Câmera", tint = Color.White,
+                    Icon(Icons.Default.Cameraswitch, trRaw("Alternar Câmera"), tint = Color.White,
                         modifier = Modifier.size(18.dp))
                 }
                 GlassIconButton(onClick = { isUiVisible = false }) {
@@ -810,7 +813,7 @@ fun GoLiveScreen(
                 }
             }
             GlassIconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, "Fechar", tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -1051,11 +1054,11 @@ private fun CategorySheet(
                 Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Selecionar Categoria", color = Color.White,
+                Text(trRaw("Selecionar Categoria"), color = Color.White,
                     fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF9CA3AF))
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF9CA3AF))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1111,11 +1114,11 @@ private fun RegionSheet(
                 Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Selecione uma região", color = Color(0xFFE5E7EB),
+                Text(trRaw("Selecione uma região"), color = Color(0xFFE5E7EB),
                     fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, "Fechar", tint = Color(0xFF9CA3AF))
+                    Icon(Icons.Default.Close, trRaw("Fechar"), tint = Color(0xFF9CA3AF))
                 }
             }
             // Grid 4 colunas
@@ -1180,29 +1183,29 @@ private fun RegionSheet(
 private fun ManualDialog(onClose: () -> Unit) {
     val sections = listOf(
         "1. Preparando sua Transmissão" to listOf(
-            "Capa e Título: escolha uma imagem de capa clara e um título que chame a atenção.",
-            "Categoria: selecione a categoria correta para seu público encontrar sua live.",
-            "Qualidade: boa iluminação e áudio claro mantêm os espectadores engajados.",
+            trRaw("Capa e Título: escolha uma imagem de capa clara e um título que chame a atenção."),
+            trRaw("Categoria: selecione a categoria correta para seu público encontrar sua live."),
+            trRaw("Qualidade: boa iluminação e áudio claro mantêm os espectadores engajados."),
         ),
         "2. Durante a Transmissão" to listOf(
-            "Interaja com o Chat: converse com seus espectadores e agradeça pelos presentes.",
-            "Ferramentas de Co-host e PK: convide amigos ou inicie uma Batalha PK.",
-            "Efeitos de Beleza: use os filtros e efeitos para melhorar sua imagem.",
+            trRaw("Interaja com o Chat: converse com seus espectadores e agradeça pelos presentes."),
+            trRaw("Ferramentas de Co-host e PK: convide amigos ou inicie uma Batalha PK."),
+            trRaw("Efeitos de Beleza: use os filtros e efeitos para melhorar sua imagem."),
         ),
         "3. Tipo de Transmissão" to listOf(
-            "WebRTC (Padrão): a forma mais simples de transmitir, direto do app.",
-            "RTMP/SRT: para streamers avançados que usam softwares como OBS Studio.",
+            trRaw("WebRTC (Padrão): a forma mais simples de transmitir, direto do app."),
+            trRaw("RTMP/SRT: para streamers avançados que usam softwares como OBS Studio."),
         ),
         "4. Dicas Importantes" to listOf(
-            "Seja Consistente: transmita em horários regulares.",
-            "Divulgue: avise seus seguidores que você vai entrar ao vivo.",
-            "Regras da Comunidade: respeite as diretrizes para manter sua conta ativa.",
+            trRaw("Seja Consistente: transmita em horários regulares."),
+            trRaw("Divulgue: avise seus seguidores que você vai entrar ao vivo."),
+            trRaw("Regras da Comunidade: respeite as diretrizes para manter sua conta ativa."),
         ),
     )
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Color(0xFF1F2624),
-        title = { Text("Manual de Transmissão ao Vivo", color = Color.White) },
+        title = { Text(trRaw("Manual de Transmissão ao Vivo"), color = Color.White) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 sections.forEach { (title, items) ->
@@ -1218,7 +1221,7 @@ private fun ManualDialog(onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onClose) { Text("Fechar", color = AccentCyan) }
+            TextButton(onClick = onClose) { Text(trRaw("Fechar"), color = AccentCyan) }
         },
     )
 }

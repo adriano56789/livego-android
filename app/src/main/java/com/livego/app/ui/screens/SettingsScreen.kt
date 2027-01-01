@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,32 +34,32 @@ fun SettingsScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Configurações", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Configurações"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             // conta
-            SettingsSection("Conta") {
-                SettingsItem("Editar perfil", "✏️") { onItem("editProfile") }
-                SettingsItem("Dados cadastrais", "📋") { onItem("cadastral") }
-                SettingsItem("Segurança", "🔒") { onItem("security") }
+            SettingsSection(trRaw("Conta")) {
+                SettingsItem(trRaw("Editar perfil"), "✏️") { onItem("editProfile") }
+                SettingsItem(trRaw("Dados cadastrais"), "📋") { onItem("cadastral") }
+                SettingsItem(trRaw("Segurança"), "🔒") { onItem("security") }
             }
-            SettingsSection("Privacidade") {
-                SettingsItem("Lista de bloqueio", "🚫") { onItem("blockList") }
-                SettingsItem("Proteção de avatar", "🛡️") { onItem("avatarProtection") }
+            SettingsSection(trRaw("Privacidade")) {
+                SettingsItem(trRaw("Lista de bloqueio"), "🚫") { onItem("blockList") }
+                SettingsItem(trRaw("Proteção de avatar"), "🛡️") { onItem("avatarProtection") }
             }
-            SettingsSection("Pagamentos") {
-                SettingsItem("Carteira", "👛") { onItem("wallet") }
-                SettingsItem("Histórico de compras", "🧾") { onItem("purchaseHistory") }
-                SettingsItem("Método de saque", "🏦") { onItem("withdrawal") }
+            SettingsSection(trRaw("Pagamentos")) {
+                SettingsItem(trRaw("Carteira"), "👛") { onItem("wallet") }
+                SettingsItem(trRaw("Histórico de compras"), "🧾") { onItem("purchaseHistory") }
+                SettingsItem(trRaw("Método de saque"), "🏦") { onItem("withdrawal") }
             }
-            SettingsSection("Aparência") {
-                SettingsItem("Molduras", "🖼️") { onItem("frames") }
-                SettingsItem("Tema", "🌙") { onItem("theme") }
+            SettingsSection(trRaw("Aparência")) {
+                SettingsItem(trRaw("Molduras"), "🖼️") { onItem("frames") }
+                SettingsItem(trRaw("Tema"), "🌙") { onItem("theme") }
             }
-            SettingsSection("Suporte") {
+            SettingsSection(trRaw("Suporte")) {
                 SettingsItem("FAQ", "❓") { onItem("faq") }
-                SettingsItem("Sobre", "ℹ️") { onItem("about") }
-                SettingsItem("Sair", "🚪", tint = Color(0xFFEF4444)) { onItem("logout") }
+                SettingsItem(trRaw("Sobre"), "ℹ️") { onItem("about") }
+                SettingsItem(trRaw("Sair"), "🚪", tint = Color(0xFFEF4444)) { onItem("logout") }
             }
         }
     }

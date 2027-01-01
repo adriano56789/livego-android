@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live.retouch
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,51 +57,51 @@ fun RetouchPanelHost(
     val sliderMeta: Pair<String, Int> = when {
         subPanel == "suavizar-pele" -> {
             val p = SKIN_PRESETS.firstOrNull { it.id == selectedPreset } ?: SKIN_PRESETS.first { it.id == "realista" }
-            (if (selectedPreset != null) p.label else "Suavizar pele") to (if (selectedPreset != null) skinIntensity else 0)
+            (if (selectedPreset != null) p.label else trRaw("Suavizar pele")) to (if (selectedPreset != null) skinIntensity else 0)
         }
         subPanel == "maquiagem-leve" || (subPanel == "none" && activeTab == "maquiagem") -> {
-            val sub = MAKEUP_SUBCATEGORIES.firstOrNull { it.first == selectedMakeupSubCat }?.second ?: "Maquiagem"
+            val sub = MAKEUP_SUBCATEGORIES.firstOrNull { it.first == selectedMakeupSubCat }?.second ?: trRaw("Maquiagem")
             val optId = makeupSelections[selectedMakeupSubCat] ?: "nenhum"
             val opt = MAKEUP_OPTIONS[selectedMakeupSubCat]?.firstOrNull { it.first == optId }?.second
             if (optId != "nenhum" && opt != null) "$sub · $opt" to (makeupIntensities[selectedMakeupSubCat] ?: 75)
             else sub to 0
         }
         activeTab == "beleza" -> when (selectedBelezaTool) {
-            "nenhum" -> "Beleza" to 0
+            "nenhum" -> trRaw("Beleza") to 0
             "suavizar-pele" -> {
                 val p = SKIN_PRESETS.firstOrNull { it.id == selectedPreset } ?: SKIN_PRESETS.first { it.id == "realista" }
-                "Suavizar · ${p.label}" to (if (selectedPreset != null) skinIntensity else 0)
+                (trRaw("Suavizar") + " · " + p.label) to (if (selectedPreset != null) skinIntensity else 0)
             }
             else -> {
                 val t = BELEZA_TOOLS.firstOrNull { it.id == selectedBelezaTool }
-                (t?.label ?: "Beleza") to (belezaLevels[selectedBelezaTool] ?: 0)
+                (t?.label ?: trRaw("Beleza")) to (belezaLevels[selectedBelezaTool] ?: 0)
             }
         }
         activeTab == "filtro" -> {
             val f = FILTER_PRESETS.firstOrNull { it.id == selectedFilter }
-            (if (selectedFilter != "nenhum" && f != null) "Filtro · ${f.label}" else "Filtro") to
+            (if (selectedFilter != "nenhum" && f != null) trRaw("Filtro") + " · " + f.label else trRaw("Filtro")) to
                 (if (selectedFilter != "nenhum") filterIntensity else 0)
         }
         activeTab == "modelos" -> {
             val m = MODELO_PRESETS.firstOrNull { it.id == selectedModelo }
-            (if (selectedModelo != "nenhum" && m != null) "Modelo · ${m.label}" else "Modelos") to
+            (if (selectedModelo != "nenhum" && m != null) trRaw("Modelo") + " · " + m.label else trRaw("Modelos")) to
                 (if (selectedModelo != "nenhum") modeloIntensity else 0)
         }
         activeTab == "corpo" -> {
-            if (selectedCorpoTool == "nenhum") "Corpo" to 0
+            if (selectedCorpoTool == "nenhum") trRaw("Corpo") to 0
             else {
                 val c = CORPO_TOOLS.firstOrNull { it.id == selectedCorpoTool }
-                (c?.label ?: "Corpo") to (corpoLevels[selectedCorpoTool] ?: 0)
+                (c?.label ?: trRaw("Corpo")) to (corpoLevels[selectedCorpoTool] ?: 0)
             }
         }
         activeTab == "formato" -> {
             if (selectedFormatoTool == "nenhum") "Formato" to 0
             else {
                 val f = FORMATO_TOOLS.firstOrNull { it.id == selectedFormatoTool }
-                (f?.label ?: "Formato") to (formatoLevels[selectedFormatoTool] ?: 0)
+                (f?.label ?: trRaw("Formato")) to (formatoLevels[selectedFormatoTool] ?: 0)
             }
         }
-        else -> (TABS.firstOrNull { it.first == activeTab }?.second ?: "Beleza") to skinIntensity
+        else -> (TABS.firstOrNull { it.first == activeTab }?.second ?: trRaw("Beleza")) to skinIntensity
     }
     val displaySliderVal = if (isComparingBefore) 0 else sliderMeta.second
 

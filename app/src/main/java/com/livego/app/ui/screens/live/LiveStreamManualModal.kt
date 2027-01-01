@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,18 +39,18 @@ fun LiveStreamManualModal(
                 .clickable(enabled = false) {}
         ) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Manual de Transmissão", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(trRaw("Manual de Transmissão"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CloseIcon(Modifier.size(24.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF374151)))
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (isLoading) {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text("Carregando...", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Carregando..."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
                 } else if (sections.isEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text("Manual indisponível.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Manual indisponível."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
                 } else {
                     sections.forEach { section ->

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,8 +41,8 @@ fun AgeVerifyScreen(
         }
         Text("🔞", fontSize = 56.sp)
         Spacer(Modifier.height(16.dp))
-        Text("Verificação de idade", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Este conteúdo é exclusivo para maiores de 18 anos. Confirme sua data de nascimento.", color = Color(0xFF9CA3AF), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
+        Text(trRaw("Verificação de idade"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(trRaw("Este conteúdo é exclusivo para maiores de 18 anos. Confirme sua data de nascimento."), color = Color(0xFF9CA3AF), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
 
         // campo data
         androidx.compose.foundation.text.BasicTextField(
@@ -51,7 +53,7 @@ fun AgeVerifyScreen(
             singleLine = true,
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (birthDate.isEmpty()) Text("DD/MM/AAAA", color = Color(0xFF6B7280), fontSize = 15.sp)
+                    if (birthDate.isEmpty()) Text(trRaw("DD/MM/AAAA"), color = Color(0xFF6B7280), fontSize = 15.sp)
                     inner()
                 }
             }
@@ -66,8 +68,8 @@ fun AgeVerifyScreen(
                 .clickable(enabled = !isLoading && birthDate.length >= 8) { onConfirm() },
             contentAlignment = Alignment.Center
         ) {
-            Text(if (isLoading) "Verificando..." else "Confirmar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(if (isLoading) trRaw("Verificando...") else trRaw("Confirmar"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
-        Text("Ao continuar, você declara que tem 18 anos ou mais.", color = Color(0xFF6B7280), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
+        Text(trRaw("Ao continuar, você declara que tem 18 anos ou mais."), color = Color(0xFF6B7280), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
     }
 }

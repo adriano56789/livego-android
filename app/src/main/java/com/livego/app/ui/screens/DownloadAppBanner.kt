@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,10 +66,10 @@ fun DownloadAppBanner(
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Instale o App Nativo LiveGo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Instale o App Nativo LiveGo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Tenha a melhor experiência no seu celular! Notificações em tempo real, transmissão com mais qualidade e muito mais.",
+                        trRaw("Tenha a melhor experiência no seu celular! Notificações em tempo real, transmissão com mais qualidade e muito mais."),
                         color = Color(0xFF9CA3AF), fontSize = 12.sp, lineHeight = 16.sp
                     )
                     Spacer(Modifier.height(12.dp))
@@ -83,7 +85,7 @@ fun DownloadAppBanner(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             DownloadIcon(modifier = Modifier.size(16.dp), tint = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text("Baixar APK nativo", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Baixar APK nativo"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

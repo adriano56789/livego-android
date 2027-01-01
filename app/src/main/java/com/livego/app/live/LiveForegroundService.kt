@@ -1,5 +1,7 @@
 package com.livego.app.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -51,7 +53,7 @@ class LiveForegroundService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Transmissão ao vivo", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL_ID, trRaw("Transmissão ao vivo"), NotificationManager.IMPORTANCE_LOW)
             )
         }
         val pi = PendingIntent.getActivity(
@@ -60,8 +62,8 @@ class LiveForegroundService : Service() {
         )
         val notif: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("LiveGo")
-            .setContentText("Transmissão ao vivo em andamento")
+            .setContentTitle(trRaw("LiveGo"))
+            .setContentText(trRaw("Transmissão ao vivo em andamento"))
             .setContentIntent(pi)
             .setOngoing(true)
             .build()

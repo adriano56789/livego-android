@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,12 +42,12 @@ fun ShopScreen(
             Box(modifier = Modifier.clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Loja", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Loja"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("$balance 💎", color = Color(0xFFFBBF24), fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         if (items.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Nenhum item disponível.", color = Color(0xFF6B7280), fontSize = 14.sp)
+                Text(trRaw("Nenhum item disponível."), color = Color(0xFF6B7280), fontSize = 14.sp)
             }
         } else {
             LazyVerticalGrid(

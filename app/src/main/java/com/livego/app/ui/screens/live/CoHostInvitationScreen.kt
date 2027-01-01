@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,13 +32,13 @@ fun CoHostInvitationScreen(
                 .clickable(enabled = false) {},
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Convite de Co-Host", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Convite de Co-Host"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(16.dp))
             Box(
                 Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF3B82F6))
                     .clickable { onInvite("") }.padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Text("Convidar amigo", color = Color.White, fontSize = 14.sp)
+                Text(trRaw("Convidar amigo"), color = Color.White, fontSize = 14.sp)
             }
         }
     }

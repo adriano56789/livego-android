@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +39,7 @@ fun RegionModal(
 ) {
     if (!isOpen) return
     val list = buildList {
-        add(WebCountry("ICON_GLOBE", "Global"))
+        add(WebCountry("ICON_GLOBE", trRaw("Global")))
         addAll(countries.filter { it.code != "ICON_GLOBE" })
     }
     Box(
@@ -61,7 +63,7 @@ fun RegionModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Selecione uma região", color = Color(0xFFE5E7EB), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Selecione uma região"), color = Color(0xFFE5E7EB), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 CloseIcon(modifier = Modifier.size(20.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             }
             LazyVerticalGrid(
@@ -106,7 +108,7 @@ fun RegionModal(
                         }
                         Spacer(Modifier.height(4.dp))
                         if (isGlobe) {
-                            Text("Global", color = if (isSelected) Color.White else Color(0xFF8E8E93), fontSize = 10.sp,
+                            Text(trRaw("Global"), color = if (isSelected) Color.White else Color(0xFF8E8E93), fontSize = 10.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else {
                             Text(code, color = if (isSelected) Color.White else Color(0xFF8E8E93).copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)

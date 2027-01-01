@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,7 +117,7 @@ fun GoLiveScreen(
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("+", color = Color(0xFFD4D4D8), fontSize = 24.sp, fontWeight = FontWeight.Light)
-                                Text("Adicionar\nCapa", color = Color(0xFFD4D4D8), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(trRaw("Adicionar\nCapa"), color = Color(0xFFD4D4D8), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                         }
                     }
@@ -125,7 +127,7 @@ fun GoLiveScreen(
                             textStyle = TextStyle(color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            decorationBox = { inner -> Box { if (streamTitle.isEmpty()) Text("Adicione um título", color = Color.Gray, fontSize = 18.sp, fontWeight = FontWeight.Bold); inner() } }
+                            decorationBox = { inner -> Box { if (streamTitle.isEmpty()) Text(trRaw("Adicione um título"), color = Color.Gray, fontSize = 18.sp, fontWeight = FontWeight.Bold); inner() } }
                         )
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.DarkGray.copy(alpha = 0.6f)))
                         BasicTextField(
@@ -133,7 +135,7 @@ fun GoLiveScreen(
                             textStyle = TextStyle(color = Color.Black, fontSize = 14.sp),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            decorationBox = { inner -> Box { if (streamDescription.isEmpty()) Text("Adicione uma descrição", color = Color.Gray, fontSize = 14.sp); inner() } }
+                            decorationBox = { inner -> Box { if (streamDescription.isEmpty()) Text(trRaw("Adicione uma descrição"), color = Color.Gray, fontSize = 14.sp); inner() } }
                         )
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.DarkGray.copy(alpha = 0.6f)))
                     }
@@ -145,7 +147,7 @@ fun GoLiveScreen(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Salvar", color = Color.Black, fontSize = 14.sp)
+                        Text(trRaw("Salvar"), color = Color.Black, fontSize = 14.sp)
                     }
                 }
 
@@ -162,7 +164,7 @@ fun GoLiveScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(selectedCategory.ifEmpty { "Categoria" }, color = Color(0xFFE2E2E2), fontSize = 13.sp)
+                        Text(selectedCategory.ifEmpty { trRaw("Categoria") }, color = Color(0xFFE2E2E2), fontSize = 13.sp)
                         ChevronRightIcon(Modifier.size(12.dp), tint = Color(0xFFD4D4D8))
                     }
                     Row(
@@ -179,7 +181,7 @@ fun GoLiveScreen(
                         } else {
                             Text("🌍", fontSize = 12.sp)
                         }
-                        Text(selectedRegionName.ifEmpty { "Região" }, color = Color(0xFFE2E2E2), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(selectedRegionName.ifEmpty { trRaw("Região") }, color = Color(0xFFE2E2E2), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -194,16 +196,16 @@ fun GoLiveScreen(
                         .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
                         .padding(16.dp)
                 ) {
-                    Text("Configurações da Live", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(trRaw("Configurações da Live"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
 
-                    GoLiveToolRow({ BookOpenIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Manual de Transmissão ao Vivo", onClick = onOpenManual)
-                    GoLiveToolRow({ SparklesIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Efeitos de Beleza", onClick = onOpenBeauty)
-                    GoLiveToolRow({ CameraIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Resolução da Câmera", trailing = "1080p", onClick = onSelectResolution)
+                    GoLiveToolRow({ BookOpenIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Manual de Transmissão ao Vivo"), onClick = onOpenManual)
+                    GoLiveToolRow({ SparklesIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Efeitos de Beleza"), onClick = onOpenBeauty)
+                    GoLiveToolRow({ CameraIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Resolução da Câmera"), trailing = "1080p", onClick = onSelectResolution)
                     GoLiveToolRow({ Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF9333EA)))).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                        Text("PK", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    } }, "Batalha PK", toggle = true) { onTogglePk() }
-                    GoLiveToolRow({ LockIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Sala Privada", toggle = isPrivate) { onTogglePrivate() }
+                        Text(trRaw("PK"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    } }, trRaw("Batalha PK"), toggle = true) { onTogglePk() }
+                    GoLiveToolRow({ LockIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Sala Privada"), toggle = isPrivate) { onTogglePrivate() }
 
                     // taxa de entrada
                     Row(
@@ -214,8 +216,8 @@ fun GoLiveScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("💎", fontSize = 18.sp)
                             Column {
-                                Text("Taxa de Entrada", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text("Cobrar diamantes para entrar", color = Color(0xFF71717A), fontSize = 11.sp)
+                                Text(trRaw("Taxa de Entrada"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Cobrar diamantes para entrar"), color = Color(0xFF71717A), fontSize = 11.sp)
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,7 +234,7 @@ fun GoLiveScreen(
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
 
-                    GoLiveToolRow({ MicrophoneIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Sala de Voz", subtitle = "Converse por voz com avatar", toggle = isVoiceRoom, toggleColor = Color(0xFF00E5FF)) { onToggleVoiceRoom() }
+                    GoLiveToolRow({ MicrophoneIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Sala de Voz"), subtitle = trRaw("Converse por voz com avatar"), toggle = isVoiceRoom, toggleColor = Color(0xFF00E5FF)) { onToggleVoiceRoom() }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -255,9 +257,9 @@ fun GoLiveScreen(
                 ) {
                     Text(
                         when {
-                            isInviteMode -> "Entrar na Sala"
-                            isVoiceRoom -> "Iniciar Sala de Voz"
-                            else -> "Iniciar Transmissão"
+                            isInviteMode -> trRaw("Entrar na Sala")
+                            isVoiceRoom -> trRaw("Iniciar Sala de Voz")
+                            else -> trRaw("Iniciar Transmissão")
                         },
                         color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold
                     )

@@ -1,5 +1,7 @@
 ﻿package com.livego.app.ui.nav
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,7 +176,7 @@ object Routes {
         } ?: route
     }
     fun chat(userId: String) = "chat/$userId"
-    fun wallet(tab: String = "Diamante") = "wallet?tab=$tab"
+    fun wallet(tab: String = trRaw("Diamante")) = "wallet?tab=$tab"
     fun fans(userId: String) = "fans/$userId"
     fun following(userId: String) = "following/$userId"
     fun visitors(userId: String) = "visitors/$userId"
@@ -204,10 +206,10 @@ fun LiveGoNavHost() {
                 if (liveId != null) {
                     nav.navigate(Routes.stream(liveId, streamer))
                 } else {
-                    android.util.Log.w("LiveGoNavHost", "Nenhuma transmissÃ£o ativa encontrada para $userId")
+                    android.util.Log.w("LiveGoNavHost", "Nenhuma transmissão ativa encontrada para $userId")
                 }
             } catch (e: Exception) {
-                android.util.Log.e("LiveGoNavHost", "Falha ao abrir transmissÃ£o de $userId", e)
+                android.util.Log.e("LiveGoNavHost", "Falha ao abrir transmissão de $userId", e)
             }
         }
     }
@@ -216,8 +218,8 @@ fun LiveGoNavHost() {
     var pendingPackage by remember { mutableStateOf<PurchasePackage?>(null) }
     var pendingMethod by remember { mutableStateOf("pix_card") }
 
-    // âš”ï¸ PK global â€” equivalente ao App.tsx do web: pk_battle_start abre a
-    // tela de batalha por cima de qualquer tela (sÃ³ os dois hosts recebem).
+    // ⚔️ PK global — equivalente ao App.tsx do web: pk_battle_start abre a
+    // tela de batalha por cima de qualquer tela (só os dois hosts recebem).
     val pkBattle = PkBattleStore.battle
     var pkNavHandled by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { PkBattleStore.ensureListening() }
@@ -230,7 +232,7 @@ fun LiveGoNavHost() {
         }
     }
 
-    // Troca de aba inferior â€” igual ao web (rotas /, /video, /messages, /profile):
+    // Troca de aba inferior — igual ao web (rotas /, /video, /messages, /profile):
     // volta sempre para a HOME na base, sem empilhar telas.
     fun goTab(route: String) {
         nav.navigate(route) {
@@ -239,7 +241,7 @@ fun LiveGoNavHost() {
         }
     }
 
-    // FooterNav compartilhado â€” visÃ­vel sÃ³ nas 4 abas principais (igual web)
+    // FooterNav compartilhado — visível só nas 4 abas principais (igual web)
     fun tabBar(active: String): @Composable () -> Unit = {
         LiveGoFooterNav(
             activeTab = active,
@@ -310,7 +312,7 @@ fun LiveGoNavHost() {
             NotificationCenter(onBack = { nav.popBackStack() })
         }
 
-        // â”€â”€ Live / transmissÃ£o â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Live / transmissão ────────────────────────────────────
         composable(
             Routes.STREAM,
             arguments = listOf(
@@ -326,7 +328,7 @@ fun LiveGoNavHost() {
             val hostStreamer = if (hostStreamerJson.isBlank()) null else try {
                 Gson().fromJson(hostStreamerJson, Streamer::class.java)
             } catch (e: Exception) {
-                android.util.Log.e("LiveGoNavHost", "Falha ao restaurar dados da transmissÃ£o", e)
+                android.util.Log.e("LiveGoNavHost", "Falha ao restaurar dados da transmissão", e)
                 null
             }
             StreamRoomScreen(
@@ -339,7 +341,7 @@ fun LiveGoNavHost() {
                 onBack = { nav.popBackStack() },
                 onOpenProfile = { uid -> nav.navigate(Routes.broadcaster(uid)) },
                 onOpenChat = { uid -> nav.navigate(Routes.chat(uid)) },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
                 onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
         }
@@ -366,7 +368,7 @@ fun LiveGoNavHost() {
             VoiceRoomScreen(
                 roomId = roomId,
                 onBack = { nav.popBackStack() },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
                 onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
         }
@@ -381,7 +383,7 @@ fun LiveGoNavHost() {
                 onOpenProfile = { uid -> nav.navigate(Routes.broadcaster(uid)) },
                 onOpenPrivateChat = { uid -> nav.navigate(Routes.chat(uid)) },
                 onOpenFriendRequests = { nav.navigate(Routes.FRIEND_REQUESTS) },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
                 onOpenVIPCenter = { nav.navigate(Routes.VIP_CENTER) },
             )
         }
@@ -429,8 +431,8 @@ fun LiveGoNavHost() {
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { nav.popBackStack() },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
-                onOpenEarnings = { nav.navigate(Routes.wallet("Ganhos")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
+                onOpenEarnings = { nav.navigate(Routes.wallet(trRaw("Ganhos"))) },
                 onOpenMarket = { nav.navigate(Routes.MARKET) },
                 onOpenMyLevel = { nav.navigate(Routes.MY_LEVEL) },
                 onOpenTopFans = { nav.navigate(Routes.TOP_FANS) },
@@ -495,21 +497,21 @@ fun LiveGoNavHost() {
                 if (uri != null) scope.launch {
                     if (editUserId.isBlank()) {
                         com.livego.app.ui.screens.AppShellBridge.addToast(
-                            "NÃ£o foi possÃ­vel identificar sua conta.",
+                            trRaw("Não foi possível identificar sua conta."),
                             ToastType.ERROR,
                         )
                         return@launch
                     }
                     if (photos.size >= 8) {
                         com.livego.app.ui.screens.AppShellBridge.addToast(
-                            "O perfil pode ter no mÃ¡ximo 8 fotos.",
+                            trRaw("O perfil pode ter no máximo 8 fotos."),
                             ToastType.ERROR,
                         )
                         return@launch
                     }
                     try {
                         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: throw IllegalStateException("NÃ£o foi possÃ­vel ler a foto selecionada.")
+                            ?: throw IllegalStateException("Não foi possível ler a foto selecionada.")
                         val contentType = context.contentResolver.getType(uri) ?: "image/jpeg"
                         val part = MultipartBody.Part.createFormData(
                             "avatar",
@@ -518,11 +520,11 @@ fun LiveGoNavHost() {
                         )
                         val upload = ApiClient.api.uploadProfileAvatar(editUserId, part)
                         check(upload["success"] == true) {
-                            upload["error"]?.toString() ?: "NÃ£o foi possÃ­vel enviar a foto."
+                            upload["error"]?.toString() ?: trRaw("Não foi possível enviar a foto.")
                         }
                         val avatarUrl = upload["avatarUrl"]?.toString()
                             ?.takeIf(String::isNotBlank)
-                            ?: throw IllegalStateException("O servidor nÃ£o retornou o endereÃ§o da foto.")
+                            ?: throw IllegalStateException("O servidor não retornou o endereço da foto.")
                         val photoId = "obra_${editUserId}_${System.currentTimeMillis()}"
                         val newPhotos = listOf(EditProfilePhoto(photoId, avatarUrl)) + photos
                         val response = ApiClient.api.updateUser(
@@ -533,7 +535,7 @@ fun LiveGoNavHost() {
                             ),
                         )
                         check(response["success"] == true) {
-                            response["error"]?.toString() ?: "A foto foi enviada, mas nÃ£o pÃ´de ser salva no perfil."
+                            response["error"]?.toString() ?: trRaw("A foto foi enviada, mas não pôde ser salva no perfil.")
                         }
                         val rawUser = response["user"] ?: response["data"]
                         if (rawUser != null) {
@@ -545,12 +547,12 @@ fun LiveGoNavHost() {
                         }
                         photos = newPhotos
                         com.livego.app.ui.screens.AppShellBridge.addToast(
-                            "Foto adicionada ao perfil.",
+                            trRaw("Foto adicionada ao perfil."),
                             ToastType.SUCCESS,
                         )
                     } catch (e: Exception) {
                         com.livego.app.ui.screens.AppShellBridge.addToast(
-                            e.message ?: "NÃ£o foi possÃ­vel adicionar a foto.",
+                            e.message ?: trRaw("Não foi possível adicionar a foto."),
                             ToastType.ERROR,
                         )
                     }
@@ -560,7 +562,7 @@ fun LiveGoNavHost() {
             LaunchedEffect(editUserId) {
                 if (editUserId.isBlank()) {
                     com.livego.app.ui.screens.AppShellBridge.addToast(
-                        "FaÃ§a login para editar seu perfil.",
+                        trRaw("Faça login para editar seu perfil."),
                         ToastType.ERROR,
                     )
                     return@LaunchedEffect
@@ -599,7 +601,7 @@ fun LiveGoNavHost() {
                 profileValues = profileValues + loadedValues
                 if (fieldErrors.isNotEmpty()) {
                     com.livego.app.ui.screens.AppShellBridge.addToast(
-                        "Alguns dados do perfil nÃ£o puderam ser carregados.",
+                        trRaw("Alguns dados do perfil não puderam ser carregados."),
                         ToastType.ERROR,
                     )
                 }
@@ -622,7 +624,7 @@ fun LiveGoNavHost() {
                     }
                 } catch (e: Exception) {
                     com.livego.app.ui.screens.AppShellBridge.addToast(
-                        e.message ?: "NÃ£o foi possÃ­vel carregar as fotos do perfil.",
+                        e.message ?: trRaw("Não foi possível carregar as fotos do perfil."),
                         ToastType.ERROR,
                     )
                 }
@@ -642,7 +644,7 @@ fun LiveGoNavHost() {
                     scope.launch {
                         if (photoId.isBlank()) {
                             com.livego.app.ui.screens.AppShellBridge.addToast(
-                                "Esta foto nÃ£o possui um identificador vÃ¡lido.",
+                                trRaw("Esta foto não possui um identificador válido."),
                                 ToastType.ERROR,
                             )
                             return@launch
@@ -650,12 +652,12 @@ fun LiveGoNavHost() {
                         try {
                             val response = ApiClient.api.deletePhoto(editUserId, photoId)
                             check(response["success"] == true) {
-                                response["error"]?.toString() ?: "NÃ£o foi possÃ­vel remover a foto."
+                                response["error"]?.toString() ?: trRaw("Não foi possível remover a foto.")
                             }
                             photos = photos.filterNot { it.id == photoId }
                         } catch (e: Exception) {
                             com.livego.app.ui.screens.AppShellBridge.addToast(
-                                e.message ?: "NÃ£o foi possÃ­vel remover a foto.",
+                                e.message ?: trRaw("Não foi possível remover a foto."),
                                 ToastType.ERROR,
                             )
                         }
@@ -672,7 +674,7 @@ fun LiveGoNavHost() {
                                         mapOf("profession" to profileValues["profession"].orEmpty()),
                                 )
                                 check(response["success"] == true) {
-                                    response["error"]?.toString() ?: "NÃ£o foi possÃ­vel salvar o perfil."
+                                    response["error"]?.toString() ?: trRaw("Não foi possível salvar o perfil.")
                                 }
                                 val rawUser = response["user"] ?: response["data"]
                                 if (rawUser != null) {
@@ -691,13 +693,13 @@ fun LiveGoNavHost() {
                                     }
                                 }
                                 com.livego.app.ui.screens.AppShellBridge.addToast(
-                                    "Perfil atualizado.",
+                                    trRaw("Perfil atualizado."),
                                     ToastType.SUCCESS,
                                 )
                                 nav.popBackStack()
                             } catch (e: Exception) {
                                 com.livego.app.ui.screens.AppShellBridge.addToast(
-                                    e.message ?: "NÃ£o foi possÃ­vel salvar o perfil.",
+                                    e.message ?: trRaw("Não foi possível salvar o perfil."),
                                     ToastType.ERROR,
                                 )
                             } finally {
@@ -760,7 +762,7 @@ fun LiveGoNavHost() {
         composable(Routes.FRAMES) {
             FrameScreen(
                 onBack = { nav.popBackStack() },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
             )
         }
         composable(Routes.VIDEO_FEED) {
@@ -800,7 +802,7 @@ fun LiveGoNavHost() {
                         ApiClient.api.logout()
                     } catch (e: Exception) {
                         com.livego.app.ui.screens.AppShellBridge.addToast(
-                            e.message ?: "NÃ£o foi possÃ­vel encerrar a sessÃ£o no servidor.",
+                            e.message ?: trRaw("Não foi possível encerrar a sessão no servidor."),
                             ToastType.ERROR,
                         )
                     } finally {
@@ -820,7 +822,7 @@ fun LiveGoNavHost() {
                     }
                 } catch (e: Exception) {
                     com.livego.app.ui.screens.AppShellBridge.addToast(
-                        e.message ?: "Falha ao carregar contas conectadas.",
+                        e.message ?: trRaw("Falha ao carregar contas conectadas."),
                         ToastType.ERROR,
                     )
                 } finally {
@@ -838,16 +840,16 @@ fun LiveGoNavHost() {
                         try {
                             val response = ApiClient.api.disconnectGoogle(mapOf("email" to email))
                             check(response["success"] == true) {
-                                response["error"]?.toString() ?: "Falha ao desconectar a conta."
+                                response["error"]?.toString() ?: trRaw("Falha ao desconectar a conta.")
                             }
                             com.livego.app.ui.screens.AppShellBridge.addToast(
-                                "Conta desconectada com sucesso.",
+                                trRaw("Conta desconectada com sucesso."),
                                 ToastType.SUCCESS,
                             )
                             logoutAndOpenLogin()
                         } catch (e: Exception) {
                             com.livego.app.ui.screens.AppShellBridge.addToast(
-                                e.message ?: "Falha ao desconectar a conta.",
+                                e.message ?: trRaw("Falha ao desconectar a conta."),
                                 ToastType.ERROR,
                             )
                         }
@@ -902,7 +904,7 @@ fun LiveGoNavHost() {
             FAQScreen(onBack = { nav.popBackStack() })
         }
 
-        // â”€â”€ NÃ­veis / ranking â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Níveis / ranking ──────────────────────────────────────
         composable(Routes.MY_LEVEL) {
             MyLevelScreen(onBack = { nav.popBackStack() })
         }
@@ -962,25 +964,25 @@ fun LiveGoNavHost() {
         composable(Routes.SHOP) {
             ShopScreen(
                 onBack = { nav.popBackStack() },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
             )
         }
         composable(Routes.MARKET) {
             MarketScreen(
                 onBack = { nav.popBackStack() },
-                onOpenWallet = { nav.navigate(Routes.wallet("Diamante")) },
+                onOpenWallet = { nav.navigate(Routes.wallet(trRaw("Diamante"))) },
             )
         }
         composable(
             Routes.WALLET,
             arguments = listOf(navArgument("tab") {
                 type = NavType.StringType
-                defaultValue = "Diamante"
+                defaultValue = trRaw("Diamante")
             }),
         ) { backStackEntry ->
             WalletScreen(
                 onBack = { nav.popBackStack() },
-                initialTab = backStackEntry.arguments?.getString("tab") ?: "Diamante",
+                initialTab = backStackEntry.arguments?.getString("tab") ?: trRaw("Diamante"),
                 onOpenPurchase = { pkg, _ ->
                     pendingPackage = pkg
                     nav.navigate(Routes.CONFIRM_PURCHASE)
@@ -1048,7 +1050,7 @@ fun LiveGoNavHost() {
                             )
                             check(response["success"] as? Boolean == true) {
                                 response["error"]?.toString()?.takeIf(String::isNotBlank)
-                                    ?: "NÃ£o foi possÃ­vel salvar o mÃ©todo de saque."
+                                    ?: "Não foi possível salvar o método de saque."
                             }
                             val rawUser = response["user"]
                             if (rawUser != null) {
@@ -1065,14 +1067,14 @@ fun LiveGoNavHost() {
                                 }
                             }
                             com.livego.app.ui.screens.AppShellBridge.addToast(
-                                "MÃ©todo de saque salvo.",
+                                trRaw("Método de saque salvo."),
                                 ToastType.SUCCESS,
                             )
                             nav.popBackStack()
                         } catch (e: Exception) {
                             com.livego.app.ui.screens.AppShellBridge.addToast(
                                 e.message?.takeIf(String::isNotBlank)
-                                    ?: "NÃ£o foi possÃ­vel salvar o mÃ©todo de saque.",
+                                    ?: trRaw("Não foi possível salvar o método de saque."),
                                 ToastType.ERROR,
                             )
                         } finally {

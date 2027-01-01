@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,30 +34,30 @@ fun PrivateLiveSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Lives Privadas", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Lives Privadas"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Configure como funcionam as lives privadas com pagamento por minuto.", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("Configure como funcionam as lives privadas com pagamento por minuto."), color = SettingsTextSecondary, fontSize = 14.sp)
 
             SettingsCard {
-                PrivateLiveToggleRow("Lives privadas", privateLiveEnabled, onToggleEnabled)
+                PrivateLiveToggleRow(trRaw("Lives privadas"), privateLiveEnabled, onToggleEnabled)
             }
             if (privateLiveEnabled) {
                 SettingsCard {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Preço por minuto (diamantes)", color = SettingsTextSecondary, fontSize = 13.sp)
+                        Text(trRaw("Preço por minuto (diamantes)"), color = SettingsTextSecondary, fontSize = 13.sp)
                         Text("$pricePerMinute 💎", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 SettingsCard {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Duração mínima (minutos)", color = SettingsTextSecondary, fontSize = 13.sp)
-                        Text("$minimumDuration min", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Duração mínima (minutos)"), color = SettingsTextSecondary, fontSize = 13.sp)
+                        Text(trRaw("$minimumDuration min"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 SettingsCard {
-                    PrivateLiveToggleRow("Permitir presentes na live privada", allowGiftsInPrivate, onToggleGifts)
+                    PrivateLiveToggleRow(trRaw("Permitir presentes na live privada"), allowGiftsInPrivate, onToggleGifts)
                 }
             }
         }

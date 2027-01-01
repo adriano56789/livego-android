@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,9 +46,9 @@ fun GoogleAccountModal(
         ) {
             LiveGoLogo(modifier = Modifier.size(96.dp, 48.dp))
             Spacer(Modifier.height(24.dp))
-            Text("Escolha uma conta", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Normal)
+            Text(trRaw("Escolha uma conta"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Normal)
             Spacer(Modifier.height(8.dp))
-            Text("para continuar no app LiveGo", color = Color(0xFFD1D5DB), fontSize = 16.sp)
+            Text(trRaw("para continuar no app LiveGo"), color = Color(0xFFD1D5DB), fontSize = 16.sp)
             Spacer(Modifier.height(24.dp))
             if (isLoading) {
                 Box(Modifier.fillMaxWidth().height(192.dp), contentAlignment = Alignment.Center) {
@@ -90,7 +92,7 @@ fun GoogleAccountModal(
                             UserPlusIcon(modifier = Modifier.size(24.dp), tint = Color(0xFFD1D5DB))
                         }
                         Spacer(Modifier.width(16.dp))
-                        Text("Adicionar outra conta", color = Color.White, fontSize = 16.sp)
+                        Text(trRaw("Adicionar outra conta"), color = Color.White, fontSize = 16.sp)
                     }
                 }
             }

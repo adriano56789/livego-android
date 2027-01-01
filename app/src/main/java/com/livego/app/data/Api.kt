@@ -987,6 +987,12 @@ interface LiveGoApi {
     @GET("api/reminders")
     suspend fun getReminders(): List<User>
 
+    @GET("api/app-language/{userId}")
+    suspend fun getAppLanguage(@Path("userId") userId: String): Map<String, Any?>
+
+    @PUT("api/app-language/{userId}")
+    suspend fun updateAppLanguage(@Path("userId") userId: String, @Body body: Any): Map<String, Any?>
+
     @GET("api/translation-settings/{userId}")
     suspend fun getTranslationSettings(@Path("userId") userId: String): Map<String, Any?>
 

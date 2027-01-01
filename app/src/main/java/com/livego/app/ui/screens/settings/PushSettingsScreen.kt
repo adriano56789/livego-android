@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -41,11 +43,11 @@ fun PushSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Notificações de Lives", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Notificações de Lives"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Receba alertas quando os streamers que você segue entrarem ao vivo.", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("Receba alertas quando os streamers que você segue entrarem ao vivo."), color = SettingsTextSecondary, fontSize = 14.sp)
 
             if (isLoading) {
                 repeat(3) {
@@ -53,7 +55,7 @@ fun PushSettingsScreen(
                 }
             } else if (streamers.isEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Você ainda não segue nenhum streamer.", color = SettingsTextMuted, fontSize = 14.sp)
+                    Text(trRaw("Você ainda não segue nenhum streamer."), color = SettingsTextMuted, fontSize = 14.sp)
                 }
             } else {
                 streamers.forEach { streamer ->
@@ -71,7 +73,7 @@ fun PushSettingsScreen(
                                 Text(streamer.name, color = SettingsTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                                 if (streamer.isLive) {
                                     Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(Color(0xFFEF4444)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                        Text("AO VIVO", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }

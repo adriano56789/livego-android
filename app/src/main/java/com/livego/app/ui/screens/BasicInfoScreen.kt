@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,14 +23,14 @@ import com.livego.app.ui.screens.icons.CloseIcon
 
 // Réplica de components/BasicInfoScreen.tsx — informações básicas (data de nascimento + gênero)
 
-private val monthLabels = listOf(
-    "1" to "Janeiro", "2" to "Fevereiro", "3" to "Março", "4" to "Abril",
-    "5" to "Maio", "6" to "Junho", "7" to "Julho", "8" to "Agosto",
-    "9" to "Setembro", "10" to "Outubro", "11" to "Novembro", "12" to "Dezembro"
+private val monthLabels get() = listOf(
+    "1" to trRaw("Janeiro"), "2" to trRaw("Fevereiro"), "3" to trRaw("Março"), "4" to trRaw("Abril"),
+    "5" to trRaw("Maio"), "6" to trRaw("Junho"), "7" to trRaw("Julho"), "8" to trRaw("Agosto"),
+    "9" to trRaw("Setembro"), "10" to trRaw("Outubro"), "11" to trRaw("Novembro"), "12" to trRaw("Dezembro")
 )
-private val genderLabels = listOf(
-    "female" to "Feminino", "male" to "Masculino",
-    "not_specified" to "Prefiro não dizer", "custom" to "Personalizado"
+private val genderLabels get() = listOf(
+    "female" to trRaw("Feminino"), "male" to trRaw("Masculino"),
+    "not_specified" to trRaw("Prefiro não dizer"), "custom" to trRaw("Personalizado")
 )
 
 @Composable
@@ -51,34 +53,34 @@ fun BasicInfoScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modifier: 
         ) {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(modifier = Modifier.fillMaxWidth().widthIn(max = 448.dp)) {
-                    Text("Google", color = Color.White, fontSize = 24.sp)
+                    Text(trRaw("Google"), color = Color.White, fontSize = 24.sp)
                     Spacer(Modifier.height(32.dp))
-                    Text("Informações básicas", color = Color.White, fontSize = 30.sp)
+                    Text(trRaw("Informações básicas"), color = Color.White, fontSize = 30.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Digite sua data de nascimento e gênero", color = Color(0xFF9CA3AF), fontSize = 16.sp)
+                    Text(trRaw("Digite sua data de nascimento e gênero"), color = Color(0xFF9CA3AF), fontSize = 16.sp)
                     Spacer(Modifier.height(32.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        WebInput(value = day, onValueChange = { day = it }, placeholder = "Dia", modifier = Modifier.weight(1f))
+                        WebInput(value = day, onValueChange = { day = it }, placeholder = trRaw("Dia"), modifier = Modifier.weight(1f))
                         // select Mês
                         Box(modifier = Modifier.weight(1f)) {
                             SelectButton(
-                                label = monthLabels.firstOrNull { it.first == month }?.second ?: "Mês",
+                                label = monthLabels.firstOrNull { it.first == month }?.second ?: trRaw("Mês"),
                                 filled = month.isNotEmpty(),
                                 onClick = { monthModal = true }
                             )
                         }
-                        WebInput(value = year, onValueChange = { year = it }, placeholder = "Ano", modifier = Modifier.weight(1f))
+                        WebInput(value = year, onValueChange = { year = it }, placeholder = trRaw("Ano"), modifier = Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(16.dp))
                     SelectButton(
-                        label = genderLabels.firstOrNull { it.first == gender }?.second ?: "Gênero",
+                        label = genderLabels.firstOrNull { it.first == gender }?.second ?: trRaw("Gênero"),
                         filled = gender.isNotEmpty(),
                         onClick = { genderModal = true }
                     )
                     Spacer(Modifier.height(24.dp))
                     Text(
-                        "Por que pedimos informações de data de nascimento e gênero",
+                        trRaw("Por que pedimos informações de data de nascimento e gênero"),
                         color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { }.padding(4.dp)
                     )
@@ -99,14 +101,14 @@ fun BasicInfoScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modifier: 
                     shape = RoundedCornerShape(4.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
                 ) {
-                    Text("Avançar", color = if (isFormValid) Color.Black else Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Avançar"), color = if (isFormValid) Color.Black else Color(0xFF6B7280), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
 
         if (monthModal) {
             WebSelectionModal(
-                title = "Selecionar mês",
+                title = trRaw("Selecionar mês"),
                 options = monthLabels,
                 current = month,
                 onSelect = { month = it; monthModal = false },
@@ -115,7 +117,7 @@ fun BasicInfoScreen(onBack: () -> Unit = {}, onNext: () -> Unit = {}, modifier: 
         }
         if (genderModal) {
             WebSelectionModal(
-                title = "Selecione seu gênero",
+                title = trRaw("Selecione seu gênero"),
                 options = genderLabels,
                 current = gender,
                 onSelect = { gender = it; genderModal = false },

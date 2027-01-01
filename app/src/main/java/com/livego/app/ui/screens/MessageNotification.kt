@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +78,7 @@ fun MessageNotification(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            message.senderName.ifEmpty { "Usuário" },
+                            message.senderName.ifEmpty { trRaw("Usuário") },
                             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                         )
@@ -85,14 +87,14 @@ fun MessageNotification(
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        message.text.ifEmpty { "Enviou uma mensagem" },
+                        message.text.ifEmpty { trRaw("Enviou uma mensagem") },
                         color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 18.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Responder", color = Color(0xFF6EE7B7), fontSize = 10.sp, fontWeight = FontWeight.Black,
+                            trRaw("Responder"), color = Color(0xFF6EE7B7), fontSize = 10.sp, fontWeight = FontWeight.Black,
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(Color(0xFF34D399).copy(alpha = 0.2f))
@@ -102,7 +104,7 @@ fun MessageNotification(
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF34D399)))
                         Spacer(Modifier.width(4.dp))
-                        Text("Nova mensagem", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+                        Text(trRaw("Nova mensagem"), color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
                     }
                 }
             }

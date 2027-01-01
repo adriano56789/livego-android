@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,7 +79,7 @@ fun FloatingPlayer(
                             .background(Color(0xFFEF4444))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("AO VIVO", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("AO VIVO"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(4.dp))
                     Box(
@@ -94,7 +96,7 @@ fun FloatingPlayer(
                 // rodapé: dica "Toque para expandir"
                 Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) {
                     Text(
-                        "Toque para expandir", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp,
+                        trRaw("Toque para expandir"), color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp,
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.4f))

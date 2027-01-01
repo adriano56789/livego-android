@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,7 +59,7 @@ fun TranslationSettingsModal(
         ) {
             if (step == "settings") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tradução", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                    Text(trRaw("Tradução"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                     Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.06f)).clickable { onClose() }, contentAlignment = Alignment.Center) {
                         CloseIcon(modifier = Modifier.size(20.dp), tint = Color(0xFFD1D5DB))
                     }
@@ -66,7 +68,7 @@ fun TranslationSettingsModal(
                 // Traduzir legendas
                 SettingsCard {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Traduzir legendas", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Traduzir legendas"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         WebToggle(prefs.subtitles) { onPrefsChange(prefs.copy(subtitles = !prefs.subtitles)) }
                     }
                 }
@@ -78,7 +80,7 @@ fun TranslationSettingsModal(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Selecionar idioma", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Selecionar idioma"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(LANGUAGES.firstOrNull { it.first == prefs.lang }?.second ?: prefs.lang, color = Color(0xFFD1D5DB), fontSize = 13.sp)
                             Spacer(Modifier.width(8.dp))
@@ -94,7 +96,7 @@ fun TranslationSettingsModal(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Idioma falado pela host", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Idioma falado pela host"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(LANGUAGES.firstOrNull { it.first == prefs.sourceLang }?.second ?: prefs.sourceLang, color = Color(0xFFD1D5DB), fontSize = 13.sp)
                             Spacer(Modifier.width(8.dp))
@@ -106,7 +108,7 @@ fun TranslationSettingsModal(
                 // Traduzir bate-papo
                 SettingsCard {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Traduzir bate-papo", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Traduzir bate-papo"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         WebToggle(prefs.chat) { onPrefsChange(prefs.copy(chat = !prefs.chat)) }
                     }
                 }
@@ -117,7 +119,7 @@ fun TranslationSettingsModal(
                             BackIcon(modifier = Modifier.size(16.dp), tint = Color(0xFFD1D5DB))
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text(if (step == "source") "Idioma falado pela host" else "Selecionar idioma", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                        Text(if (step == "source") trRaw("Idioma falado pela host") else trRaw("Selecionar idioma"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                     }
                     Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.06f)).clickable { onClose() }, contentAlignment = Alignment.Center) {
                         CloseIcon(modifier = Modifier.size(20.dp), tint = Color(0xFFD1D5DB))

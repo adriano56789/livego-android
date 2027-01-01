@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,7 +116,7 @@ fun ProfileScreen(
                 }
                 if (user.isLive) {
                     Box(Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp)) {
-                        LiveBadge(label = "AO VIVO", onClick = { onEnterMyStream() })
+                        LiveBadge(label = trRaw("AO VIVO"), onClick = { onEnterMyStream() })
                     }
                 } else if (user.isOnline) {
                     Box(Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(2.dp, Color.Black, CircleShape))
@@ -150,12 +152,12 @@ fun ProfileScreen(
             // ID + localização
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("ID: ${user.id}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                    Text(trRaw("ID: ${user.id}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     CopyIcon(Modifier.size(16.dp), tint = Color(0xFF6B7280))
                 }
                 Text(
                     if (user.city.isNotEmpty() && user.state.isNotEmpty()) "${user.city}, ${user.state}"
-                    else if (user.location.isNotEmpty() && user.location != "desconhecido") user.location else "Brasil",
+                    else if (user.location.isNotEmpty() && user.location != "desconhecido") user.location else trRaw("Brasil"),
                     color = Color(0xFF9CA3AF), fontSize = 14.sp
                 )
             }
@@ -164,9 +166,9 @@ fun ProfileScreen(
 
             // stats: seguindo / fãs / visitantes
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ProfileStatButton(value = formatCompact(user.following), label = "Seguindo", onClick = onOpenFollowing)
-                ProfileStatButton(value = formatCompact(user.fans), label = "Fãs", onClick = onOpenFans)
-                ProfileStatButton(value = formatCompact(visitorsCount), label = "Visitantes", onClick = onOpenVisitors)
+                ProfileStatButton(value = formatCompact(user.following), label = trRaw("Seguindo"), onClick = onOpenFollowing)
+                ProfileStatButton(value = formatCompact(user.fans), label = trRaw("Fãs"), onClick = onOpenFans)
+                ProfileStatButton(value = formatCompact(visitorsCount), label = trRaw("Visitantes"), onClick = onOpenVisitors)
             }
         }
 
@@ -178,10 +180,10 @@ fun ProfileScreen(
                 ProfileCardRow(onClick = onOpenEarnings) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         GoldCoinWithGIcon(Modifier.size(28.dp))
-                        Text("Ganhos", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Ganhos"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("R$ ${String.format("%.2f", user.earnings).replace('.', ',')}", color = Color(0xFFFB923C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("R$ ${String.format("%.2f", user.earnings).replace('.', ',')}"), color = Color(0xFFFB923C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         ChevronRightIcon(Modifier.size(20.dp), tint = Color(0xFF6B7280))
                     }
                 }
@@ -191,14 +193,14 @@ fun ProfileScreen(
             ProfileCardRow {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     NeonWalletIcon(Modifier.size(24.dp), tint = Color.White)
-                    Text("Carteira", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Carteira"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(Modifier.clickable { onOpenWallet("Diamante") }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clickable { onOpenWallet(trRaw("Diamante")) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         YellowDiamondIcon(Modifier.size(16.dp), tint = Color(0xFFFACC15))
                         Text("${user.diamonds}", color = Color(0xFFFACC15), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
-                    Row(Modifier.clickable { onOpenWallet("Ganhos") }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clickable { onOpenWallet(trRaw("Ganhos")) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         GoldCoinIcon(Modifier.size(16.dp), tint = Color(0xFFFB923C))
                         Text("${user.earnings.toInt()}", color = Color(0xFFFB923C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
@@ -217,14 +219,14 @@ fun ProfileScreen(
                     .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
             ) {
                 val items: List<Triple<@Composable () -> Unit, String, () -> Unit>> = listOf(
-                    Triple({ MarketIcon(Modifier.size(22.dp), tint = Color.White) }, "Mercado", onOpenMarket),
-                    Triple({ RankIcon(Modifier.size(22.dp), tint = Color.White) }, "Meu Nível", onOpenMyLevel),
-                    Triple({ FansIcon(Modifier.size(22.dp), tint = Color.White) }, "Meus Fãs", onOpenTopFans),
-                    Triple({ BlockIcon(Modifier.size(22.dp), tint = Color.White) }, "Lista de Bloqueados", onOpenBlockList),
-                    Triple({ AvatarProtectIcon(Modifier.size(22.dp), tint = Color.White) }, "Proteção de Avatar", onOpenAvatarProtection),
-                    Triple({ IdBadgeIcon(Modifier.size(22.dp), tint = Color.White) }, "Nível", onOpenUserLevels),
+                    Triple({ MarketIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Mercado"), onOpenMarket),
+                    Triple({ RankIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Meu Nível"), onOpenMyLevel),
+                    Triple({ FansIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Meus Fãs"), onOpenTopFans),
+                    Triple({ BlockIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Lista de Bloqueados"), onOpenBlockList),
+                    Triple({ AvatarProtectIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Proteção de Avatar"), onOpenAvatarProtection),
+                    Triple({ IdBadgeIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Nível"), onOpenUserLevels),
                     Triple({ FAQIcon(Modifier.size(22.dp), tint = Color.White) }, "FAQ", onOpenFAQ),
-                    Triple({ SettingsIcon(Modifier.size(22.dp), tint = Color.White) }, "Configurações", onOpenSettings)
+                    Triple({ SettingsIcon(Modifier.size(22.dp), tint = Color.White) }, trRaw("Configurações"), onOpenSettings)
                 )
                 items.forEachIndexed { index, (icon, label, action) ->
                     Row(
@@ -328,7 +330,7 @@ fun ProfileLevelBadge(level: Int = 1, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         RankIcon(Modifier.size(10.dp), tint = if (level >= 11) Color.White.copy(alpha = 0.8f) else Color(0xFF64748B))
-        Text("Lvl. $level", color = text, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+        Text(trRaw("Lvl. $level"), color = text, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 

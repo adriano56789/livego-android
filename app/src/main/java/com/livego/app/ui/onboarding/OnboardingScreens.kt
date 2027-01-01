@@ -1,5 +1,7 @@
 package com.livego.app.ui.onboarding
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +35,7 @@ import com.livego.app.ui.theme.*
 private fun GoogleHeader() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("G", color = Color(0xFF4285F4), fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("oogle", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+        Text(trRaw("oogle"), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -105,19 +107,19 @@ fun CreateAccountScreen(onBack: () -> Unit, onNext: (String, String) -> Unit) {
         Modifier.fillMaxSize().background(BgDark).padding(24.dp),
     ) {
         IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextSecondary)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = TextSecondary)
         }
         Spacer(Modifier.height(24.dp))
-        Text("Criar uma Conta", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Normal)
+        Text(trRaw("Criar uma Conta"), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Normal)
         Spacer(Modifier.height(8.dp))
-        Text("Insira seu nome", color = TextSecondary, fontSize = 14.sp)
+        Text(trRaw("Insira seu nome"), color = TextSecondary, fontSize = 14.sp)
         Spacer(Modifier.height(40.dp))
-        FloatingField(firstName, { firstName = it }, "Nome")
+        FloatingField(firstName, { firstName = it }, trRaw("Nome"))
         Spacer(Modifier.height(20.dp))
-        FloatingField(lastName, { lastName = it }, "Sobrenome (opcional)")
+        FloatingField(lastName, { lastName = it }, trRaw("Sobrenome (opcional)"))
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            NextButton("Avançar", firstName.isNotBlank()) {
+            NextButton(trRaw("Avançar"), firstName.isNotBlank()) {
                 onNext(firstName.trim(), lastName.trim())
             }
         }
@@ -140,16 +142,16 @@ fun ChooseGmailScreen(
     ) {
         GoogleHeader()
         Spacer(Modifier.height(32.dp))
-        Text("Escolha um endereço de e-mail", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Normal)
+        Text(trRaw("Escolha um endereço de e-mail"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Normal)
         Spacer(Modifier.height(8.dp))
-        Text("Selecione uma conta existente ou crie um novo Gmail", color = TextSecondary, fontSize = 14.sp)
+        Text(trRaw("Selecione uma conta existente ou crie um novo Gmail"), color = TextSecondary, fontSize = 14.sp)
         Spacer(Modifier.height(24.dp))
         Column(Modifier.fillMaxWidth().border(0.5.dp, Color(0xFF3C4043))) {
             suggestions.filter { it.isNotBlank() }.forEach { email ->
                 GmailRadioOption(email, selected == email) { selected = email }
                 HorizontalDivider(color = Color(0xFF3C4043), thickness = 0.5.dp)
             }
-            GmailRadioOption("Criar meu próprio Gmail", selected == "create_own") { selected = "create_own" }
+            GmailRadioOption(trRaw("Criar meu próprio Gmail"), selected == "create_own") { selected = "create_own" }
         }
         if (selected == "create_own") {
             Spacer(Modifier.height(20.dp))
@@ -158,20 +160,20 @@ fun ChooseGmailScreen(
                     value = customEmail, onValueChange = { customEmail = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    placeholder = { Text("Criar Gmail", color = TextFaint, fontSize = 14.sp) },
+                    placeholder = { Text(trRaw("Criar Gmail"), color = TextFaint, fontSize = 14.sp) },
                     shape = RoundedCornerShape(4.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color(0xFF8AB4F8), unfocusedBorderColor = Color(0xFF5F6368),
                         focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
                     ),
                 )
-                Text("@gmail.com", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                Text(trRaw("@gmail.com"), color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
             }
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            NextButton("Avançar", !isNextDisabled) {
-                onNext(if (selected == "create_own") "${customEmail.trim()}@gmail.com" else selected)
+            NextButton(trRaw("Avançar"), !isNextDisabled) {
+                onNext(if (selected == "create_own") trRaw("${customEmail.trim()}@gmail.com") else selected)
             }
         }
     }
@@ -208,22 +210,22 @@ fun CreatePasswordScreen(onBack: () -> Unit, onNext: (String) -> Unit) {
     ) {
         GoogleHeader()
         Spacer(Modifier.height(32.dp))
-        Text("Crie uma senha", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Normal)
+        Text(trRaw("Crie uma senha"), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Normal)
         Spacer(Modifier.height(8.dp))
-        Text("Use pelo menos 8 caracteres", color = TextSecondary, fontSize = 14.sp)
+        Text(trRaw("Use pelo menos 8 caracteres"), color = TextSecondary, fontSize = 14.sp)
         Spacer(Modifier.height(24.dp))
         FloatingField(
-            password, { password = it }, "Senha",
+            password, { password = it }, trRaw("Senha"),
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
         )
         Spacer(Modifier.height(16.dp))
         FloatingField(
-            confirm, { confirm = it }, "Confirmar senha",
+            confirm, { confirm = it }, trRaw("Confirmar senha"),
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
         )
         if (mismatch) {
             Spacer(Modifier.height(8.dp))
-            Text("As senhas não coincidem", color = DangerRed, fontSize = 12.sp)
+            Text(trRaw("As senhas não coincidem"), color = DangerRed, fontSize = 12.sp)
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { showPassword = !showPassword }) {
@@ -234,11 +236,11 @@ fun CreatePasswordScreen(onBack: () -> Unit, onNext: (String) -> Unit) {
                 if (showPassword) Text("✓", color = Color(0xFF8AB4F8), fontSize = 12.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.width(10.dp))
-            Text("Mostrar senha", color = TextSecondary, fontSize = 14.sp)
+            Text(trRaw("Mostrar senha"), color = TextSecondary, fontSize = 14.sp)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            NextButton("Avançar", !disabled) { onNext(password) }
+            NextButton(trRaw("Avançar"), !disabled) { onNext(password) }
         }
     }
 }
@@ -257,15 +259,15 @@ fun AddAccountScreen(
         Modifier.fillMaxSize().background(BgDark).padding(24.dp),
     ) {
         Spacer(Modifier.height(24.dp))
-        Text("Fazer login", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Normal)
+        Text(trRaw("Fazer login"), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Normal)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Use sua Conta Google. Ela será adicionada a este dispositivo e ficará disponível para outros apps.",
+            trRaw("Use sua Conta Google. Ela será adicionada a este dispositivo e ficará disponível para outros apps."),
             color = TextSecondary, fontSize = 14.sp,
         )
         Spacer(Modifier.height(32.dp))
         Box {
-            FloatingField(email, { email = it }, "E-mail ou telefone")
+            FloatingField(email, { email = it }, trRaw("E-mail ou telefone"))
             if (menuOpen) {
                 Column(
                     Modifier
@@ -277,14 +279,14 @@ fun AddAccountScreen(
                         .clickable { menuOpen = false },
                 ) {
                     Text(
-                        "Criar conta", color = TextPrimary, fontSize = 14.sp,
+                        trRaw("Criar conta"), color = TextPrimary, fontSize = 14.sp,
                         modifier = Modifier.fillMaxWidth().clickable {
                             menuOpen = false; onCreateAccount()
                         }.padding(horizontal = 16.dp, vertical = 14.dp),
                     )
                     HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
                     Text(
-                        "Usar outro dispositivo", color = TextPrimary, fontSize = 14.sp,
+                        trRaw("Usar outro dispositivo"), color = TextPrimary, fontSize = 14.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     )
                 }
@@ -292,7 +294,7 @@ fun AddAccountScreen(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Esqueceu seu e-mail?", color = Color(0xFF8AB4F8), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            trRaw("Esqueceu seu e-mail?"), color = Color(0xFF8AB4F8), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable {},
         )
         Spacer(Modifier.height(8.dp))
@@ -300,12 +302,12 @@ fun AddAccountScreen(
             Modifier.fillMaxWidth().clickable { menuOpen = !menuOpen },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Mais opções", color = Color(0xFF8AB4F8), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Mais opções"), color = Color(0xFF8AB4F8), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Icon(Icons.Filled.KeyboardArrowDown, null, tint = Color(0xFF8AB4F8), modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            NextButton("Avançar", email.isNotBlank()) { onLogin(email.trim()) }
+            NextButton(trRaw("Avançar"), email.isNotBlank()) { onLogin(email.trim()) }
         }
     }
 }

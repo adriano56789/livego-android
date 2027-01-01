@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,8 +33,8 @@ fun CameraPermissionModal(
 ) {
     if (!isOpen || permissionType == WebPermType.IDLE) return
     val title = when (permissionType) {
-        WebPermType.CAMERA -> "Permitir que o app LiveGo tire fotos e grave vídeos?"
-        WebPermType.MICROPHONE -> "Permitir que o app LiveGo grave áudio?"
+        WebPermType.CAMERA -> trRaw("Permitir que o app LiveGo tire fotos e grave vídeos?")
+        WebPermType.MICROPHONE -> trRaw("Permitir que o app LiveGo grave áudio?")
         else -> ""
     }
 
@@ -85,9 +87,9 @@ fun CameraPermissionModal(
                     modifier = Modifier.padding(horizontal = 8.dp))
                 Spacer(Modifier.height(24.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    PermButton("Durante o uso do app", Color(0xFF137FFB), onAllowAlways)
-                    PermButton("Apenas esta vez", Color(0xFF201F23), onAllowOnce)
-                    PermButton("Não permitir", Color(0xFF201F23), onDeny)
+                    PermButton(trRaw("Durante o uso do app"), Color(0xFF137FFB), onAllowAlways)
+                    PermButton(trRaw("Apenas esta vez"), Color(0xFF201F23), onAllowOnce)
+                    PermButton(trRaw("Não permitir"), Color(0xFF201F23), onDeny)
                 }
             }
         }

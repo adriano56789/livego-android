@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,8 +49,8 @@ fun UploadSuccess(
     var activeTab by remember { mutableStateOf("url") } // url | embed
     val clipboard = LocalClipboardManager.current
 
-    val embedCode = "<img src=\"$imageUrl\" alt=\"${title.ifEmpty { "Imagem" }}\" />"
-    val markdownCode = "![${title.ifEmpty { "Imagem" }}]($imageUrl)"
+    val embedCode = trRaw("<img src=\"$imageUrl\" alt=\"${title.ifEmpty { trRaw("Imagem") }}\" />")
+    val markdownCode = "![${title.ifEmpty { trRaw("Imagem") }}]($imageUrl)"
 
     fun copy(text: String, isUrl: Boolean) {
         clipboard.setText(AnnotatedString(text))
@@ -63,8 +65,8 @@ fun UploadSuccess(
                     CheckIcon(Modifier.size(20.dp), tint = Color(0xFF16A34A))
                 }
                 Column {
-                    Text("Upload Concluído", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Sua imagem foi enviada com sucesso", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                    Text(trRaw("Upload Concluído"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Sua imagem foi enviada com sucesso"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -74,7 +76,7 @@ fun UploadSuccess(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PlusIcon(Modifier.size(20.dp), tint = Color.White)
-                    Text("Nova Imagem", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Nova Imagem"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF9333EA)).clickable { onViewGallery() }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -82,7 +84,7 @@ fun UploadSuccess(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GalleryIcon(Modifier.size(20.dp), tint = Color.White)
-                        Text("Galeria", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Galeria"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -96,10 +98,10 @@ fun UploadSuccess(
                     Box(Modifier.fillMaxWidth()) {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937))) {
                             if (imageUrl.isNotEmpty()) {
-                                AsyncImage(model = imageUrl, contentDescription = title.ifEmpty { "Imagem" }, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+                                AsyncImage(model = imageUrl, contentDescription = title.ifEmpty { trRaw("Imagem") }, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
                             } else {
                                 Box(Modifier.fillMaxWidth().height(384.dp), contentAlignment = Alignment.Center) {
-                                    Text("Sem imagem", color = Color(0xFF9CA3AF))
+                                    Text(trRaw("Sem imagem"), color = Color(0xFF9CA3AF))
                                 }
                             }
                         }
@@ -110,7 +112,7 @@ fun UploadSuccess(
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             CheckIcon(Modifier.size(16.dp), tint = Color.White)
-                            Text("Enviado", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(trRaw("Enviado"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -134,14 +136,14 @@ fun UploadSuccess(
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ShareIcon(Modifier.size(20.dp), tint = Color.White)
-                            Text("Compartilhar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(trRaw("Compartilhar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                         Row(
                             Modifier.clip(RoundedCornerShape(8.dp)).background(Color.Transparent).border(1.dp, Color(0xFF4B5563), RoundedCornerShape(8.dp)).clickable { onDownload() }.padding(horizontal = 20.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             DownloadIcon(Modifier.size(20.dp), tint = Color.White)
-                            Text("Baixar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(trRaw("Baixar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -153,7 +155,7 @@ fun UploadSuccess(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 // share options
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Compartilhar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Compartilhar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
 
                     // tabs
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -183,7 +185,7 @@ fun UploadSuccess(
                                         .clickable { copy(code, i == 0) }
                                         .padding(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
-                                    Text(if (i == 0 && copiedUrl) "Copiado!" else if (i == 1) "Markdown" else "Copiar", color = Color.White, fontSize = 12.sp)
+                                    Text(if (i == 0 && copiedUrl) trRaw("Copiado!") else if (i == 1) trRaw("Markdown") else trRaw("Copiar"), color = Color.White, fontSize = 12.sp)
                                 }
                             }
                             if (i == 0) Spacer(Modifier.height(8.dp))
@@ -199,7 +201,7 @@ fun UploadSuccess(
                                     .clickable { copy(embedCode, false) }
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text(if (copiedEmbed) "Copiado!" else "Copiar", color = Color.White, fontSize = 12.sp)
+                                Text(if (copiedEmbed) trRaw("Copiado!") else trRaw("Copiar"), color = Color.White, fontSize = 12.sp)
                             }
                         }
                     }
@@ -208,7 +210,7 @@ fun UploadSuccess(
                     Column {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F2937)))
                         Spacer(Modifier.height(16.dp))
-                        Text("Compartilhamento rápido:", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                        Text(trRaw("Compartilhamento rápido:"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                         Spacer(Modifier.height(12.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
@@ -229,10 +231,10 @@ fun UploadSuccess(
 
                 // file info
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Informações", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Informações"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     InfoRow("ID", fileId)
-                    InfoRow("Status", "Publicado")
-                    InfoRow("Data", java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale("pt", "BR")).format(java.util.Date()))
+                    InfoRow("Status", trRaw("Publicado"))
+                    InfoRow(trRaw("Data"), java.text.SimpleDateFormat(trRaw("dd/MM/yyyy"), java.util.Locale("pt", "BR")).format(java.util.Date()))
                 }
             }
         }

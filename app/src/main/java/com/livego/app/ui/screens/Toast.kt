@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +52,7 @@ fun WebToast(
             Box(modifier = Modifier.size(40.dp)) {
                 if (data.avatar.isNotEmpty()) {
                     AsyncImage(
-                        model = data.avatar, contentDescription = data.title.ifEmpty { "usuário" },
+                        model = data.avatar, contentDescription = data.title.ifEmpty { trRaw("usuário") },
                         modifier = Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)
                             .border(2.dp, Color.White.copy(alpha = 0.15f), CircleShape),
                         contentScale = ContentScale.Crop

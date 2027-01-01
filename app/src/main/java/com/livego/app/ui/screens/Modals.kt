@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,26 +99,26 @@ fun WebModals(
                                 Text("✓", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
-                        Text("Live streamer", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                        Text(trRaw("Live streamer"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                         Spacer(Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.05f)).border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp)).padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            StatCol("Seguidores", "$followers")
+                            StatCol(trRaw("Seguidores"), "$followers")
                             Box(Modifier.width(1.dp).height(24.dp).background(Color.White.copy(alpha = 0.1f)))
-                            StatCol("Status", status.ifEmpty { "Online" })
+                            StatCol("Status", status.ifEmpty { trRaw("Online") })
                             Box(Modifier.width(1.dp).height(24.dp).background(Color.White.copy(alpha = 0.1f)))
-                            StatCol("Curtidas", "$likes")
+                            StatCol(trRaw("Curtidas"), "$likes")
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Toque para seguir e não perca as próximas lives!", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp))
+                        Text(trRaw("Toque para seguir e não perca as próximas lives!"), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.weight(1f).clip(CircleShape).background(Color(0xFFFF3B56)).clickable { onFollow() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                Text("Seguir", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(trRaw("Seguir"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { onClose() }.padding(horizontal = 20.dp, vertical = 10.dp)) {
-                                Text("Fechar", color = Color.White, fontSize = 14.sp)
+                                Text(trRaw("Fechar"), color = Color.White, fontSize = 14.sp)
                             }
                         }
                     }
@@ -127,8 +129,8 @@ fun WebModals(
                             Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFF59E0B).copy(alpha = 0.2f)), contentAlignment = Alignment.Center) { Text("🎁", fontSize = 16.sp) }
                             Spacer(Modifier.width(8.dp))
                             Column {
-                                Text("Enviar Presente", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("Escolha um presente", color = Color(0xFFF59E0B), fontSize = 11.sp)
+                                Text(trRaw("Enviar Presente"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(trRaw("Escolha um presente"), color = Color(0xFFF59E0B), fontSize = 11.sp)
                             }
                         }
                         Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { onClose() }, contentAlignment = Alignment.Center) {
@@ -159,30 +161,30 @@ fun WebModals(
                         }
                         Spacer(Modifier.height(10.dp))
                     }
-                    Text("Toque em um presente para enviar", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text(trRaw("Toque em um presente para enviar"), color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
                 WebModalType.Settings -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Opções da Transmissão", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Opções da Transmissão"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { onClose() }, contentAlignment = Alignment.Center) {
                             CloseIcon(modifier = Modifier.size(14.dp), tint = Color.White.copy(alpha = 0.6f))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    SettingsRow(if (isMuted) "Ativar som" else "Silenciar", if (isMuted) "🔇" else "🔊", if (isMuted) Color(0xFFFB7185) else Color(0xFF34D399)) { onToggleMute() }
-                    SettingsRow(if (isAmbiancePlaying) "Pausar música ambiente" else "Tocar música ambiente", "🎵", Color(0xFFF59E0B)) { onToggleAmbiance() }
-                    SettingsRow("Copiar link da live", "🔗", Color(0xFF60A5FA)) { onCopyLink() }
-                    SettingsRow("Compartilhar", "↗️", Color(0xFF34D399)) { onShare() }
-                    SettingsRow("Reportar problema", "⚠️", Color(0xFFA78BFA)) { onReport() }
+                    SettingsRow(if (isMuted) trRaw("Ativar som") else trRaw("Silenciar"), if (isMuted) "🔇" else "🔊", if (isMuted) Color(0xFFFB7185) else Color(0xFF34D399)) { onToggleMute() }
+                    SettingsRow(if (isAmbiancePlaying) trRaw("Pausar música ambiente") else trRaw("Tocar música ambiente"), "🎵", Color(0xFFF59E0B)) { onToggleAmbiance() }
+                    SettingsRow(trRaw("Copiar link da live"), "🔗", Color(0xFF60A5FA)) { onCopyLink() }
+                    SettingsRow(trRaw("Compartilhar"), "↗️", Color(0xFF34D399)) { onShare() }
+                    SettingsRow(trRaw("Reportar problema"), "⚠️", Color(0xFFA78BFA)) { onReport() }
                 }
                 WebModalType.Private -> {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFF59E0B).copy(alpha = 0.2f)).border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f), CircleShape), contentAlignment = Alignment.Center) { Text("🔒", fontSize = 24.sp) }
                         Spacer(Modifier.height(12.dp))
-                        Text("Sala Privada", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("Esta transmissão é privada. Entre em contato com o host para solicitar acesso.", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
+                        Text(trRaw("Sala Privada"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Esta transmissão é privada. Entre em contato com o host para solicitar acesso."), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f)).clickable { onClose() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("Entendi", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(trRaw("Entendi"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -190,17 +192,17 @@ fun WebModals(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFEF4444).copy(alpha = 0.2f)).border(1.dp, Color(0xFFEF4444).copy(alpha = 0.3f), CircleShape), contentAlignment = Alignment.Center) { Text("🔴", fontSize = 24.sp) }
                         Spacer(Modifier.height(12.dp))
-                        Text("Transmissão Ao Vivo", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("Estatísticas em tempo real da transmissão.", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 16.dp))
+                        Text(trRaw("Transmissão Ao Vivo"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Estatísticas em tempo real da transmissão."), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 16.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InfoGridCell("Duração", duration.ifEmpty { "--:--" })
-                            InfoGridCell("Espectadores", "$viewers")
-                            InfoGridCell("Latência", latency.ifEmpty { "Baixa" })
-                            InfoGridCell("Categoria", category.ifEmpty { "Geral" })
+                            InfoGridCell(trRaw("Duração"), duration.ifEmpty { "--:--" })
+                            InfoGridCell(trRaw("Espectadores"), "$viewers")
+                            InfoGridCell(trRaw("Latência"), latency.ifEmpty { trRaw("Baixa") })
+                            InfoGridCell(trRaw("Categoria"), category.ifEmpty { trRaw("Geral") })
                         }
                         Spacer(Modifier.height(16.dp))
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFFFF3B56)).clickable { onClose() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("Fechar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(trRaw("Fechar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -208,12 +210,12 @@ fun WebModals(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFF59E0B).copy(alpha = 0.2f)).border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f), CircleShape), contentAlignment = Alignment.Center) { Text("🎯", fontSize = 24.sp) }
                         Spacer(Modifier.height(12.dp))
-                        Text("Meta da Live", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(missionTitle.ifEmpty { "Meta da transmissão" }, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 16.dp))
+                        Text(trRaw("Meta da Live"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(missionTitle.ifEmpty { trRaw("Meta da transmissão") }, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 16.dp))
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.05f)).border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp)).padding(12.dp)) {
                             Column {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Progresso", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+                                    Text(trRaw("Progresso"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
                                     Text("$missionProgress / $missionGoal", color = Color(0xFFF59E0B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.height(8.dp))
@@ -224,20 +226,20 @@ fun WebModals(
                         }
                         Spacer(Modifier.height(16.dp))
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFFF59E0B)).clickable { onClose() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("Fechar", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Fechar"), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 WebModalType.Exit -> {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Sair da live?", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("Você perderá o chat ao vivo e os presentes fixados.", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
+                        Text(trRaw("Sair da live?"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Você perderá o chat ao vivo e os presentes fixados."), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.weight(1f).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { onClose() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                Text("Cancelar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(trRaw("Cancelar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Box(Modifier.weight(1f).clip(CircleShape).background(Color(0xFFEF4444)).clickable { onExit() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                Text("Sair", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(trRaw("Sair"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

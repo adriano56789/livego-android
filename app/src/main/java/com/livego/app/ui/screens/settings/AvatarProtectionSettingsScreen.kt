@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,7 +22,7 @@ import com.livego.app.ui.screens.icons.ShieldIcon
 @Composable
 fun AvatarProtectionSettingsScreen(
     enabled: Boolean = false,
-    description: String = "Quando ativado, seu avatar ficará protegido: apenas você poderá alterá-lo.",
+    description: String = trRaw("Quando ativado, seu avatar ficará protegido: apenas você poderá alterá-lo."),
     onBack: () -> Unit = {},
     onToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -30,7 +32,7 @@ fun AvatarProtectionSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Proteção de Avatar", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Proteção de Avatar"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -48,9 +50,9 @@ fun AvatarProtectionSettingsScreen(
             SettingsCard {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Proteger meu avatar", color = SettingsTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Proteger meu avatar"), color = SettingsTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
-                        Text("Impede alterações de avatar por terceiros", color = SettingsTextMuted, fontSize = 12.sp)
+                        Text(trRaw("Impede alterações de avatar por terceiros"), color = SettingsTextMuted, fontSize = 12.sp)
                     }
                     WebSwitch(enabled, onToggle)
                 }

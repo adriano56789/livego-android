@@ -1,5 +1,7 @@
 package com.livego.app.services
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import com.livego.app.data.ApiClient
 import com.livego.app.data.SocketManager
 import io.socket.emitter.Emitter
@@ -120,7 +122,7 @@ class ParticipationService {
         return try {
             val res = ApiClient.api.callRequest(mapOf("hostId" to hostId, "streamId" to streamId))
             if (res["success"] != true) {
-                return false to (res["error"]?.toString() ?: "Não foi possível pedir participação.")
+                return false to (res["error"]?.toString() ?: trRaw("Não foi possível pedir participação."))
             }
             info = ParticipationInfo(
                 invitationId = res["invitationId"]?.toString() ?: "",
@@ -130,7 +132,7 @@ class ParticipationService {
             setState(ParticipationState.REQUESTED)
             true to null
         } catch (e: Exception) {
-            false to (e.message ?: "Erro ao solicitar participação.")
+            false to (e.message ?: trRaw("Erro ao solicitar participação."))
         }
     }
 

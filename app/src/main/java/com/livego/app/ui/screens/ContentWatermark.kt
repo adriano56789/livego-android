@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +25,7 @@ fun ContentWatermark(userId: String = "", modifier: Modifier = Modifier) {
     val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
     Box(modifier = modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp)) {
         Text(
-            "@${userId.ifEmpty { "user" }} · $clock · LiveGO",
+            trRaw("@${userId.ifEmpty { trRaw("user") }} · $clock · LiveGO"),
             color = Color.White.copy(alpha = 0.16f),
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,

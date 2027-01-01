@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,7 +76,7 @@ fun VisitorsScreen(
             return@LaunchedEffect
         }
         if (requestedUserId.isBlank()) {
-            error = "Faça login para carregar os visitantes."
+            error = trRaw("Faça login para carregar os visitantes.")
             loading = false
             return@LaunchedEffect
         }
@@ -105,13 +107,13 @@ fun VisitorsScreen(
             try {
                 val response = ApiClient.api.clearVisitors(requestedUserId)
                 check(response["success"] != false) {
-                    response["error"]?.toString() ?: "Não foi possível limpar os visitantes."
+                    response["error"]?.toString() ?: trRaw("Não foi possível limpar os visitantes.")
                 }
                 visitors = emptyList()
                 statusMessage = "Visitantes limpos."
                 onClear()
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível limpar os visitantes."
+                error = e.message ?: trRaw("Não foi possível limpar os visitantes.")
             } finally {
                 clearing = false
             }
@@ -132,7 +134,7 @@ fun VisitorsScreen(
                 BackIcon(modifier = Modifier.size(20.dp))
             }
             Text(
-                "Visitantes",
+                trRaw("Visitantes"),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
@@ -152,7 +154,7 @@ fun VisitorsScreen(
                     .padding(horizontal = 20.dp, vertical = 6.dp),
             ) {
                 Text(
-                    if (clearing) "Limpando..." else "Limpar",
+                    if (clearing) trRaw("Limpando...") else trRaw("Limpar"),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -188,7 +190,7 @@ fun VisitorsScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "Nenhum visitante recente",
+                        trRaw("Nenhum visitante recente"),
                         color = Color(0xFF6B7280),
                         fontSize = 14.sp,
                     )
@@ -279,7 +281,7 @@ private fun VisitorItem(visitor: ProfileVisitor, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "Identificação: ${visitor.id.ifBlank { visitor.name }}",
+                    trRaw("Identificação: ${visitor.id.ifBlank { visitor.name }}"),
                     color = Color(0xFF8E8E93),
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 5.dp),
@@ -301,11 +303,11 @@ private fun formatVisitorTime(timestamp: Any?): String {
     val now = Date()
     val dayFormat = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
-    if (dayFormat.format(date) == dayFormat.format(now)) return "Hoje, $time"
+    if (dayFormat.format(date) == dayFormat.format(now)) return trRaw("Hoje, $time")
 
     val yesterday = Date(now.time - 86_400_000L)
-    if (dayFormat.format(date) == dayFormat.format(yesterday)) return "Ontem, $time"
-    return "${SimpleDateFormat("d MMM", Locale.getDefault()).format(date)}, $time"
+    if (dayFormat.format(date) == dayFormat.format(yesterday)) return trRaw("Ontem, $time")
+    return "${SimpleDateFormat(trRaw("d MMM"), Locale.getDefault()).format(date)}, $time"
 }
 
 private fun parseVisitorDate(timestamp: Any?): Date? {
@@ -316,7 +318,7 @@ private fun parseVisitorDate(timestamp: Any?): Date? {
     val patterns = listOf(
         "yyyy-MM-dd'T'HH:mm:ss.SSSX",
         "yyyy-MM-dd'T'HH:mm:ssX",
-        "yyyy-MM-dd HH:mm:ss",
+        trRaw("yyyy-MM-dd HH:mm:ss"),
     )
     return patterns.firstNotNullOfOrNull { pattern ->
         runCatching { SimpleDateFormat(pattern, Locale.getDefault()).parse(value) }.getOrNull()

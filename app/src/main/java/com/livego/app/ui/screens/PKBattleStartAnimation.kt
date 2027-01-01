@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -75,7 +77,7 @@ fun PKBattleStartAnimation(active: Boolean, onDone: () -> Unit = {}, modifier: M
         )
         // VS gradiente
         Text(
-            "VS",
+            trRaw("VS"),
             fontSize = 90.sp,
             fontWeight = FontWeight.Black,
             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,

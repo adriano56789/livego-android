@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.livego.app.ui.screens.i18n.trRaw
 import com.livego.app.ui.screens.icons.CloseIcon
 import com.livego.app.ui.screens.icons.CheckIcon
 
@@ -21,6 +22,8 @@ import com.livego.app.ui.screens.icons.CheckIcon
 fun LanguageSelectionModal(
     isOpen: Boolean,
     currentLanguage: String = "pt",
+    title: String = "",
+    saveText: String = "",
     onClose: () -> Unit = {},
     onSave: (String) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -34,10 +37,10 @@ fun LanguageSelectionModal(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Idioma", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(title.ifBlank { trRaw("Idioma") }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CloseIcon(Modifier.size(24.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             }
-            listOf("pt" to "Português (Brasil)", "en" to "English", "es" to "Español").forEach { (code, label) ->
+            listOf("pt" to "Português (Brasil)", "en" to "English", "es" to "Español", "fr" to "Français").forEach { (code, label) ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF2C2C2E)).clickable { selected = code }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -48,7 +51,7 @@ fun LanguageSelectionModal(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF9333EA)).clickable { onSave(selected) }.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                    Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(saveText.ifBlank { trRaw("Salvar") }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

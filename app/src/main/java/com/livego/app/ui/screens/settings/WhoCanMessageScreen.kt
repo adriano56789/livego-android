@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,11 +27,11 @@ fun WhoCanMessageScreen(
 ) {
     var selected by remember(currentValue) { mutableStateOf(currentValue) }
     val options = listOf(
-        "everyone" to "Todos",
-        "followers" to "Apenas seguidores",
-        "mutual" to "Seguidores mútuos",
-        "vip" to "Somente VIP",
-        "nobody" to "Ninguém",
+        "everyone" to trRaw("Todos"),
+        "followers" to trRaw("Apenas seguidores"),
+        "mutual" to trRaw("Seguidores mútuos"),
+        "vip" to trRaw("Somente VIP"),
+        "nobody" to trRaw("Ninguém"),
     )
 
     Column(modifier = modifier.fillMaxSize().background(SettingsBg)) {
@@ -37,11 +39,11 @@ fun WhoCanMessageScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Quem pode me enviar mensagens", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Quem pode me enviar mensagens"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Escolha quem pode iniciar conversas com você.", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("Escolha quem pode iniciar conversas com você."), color = SettingsTextSecondary, fontSize = 14.sp)
 
             SettingsCard {
                 options.forEachIndexed { index, (code, label) ->
@@ -61,7 +63,7 @@ fun WhoCanMessageScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(SettingsPurple).clickable { onSave(selected) }.padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Salvar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
         }

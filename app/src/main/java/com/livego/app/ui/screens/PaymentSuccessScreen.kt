@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,9 +56,9 @@ fun PaymentSuccessScreen(
     modifier: Modifier = Modifier
 ) {
     val date = if (data.timestamp > 0) Date(data.timestamp) else Date()
-    val formattedDate = remember(date) { SimpleDateFormat("dd MMM", Locale("pt", "BR")).format(date).replace(".", "") }
+    val formattedDate = remember(date) { SimpleDateFormat(trRaw("dd MMM"), Locale("pt", "BR")).format(date).replace(".", "") }
     val formattedTime = remember(date) { SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(date) }
-    val symbol = when (data.currency) { "USD" -> "$"; "EUR" -> "€"; else -> "R$" }
+    val symbol = when (data.currency) { "USD" -> "$"; "EUR" -> "€"; else -> trRaw("R$") }
 
     Column(
         modifier = modifier
@@ -69,7 +71,7 @@ fun PaymentSuccessScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onClose() }.padding(8.dp)) {
                 BackIcon(modifier = Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Pagamento realizado", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Pagamento realizado"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
             Box(modifier = Modifier.align(Alignment.CenterEnd).clickable { onShare() }.padding(8.dp)) {
                 ShareIcon(modifier = Modifier.size(24.dp), tint = Color.White)
             }
@@ -91,8 +93,8 @@ fun PaymentSuccessScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Tudo certo!", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Seu pagamento foi processado com sucesso.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+            Text(trRaw("Tudo certo!"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Seu pagamento foi processado com sucesso."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
             Spacer(Modifier.height(32.dp))
 
             // recibo
@@ -105,17 +107,17 @@ fun PaymentSuccessScreen(
                     .padding(24.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("VALOR TOTAL", color = Color(0xFF9CA3AF), fontSize = 12.sp, letterSpacing = 1.sp)
+                    Text(trRaw("VALOR TOTAL"), color = Color(0xFF9CA3AF), fontSize = 12.sp, letterSpacing = 1.sp)
                     Text("$symbol ${"%.2f".format(data.price).replace('.', ',')}", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(24.dp))
                 HorizontalDivider(color = Color(0xFF374151).copy(alpha = 0.5f))
                 Spacer(Modifier.height(24.dp))
-                ReceiptRow("Beneficiário", "LiveGo Inc.", avatar = "LG")
+                ReceiptRow(trRaw("Beneficiário"), trRaw("LiveGo Inc."), avatar = "LG")
                 Spacer(Modifier.height(16.dp))
                 ReceiptRow(
-                    "Método",
-                    if (data.method == "credit_card") "Cartão de crédito" else "Pix",
+                    trRaw("Método"),
+                    if (data.method == "credit_card") trRaw("Cartão de crédito") else trRaw("Pix"),
                     icon = if (data.method == "credit_card") {
                         { CreditCardIcon(modifier = Modifier.size(16.dp), tint = Color(0xFF60A5FA)) }
                     } else {
@@ -123,10 +125,10 @@ fun PaymentSuccessScreen(
                     }
                 )
                 Spacer(Modifier.height(16.dp))
-                ReceiptRow("Data e hora", "$formattedDate, $formattedTime")
+                ReceiptRow(trRaw("Data e hora"), "$formattedDate, $formattedTime")
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("ID da transação", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                    Text(trRaw("ID da transação"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(data.transactionId.ifEmpty { "-" }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.widthIn(max = 160.dp))
                         Spacer(Modifier.width(8.dp))
@@ -150,7 +152,7 @@ fun PaymentSuccessScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     DownloadIcon(modifier = Modifier.size(20.dp), tint = Color.White)
                     Spacer(Modifier.width(8.dp))
-                    Text("Baixar comprovante", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Baixar comprovante"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -163,7 +165,7 @@ fun PaymentSuccessScreen(
                     .padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Voltar ao início", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Voltar ao início"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(24.dp))

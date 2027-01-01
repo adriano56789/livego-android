@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,14 +65,14 @@ fun LoginScreen(
                 ) {
                     BackIcon(modifier = Modifier.size(16.dp), tint = Color.White.copy(alpha = 0.6f))
                     Spacer(Modifier.width(8.dp))
-                    Text("Continuar explorando", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(trRaw("Continuar explorando"), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
 
             LiveGoLogo(modifier = Modifier.width(160.dp).height(64.dp))
             Spacer(Modifier.height(8.dp))
             Text(
-                "EXPERIÊNCIA VIP",
+                trRaw("EXPERIÊNCIA VIP"),
                 color = Color.Transparent,
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
                 modifier = Modifier
@@ -95,10 +97,10 @@ fun LoginScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (isRegistering) {
-                    WebInput(name, { name = it }, "Nome", KeyboardType.Text)
+                    WebInput(name, { name = it }, trRaw("Nome"), KeyboardType.Text)
                 }
-                WebInput(email, { email = it }, "E-mail", KeyboardType.Email)
-                WebInput(password, { password = it }, if (isRegistering) "Criar senha" else "Senha", KeyboardType.Password)
+                WebInput(email, { email = it }, trRaw("E-mail"), KeyboardType.Email)
+                WebInput(password, { password = it }, if (isRegistering) trRaw("Criar senha") else trRaw("Senha"), KeyboardType.Password)
 
                 Box(
                     modifier = Modifier
@@ -112,8 +114,8 @@ fun LoginScreen(
                 ) {
                     Text(
                         when {
-                            isLoading -> if (isRegistering) "Criando..." else "Entrando..."
-                            isRegistering -> "CRIAR CONTA"
+                            isLoading -> if (isRegistering) trRaw("Criando...") else trRaw("Entrando...")
+                            isRegistering -> trRaw("CRIAR CONTA")
                             else -> "ENTRAR"
                         },
                         color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp
@@ -123,7 +125,7 @@ fun LoginScreen(
 
             Spacer(Modifier.height(40.dp))
             Text(
-                if (isRegistering) "Já tem acesso?" else "Ainda não tem acesso?",
+                if (isRegistering) trRaw("Já tem acesso?") else trRaw("Ainda não tem acesso?"),
                 color = Color(0xFF646168), fontSize = 13.sp
             )
             if (error.isNotEmpty()) {
@@ -131,14 +133,14 @@ fun LoginScreen(
             }
             Spacer(Modifier.height(8.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onToggleRegister() }) {
-                Text(if (isRegistering) "FAZER LOGIN" else "CRIAR CONTA AGORA", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text(if (isRegistering) trRaw("FAZER LOGIN") else trRaw("CRIAR CONTA AGORA"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
             }
         }
 
         Text(
-            "LIVENZA © 2024 - PRIVATE ACCESS",
+            trRaw("LIVENZA © 2024 - PRIVATE ACCESS"),
             color = Color(0xFF2A272E), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)
         )

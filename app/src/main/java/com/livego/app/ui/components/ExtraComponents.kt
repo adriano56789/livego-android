@@ -1,5 +1,7 @@
 package com.livego.app.ui.components
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -59,7 +61,7 @@ fun PremiumLevelBadge(modifier: Modifier = Modifier, level: Int = 0) {
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("PREMIUM", color = Color(0xFF3A2A05), fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Text(trRaw("PREMIUM"), color = Color(0xFF3A2A05), fontSize = 9.sp, fontWeight = FontWeight.Black)
         if (level > 0) {
             Spacer(Modifier.width(4.dp))
             Text("$level", color = Color(0xFF3A2A05), fontSize = 9.sp, fontWeight = FontWeight.Black)
@@ -105,7 +107,7 @@ fun DiamanteDisplay(
 }
 
 fun formatDiamonds(v: Int): String =
-    if (v >= 1000) "${"%.1f".format(v / 1000.0)}k" else "$v"
+    if (v >= 1000) trRaw("${"%.1f".format(v / 1000.0)}k") else "$v"
 
 // ════════════════════════════════════════════════════════════════════
 // GanhosDisplay — ganhos do dia (web GanhosDisplay.tsx)
@@ -118,7 +120,7 @@ fun GanhosDisplay(value: Double, modifier: Modifier = Modifier) {
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("R$", color = Color(0xFF86EFAC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(trRaw("R$"), color = Color(0xFF86EFAC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(4.dp))
         Text(
             "%.2f".format(value), color = Color.White, fontSize = 13.sp,
@@ -170,7 +172,7 @@ fun ToastHost(
 // Watermark — marca d'água discreta (web Watermark.tsx)
 // ════════════════════════════════════════════════════════════════════
 @Composable
-fun Watermark(text: String = "LIVENZA", modifier: Modifier = Modifier) {
+fun Watermark(text: String = trRaw("LIVENZA"), modifier: Modifier = Modifier) {
     Text(
         text,
         modifier = modifier,
@@ -185,7 +187,7 @@ fun Watermark(text: String = "LIVENZA", modifier: Modifier = Modifier) {
 // Loading — spinner em tela cheia (web Loading.tsx)
 // ════════════════════════════════════════════════════════════════════
 @Composable
-fun FullScreenLoading(text: String = "Carregando...") {
+fun FullScreenLoading(text: String = trRaw("Carregando...")) {
     Column(
         Modifier.fillMaxSize().background(BgDark),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -251,7 +253,7 @@ fun FullScreenPhotoViewer(
                 Row {
                     IconButton(onClick = { liked = !liked }) {
                         Icon(
-                            Icons.Filled.Favorite, "Curtir",
+                            Icons.Filled.Favorite, trRaw("Curtir"),
                             tint = if (liked) DangerRed else Color.White,
                         )
                     }
@@ -260,15 +262,15 @@ fun FullScreenPhotoViewer(
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         }
                     }) {
-                        Icon(Icons.Filled.Share, "Compartilhar", tint = Color.White)
+                        Icon(Icons.Filled.Share, trRaw("Compartilhar"), tint = Color.White)
                     }
                     if (onDelete != null) {
                         IconButton(onClick = { onDelete(pagerState.currentPage); onClose() }) {
-                            Icon(Icons.Filled.Close, "Excluir", tint = Color.White)
+                            Icon(Icons.Filled.Close, trRaw("Excluir"), tint = Color.White)
                         }
                     } else {
                         IconButton(onClick = onClose) {
-                            Icon(Icons.Filled.Close, "Fechar", tint = Color.White)
+                            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = Color.White)
                         }
                     }
                 }
@@ -309,7 +311,7 @@ fun PKBattleStartAnimation(onFinished: () -> Unit) {
             )
             if (step == 3) {
                 Spacer(Modifier.height(8.dp))
-                Text("Batalha PK iniciada!", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Batalha PK iniciada!"), color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -377,10 +379,10 @@ fun FloatingPlayer(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("Tocando", color = TextSecondary, fontSize = 11.sp)
+            Text(trRaw("Tocando"), color = TextSecondary, fontSize = 11.sp)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Filled.Close, "Fechar", tint = TextSecondary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = TextSecondary, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -419,7 +421,7 @@ fun VideoCallPiP(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(LiveRed))
                 Spacer(Modifier.width(4.dp))
-                Text("AO VIVO", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("AO VIVO"), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -459,7 +461,7 @@ fun MessageNotificationBanner(
             Text(message, color = TextSecondary, fontSize = 12.sp, maxLines = 1)
         }
         IconButton(onClick = { visible = false; onDismiss() }, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Filled.Close, "Fechar", tint = TextSecondary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = TextSecondary, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -495,7 +497,7 @@ fun InAppNotificationBanner(
             if (body.isNotEmpty()) Text(body, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, maxLines = 2)
         }
         IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Filled.Close, "Fechar", tint = Color.White, modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -518,8 +520,8 @@ fun InstallAppBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("LiveGO", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
-            Text("Compartilhe o app com seus amigos", color = TextSecondary, fontSize = 12.sp)
+            Text(trRaw("LiveGO"), color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
+            Text(trRaw("Compartilhe o app com seus amigos"), color = TextSecondary, fontSize = 12.sp)
         }
         Button(
             onClick = {
@@ -531,10 +533,10 @@ fun InstallAppBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             },
             colors = ButtonDefaults.buttonColors(containerColor = Gold),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        ) { Text("Compartilhar", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        ) { Text(trRaw("Compartilhar"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(4.dp))
         IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Filled.Close, "Fechar", tint = TextSecondary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Close, trRaw("Fechar"), tint = TextSecondary, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -543,7 +545,7 @@ fun InstallAppBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
 // ContentShield — aviso de conteúdo (web ContentShield.tsx)
 // ════════════════════════════════════════════════════════════════════
 @Composable
-fun ContentShield(text: String = "Conteúdo adulto — apenas maiores de 18 anos", modifier: Modifier = Modifier) {
+fun ContentShield(text: String = trRaw("Conteúdo adulto — apenas maiores de 18 anos"), modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
@@ -566,13 +568,13 @@ fun UpdateAvailableModal(version: String, onUpdate: () -> Unit, onLater: () -> U
     AlertDialog(
         onDismissRequest = onLater,
         containerColor = BgCard,
-        title = { Text("Atualização disponível", color = TextPrimary, fontWeight = FontWeight.Bold) },
-        text = { Text("Nova versão $version pronta para download.", color = TextSecondary) },
+        title = { Text(trRaw("Atualização disponível"), color = TextPrimary, fontWeight = FontWeight.Bold) },
+        text = { Text(trRaw("Nova versão $version pronta para download."), color = TextSecondary) },
         confirmButton = {
-            TextButton(onClick = onUpdate) { Text("Atualizar", color = AccentPink, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onUpdate) { Text(trRaw("Atualizar"), color = AccentPink, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onLater) { Text("Depois", color = TextSecondary) }
+            TextButton(onClick = onLater) { Text(trRaw("Depois"), color = TextSecondary) }
         },
     )
 }
@@ -619,7 +621,7 @@ fun ChatKeyboardBar(
     value: String,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
-    placeholder: String = "Digite uma mensagem...",
+    placeholder: String = trRaw("Digite uma mensagem..."),
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {

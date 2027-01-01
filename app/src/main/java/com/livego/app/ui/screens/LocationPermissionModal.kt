@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,34 +49,34 @@ fun LocationPermissionModal(
         ) {
             LiveGoLogo(modifier = Modifier.size(width = 64.dp, height = 38.dp))
             Spacer(Modifier.height(16.dp))
-            Text("Permitir que o app BuzzCast acesse a localização deste dispositivo?", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Permitir que o app BuzzCast acesse a localização deste dispositivo?"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(24.dp))
 
             if (isLoading) {
                 androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
-                Text("Carregando informações de localização...", color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                Text(trRaw("Carregando informações de localização..."), color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             } else {
                 Text(
-                    "Status atual: " + when (permissionStatus) { "granted" -> "Permitido"; "denied" -> "Negado"; else -> "Pendente" },
+                    trRaw("Status atual: ") + when (permissionStatus) { "granted" -> trRaw("Permitido"); "denied" -> trRaw("Negado"); else -> trRaw("Pendente") },
                     color = Color(0xFFD1D5DB), fontSize = 14.sp
                 )
                 if (locationLat != null && locationLng != null) {
-                    Text("Localização salva: [${"%.4f".format(locationLat)}, ${"%.4f".format(locationLng)}]", color = Color(0xFF6B7280), fontSize = 12.sp)
+                    Text(trRaw("Localização salva: [${"%.4f".format(locationLat)}, ${"%.4f".format(locationLng)}]"), color = Color(0xFF6B7280), fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(24.dp))
 
             // dois círculos Exata/Aproximada
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                LocationChoiceCircle("Exata", Color(0xFF60A5FA), Color(0xFF4ADE80), Modifier.weight(1f))
-                LocationChoiceCircle("Aproximada", Color(0xFF9CA3AF), Color(0xFFFBBF24), Modifier.weight(1f))
+                LocationChoiceCircle(trRaw("Exata"), Color(0xFF60A5FA), Color(0xFF4ADE80), Modifier.weight(1f))
+                LocationChoiceCircle(trRaw("Aproximada"), Color(0xFF9CA3AF), Color(0xFFFBBF24), Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LocationPermButton("Durante o uso do app", Color(0xFF007AFF), onAllow)
-                LocationPermButton("Apenas esta vez", Color(0xFF3C3C3E), onAllowOnce)
-                LocationPermButton("Não permitir", Color(0xFF3C3C3E), onDeny)
+                LocationPermButton(trRaw("Durante o uso do app"), Color(0xFF007AFF), onAllow)
+                LocationPermButton(trRaw("Apenas esta vez"), Color(0xFF3C3C3E), onAllowOnce)
+                LocationPermButton(trRaw("Não permitir"), Color(0xFF3C3C3E), onDeny)
             }
         }
     }

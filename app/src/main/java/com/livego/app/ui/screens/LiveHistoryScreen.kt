@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,7 +48,7 @@ fun LiveHistoryScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onClose() }) {
                 BackIcon(modifier = Modifier.size(24.dp), tint = Color(0xFFD1D5DB))
             }
-            Text("Histórico de lives", color = Color(0xFFF3F4F6), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Histórico de lives"), color = Color(0xFFF3F4F6), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         if (history.isEmpty()) {
             Column(
@@ -66,8 +68,8 @@ fun LiveHistoryScreen(
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Nenhuma live no histórico", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("Suas transmissões encerradas aparecerão aqui.", color = Color(0xFF6B7280), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                Text(trRaw("Nenhuma live no histórico"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Suas transmissões encerradas aparecerão aqui."), color = Color(0xFF6B7280), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             }
         } else {
             LazyColumn(
@@ -102,9 +104,9 @@ private fun HistoryRow(item: StreamHistoryEntry) {
         Column(modifier = Modifier.weight(1f)) {
             Text(item.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Spacer(Modifier.height(6.dp))
-            Text("Início: ${formatDT(item.startTime)}", color = Color(0xFF9CA3AF), fontSize = 11.sp)
+            Text(trRaw("Início: ${formatDT(item.startTime)}"), color = Color(0xFF9CA3AF), fontSize = 11.sp)
             Spacer(Modifier.height(4.dp))
-            Text("Fim: ${formatDT(item.endTime)}", color = Color(0xFF6B7280), fontSize = 11.sp)
+            Text(trRaw("Fim: ${formatDT(item.endTime)}"), color = Color(0xFF6B7280), fontSize = 11.sp)
         }
         Column(
             modifier = Modifier
@@ -114,7 +116,7 @@ private fun HistoryRow(item: StreamHistoryEntry) {
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("DURAÇÃO", color = Color(0xFF6B7280), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(trRaw("DURAÇÃO"), color = Color(0xFF6B7280), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClockIcon(modifier = Modifier.size(14.dp), tint = Color(0xFFD1D5DB))
@@ -127,7 +129,7 @@ private fun HistoryRow(item: StreamHistoryEntry) {
 
 private fun formatDT(ts: Long): String {
     if (ts <= 0) return "--/--/----, --:--"
-    return SimpleDateFormat("dd/MM/yyyy, HH:mm", Locale("pt", "BR")).format(Date(ts))
+    return SimpleDateFormat(trRaw("dd/MM/yyyy, HH:mm"), Locale("pt", "BR")).format(Date(ts))
 }
 
 private fun formatDuration(start: Long, end: Long): String {

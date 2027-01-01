@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +54,7 @@ fun FriendRequestsScreen(
         // header
         Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             BackIcon(modifier = Modifier.align(Alignment.CenterStart).size(24.dp).clickable { onBack() })
-            Text("Pedido de amizade", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            Text(trRaw("Pedido de amizade"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.Center))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F2937)))
@@ -60,7 +62,7 @@ fun FriendRequestsScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             if (users.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nenhum pedido de amizade recebido.", color = Color(0xFF6B7280), fontSize = 14.sp)
+                    Text(trRaw("Nenhum pedido de amizade recebido."), color = Color(0xFF6B7280), fontSize = 14.sp)
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -115,7 +117,7 @@ private fun FriendRequestRow(user: FriendRequestUser, onViewProfile: (FriendRequ
                     .clickable { onFollow(user) }
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Text("Seguir", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Seguir"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -157,7 +159,7 @@ private fun FriendLevelBadge(level: Int) {
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         RankIcon(modifier = Modifier.size(8.dp), tint = if (level >= 11) Color.White else Color(0xFF64748B))
-        Text("Lvl. $level", color = colors.text, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+        Text(trRaw("Lvl. $level"), color = colors.text, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 

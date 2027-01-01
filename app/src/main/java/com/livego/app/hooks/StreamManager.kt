@@ -1,5 +1,7 @@
 package com.livego.app.hooks
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import com.livego.app.core.Env
 import com.livego.app.data.ApiClient
 import kotlinx.coroutines.CompletableDeferred
@@ -120,10 +122,10 @@ class StreamManager(
                     )
                     result = merged
                 } else {
-                    addToast(ToastType.Error, "Servidor não confirmou a criação da live — verifique sua internet.")
+                    addToast(ToastType.Error, trRaw("Servidor não confirmou a criação da live — verifique sua internet."))
                 }
             } catch (e: Exception) {
-                addToast(ToastType.Error, "Sem resposta do servidor — a live pode não aparecer para os outros (verifique sua internet).")
+                addToast(ToastType.Error, trRaw("Sem resposta do servidor — a live pode não aparecer para os outros (verifique sua internet)."))
             }
 
             // Fallback local — NUNCA erro nem null (mesma regra do web)
@@ -132,10 +134,10 @@ class StreamManager(
                 result = DraftStreamer(
                     id = currentUserId,
                     hostId = currentUserId,
-                    name = s.streamTitle.ifEmpty { "Live de $currentUserName" },
+                    name = s.streamTitle.ifEmpty { trRaw("Live de $currentUserName") },
                     avatar = currentUserAvatar,
-                    location = currentUserCountry.ifEmpty { "Global" },
-                    time = "Preparando",
+                    location = currentUserCountry.ifEmpty { trRaw("Global") },
+                    time = trRaw("Preparando"),
                     message = s.streamDescription,
                     tags = listOf(s.selectedCategoryKey),
                     isPrivate = s.isPrivate,
@@ -161,10 +163,10 @@ class StreamManager(
         val target = s.draftStream ?: DraftStreamer(
             id = currentUserId.ifEmpty { System.currentTimeMillis().toString() },
             hostId = currentUserId,
-            name = currentUserName.ifEmpty { "Streamer" },
+            name = currentUserName.ifEmpty { trRaw("Streamer") },
             avatar = currentUserAvatar,
-            location = currentUserCountry.ifEmpty { "Global" },
-            time = "Preparando",
+            location = currentUserCountry.ifEmpty { trRaw("Global") },
+            time = trRaw("Preparando"),
             message = s.streamDescription,
             tags = listOf(s.selectedCategoryKey.ifEmpty { "popular" }),
             isPrivate = s.isPrivate,
@@ -183,7 +185,7 @@ class StreamManager(
 
         // Persiste diretamente no endpoint (sem estado local prévio).
         if (target.id.isEmpty()) {
-            addToast(ToastType.Error, "Nenhum stream encontrado para salvar.")
+            addToast(ToastType.Error, trRaw("Nenhum stream encontrado para salvar."))
             return
         }
         try {
@@ -199,9 +201,9 @@ class StreamManager(
                     draftStream = draftFromMap(stream as Map<String, Any?>)
                 )
             }
-            addToast(ToastType.Success, "Detalhes da live salvos!")
+            addToast(ToastType.Success, trRaw("Detalhes da live salvos!"))
         } catch (e: Exception) {
-            addToast(ToastType.Error, e.message ?: "Detalhes mantidos só no aparelho — o servidor não respondeu (verifique sua internet).")
+            addToast(ToastType.Error, e.message ?: trRaw("Detalhes mantidos só no aparelho — o servidor não respondeu (verifique sua internet)."))
         }
     }
 
@@ -213,7 +215,7 @@ class StreamManager(
             streamId = created.id
         }
         if (streamId.isNullOrEmpty() || streamId == "undefined" || streamId == "null") {
-            addToast(ToastType.Error, "ID de stream inválido.")
+            addToast(ToastType.Error, trRaw("ID de stream inválido."))
             return
         }
         try {
@@ -226,10 +228,10 @@ class StreamManager(
             if (res["success"] as? Boolean == true && stream != null) {
                 @Suppress("UNCHECKED_CAST")
                 _state.value = _state.value.copy(draftStream = draftFromMap(stream as Map<String, Any?>))
-                addToast(ToastType.Success, "Capa da live atualizada!")
+                addToast(ToastType.Success, trRaw("Capa da live atualizada!"))
             } else throw Exception("API failed to upload cover")
         } catch (e: Exception) {
-            addToast(ToastType.Error, "Falha ao alterar a capa.")
+            addToast(ToastType.Error, trRaw("Falha ao alterar a capa."))
         }
     }
 
@@ -244,9 +246,9 @@ class StreamManager(
             onJoinStream(DraftStreamer(
                 id = inviteData["streamId"]?.toString() ?: "",
                 hostId = inviteData["hostId"]?.toString() ?: "",
-                location = "Privada",
-                time = "Ao Vivo",
-                message = "Sala Privada",
+                location = trRaw("Privada"),
+                time = trRaw("Ao Vivo"),
+                message = trRaw("Sala Privada"),
                 tags = listOf("private"),
                 isPrivate = true,
             ))
@@ -291,23 +293,23 @@ class StreamManager(
                     created.copy(
                         name = s.streamTitle.ifEmpty { created.name.ifEmpty { registered.name } },
                         avatar = currentUserAvatar.ifEmpty { created.avatar.ifEmpty { registered.avatar } },
-                        location = currentUserCountry.ifEmpty { created.location.ifEmpty { registered.location.ifEmpty { "Global" } } },
-                        time = "Ao Vivo",
+                        location = currentUserCountry.ifEmpty { created.location.ifEmpty { registered.location.ifEmpty { trRaw("Global") } } },
+                        time = trRaw("Ao Vivo"),
                         isLive = true,
                         streamStatus = "active",
                         startTime = System.currentTimeMillis(),
                     )
                 } else {
                     // último fallback local
-                    addToast(ToastType.Error, "Servidor não respondeu — live aberta só localmente (pode não aparecer na lista).")
+                    addToast(ToastType.Error, trRaw("Servidor não respondeu — live aberta só localmente (pode não aparecer na lista)."))
                     val key = "stream_$currentUserId"
                     DraftStreamer(
                         id = currentUserId,
                         hostId = currentUserId,
-                        name = s.streamTitle.ifEmpty { "Live de $currentUserName" },
+                        name = s.streamTitle.ifEmpty { trRaw("Live de $currentUserName") },
                         avatar = currentUserAvatar,
-                        location = currentUserCountry.ifEmpty { "Global" },
-                        time = "Ao Vivo",
+                        location = currentUserCountry.ifEmpty { trRaw("Global") },
+                        time = trRaw("Ao Vivo"),
                         message = s.streamDescription,
                         tags = listOf(s.selectedCategoryKey.ifEmpty { "popular" }),
                         isLive = true,
@@ -329,7 +331,7 @@ class StreamManager(
             onStartStream(s.draftStream ?: DraftStreamer(
                 id = currentUserId,
                 hostId = currentUserId,
-                name = s.streamTitle.ifEmpty { "Live de $currentUserName" },
+                name = s.streamTitle.ifEmpty { trRaw("Live de $currentUserName") },
                 avatar = currentUserAvatar,
                 isLive = true,
                 streamStatus = "active",

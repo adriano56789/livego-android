@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,11 +40,11 @@ fun ResolutionPanel(
                 .clickable(enabled = false) {}
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Qualidade", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(trRaw("Qualidade"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 CloseIcon(Modifier.size(20.dp).clickable { onClose() }, tint = Color(0xFF9CA3AF))
             }
             Spacer(Modifier.height(8.dp))
-            Text("Escolha a resolução do vídeo da transmissão.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+            Text(trRaw("Escolha a resolução do vídeo da transmissão."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
             Spacer(Modifier.height(24.dp))
             options.forEach { res ->
                 val selected = currentResolution == res || (res == "480p" && currentResolution.isEmpty())

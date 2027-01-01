@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +47,7 @@ fun EndStreamSummaryScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceAround
     ) {
-        Text("Transmissão encerrada", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+        Text(trRaw("Transmissão encerrada"), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
@@ -79,16 +81,16 @@ fun EndStreamSummaryScreen(
 
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 384.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                StatItem("${data.viewers}", "Visualizações")
-                StatItem(formatDuration(data.duration), "Duração")
+                StatItem("${data.viewers}", trRaw("Visualizações"))
+                StatItem(formatDuration(data.duration), trRaw("Duração"))
             }
             Spacer(Modifier.height(32.dp))
-            StatItem("${data.coins}", "Moedas", primary = true, modifier = Modifier.align(Alignment.CenterHorizontally))
+            StatItem("${data.coins}", trRaw("Moedas"), primary = true, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(32.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                StatItem("+${data.followers}", "Seguidores")
-                StatItem("+${data.members}", "Membros")
-                StatItem("+${data.fans}", "Fãs")
+                StatItem("+${data.followers}", trRaw("Seguidores"))
+                StatItem("+${data.members}", trRaw("Membros"))
+                StatItem("+${data.fans}", trRaw("Fãs"))
             }
         }
 
@@ -102,7 +104,7 @@ fun EndStreamSummaryScreen(
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("Voltar ao início", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Voltar ao início"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

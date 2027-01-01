@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,17 +67,17 @@ fun PWAInstallBanner(
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Instale o App LiveGo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Instale o App LiveGo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Adicione à tela inicial para uma experiência completa — notificações, câmera e muito mais.",
+                        trRaw("Adicione à tela inicial para uma experiência completa — notificações, câmera e muito mais."),
                         color = Color(0xFF9CA3AF), fontSize = 12.sp, lineHeight = 16.sp
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("⚡ Mais rápido", "📺 Tela cheia", "🔔 Notificações").forEach { chip ->
                             Text(
-                                chip, color = Color(0xFFD1D5DB), fontSize = 10.sp,
+                                trRaw(chip), color = Color(0xFFD1D5DB), fontSize = 10.sp,
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.05f))
@@ -93,7 +95,7 @@ fun PWAInstallBanner(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (installing) "Instalando..." else "Instalar agora", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(if (installing) trRaw("Instalando...") else trRaw("Instalar agora"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

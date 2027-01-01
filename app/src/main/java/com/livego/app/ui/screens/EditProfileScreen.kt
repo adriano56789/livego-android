@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,9 +44,9 @@ fun EditProfileScreen(
 ) {
     var editingField by remember { mutableStateOf<String?>(null) }
     val fields = listOf(
-        "name" to "Apelido", "gender" to "Gênero", "birthday" to "Aniversário",
-        "bio" to "Apresentar-se", "residence" to "Residência atual",
-        "emotional_status" to "Estado emocional", "tags" to "Tags", "profession" to "Profissão"
+        "name" to trRaw("Apelido"), "gender" to trRaw("Gênero"), "birthday" to trRaw("Aniversário"),
+        "bio" to trRaw("Apresentar-se"), "residence" to trRaw("Residência atual"),
+        "emotional_status" to trRaw("Estado emocional"), "tags" to trRaw("Tags"), "profession" to trRaw("Profissão")
     )
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
@@ -58,9 +60,9 @@ fun EditProfileScreen(
                 Box(Modifier.clickable { onBack() }.padding(4.dp)) {
                     BackIcon(Modifier.size(24.dp), tint = Color.White)
                 }
-                Text("Editar o perfil", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(trRaw("Editar o perfil"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text(
-                    if (isSaving) "Salvando..." else "Concluir",
+                    if (isSaving) trRaw("Salvando...") else trRaw("Concluir"),
                     color = Color(0xFF9333EA),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -81,7 +83,7 @@ fun EditProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     InfoIcon(Modifier.size(20.dp), tint = Color(0xFF9333EA))
-                    Text("Faça upload de fotos reais e nítidas, deixe o destino começar no avatar da beleza", color = Color(0xFFD4D4D8), fontSize = 13.sp)
+                    Text(trRaw("Faça upload de fotos reais e nítidas, deixe o destino começar no avatar da beleza"), color = Color(0xFFD4D4D8), fontSize = 13.sp)
                 }
 
                 // grade de fotos 4 colunas
@@ -117,7 +119,7 @@ fun EditProfileScreen(
                                             }
                                         }
                                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.6f)).padding(vertical = 2.dp)) {
-                                            Text("Retrato", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            Text(trRaw("Retrato"), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                         }
                                         Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f))) {
                                             BrazilFlagIcon(Modifier.fillMaxSize().padding(2.dp))
@@ -136,7 +138,7 @@ fun EditProfileScreen(
                         Spacer(Modifier.height(8.dp))
                     }
                 }
-                Text("${photos.size}/8 Clique para ver e apagar imagens", color = Color(0xFF71717A), fontSize = 11.sp, modifier = Modifier.padding(bottom = 16.dp))
+                Text(trRaw("${photos.size}/8 Clique para ver e apagar imagens"), color = Color(0xFF71717A), fontSize = 11.sp, modifier = Modifier.padding(bottom = 16.dp))
 
                 // linhas editáveis
                 Column(Modifier.padding(bottom = 32.dp)) {
@@ -152,7 +154,7 @@ fun EditProfileScreen(
                             Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    values[key]?.ifEmpty { null } ?: "Não especificado",
+                                    values[key]?.ifEmpty { null } ?: trRaw("Não especificado"),
                                     color = Color(0xFF71717A), fontSize = 14.sp,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.widthIn(max = 180.dp)
@@ -239,7 +241,7 @@ private fun EditFieldModal(
                         value = value, onValueChange = { value = it },
                         modifier = Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2C2C2E)).border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(6.dp)).padding(12.dp),
                         textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
-                        decorationBox = { inner -> Box { if (value.isEmpty()) Text("Digite...", color = Color(0xFF6B7280), fontSize = 16.sp); inner() } }
+                        decorationBox = { inner -> Box { if (value.isEmpty()) Text(trRaw("Digite..."), color = Color(0xFF6B7280), fontSize = 16.sp); inner() } }
                     )
                 }
                 else -> {
@@ -248,7 +250,7 @@ private fun EditFieldModal(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF2C2C2E)).border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
                         textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
                         singleLine = true,
-                        decorationBox = { inner -> Box { if (value.isEmpty()) Text("Digite...", color = Color(0xFF6B7280), fontSize = 16.sp); inner() } }
+                        decorationBox = { inner -> Box { if (value.isEmpty()) Text(trRaw("Digite..."), color = Color(0xFF6B7280), fontSize = 16.sp); inner() } }
                     )
                 }
             }
@@ -256,11 +258,11 @@ private fun EditFieldModal(
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF4B5563)).clickable { onClose() }.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                    Text("Cancelar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Cancelar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF9333EA)).clickable { onSave(if (isGender) gender else value) }.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                    Text("Salvar", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(trRaw("Salvar"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +37,7 @@ fun GanhosDisplay(earnings: Double, modifier: Modifier = Modifier) {
             .background(Color(0xFF141316), RoundedCornerShape(24.dp))
             .padding(horizontal = 20.dp, vertical = 24.dp)
     ) {
-        Text("Disponível para saque", color = Color(0xFF8A8894), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(trRaw("Disponível para saque"), color = Color(0xFF8A8894), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             GoldCoinWithGIcon(modifier = Modifier.size(width = 50.dp, height = 55.dp))
@@ -50,7 +52,7 @@ fun GanhosDisplay(earnings: Double, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "GANHOS",
+            trRaw("GANHOS"),
             color = Color(0xFF3B3A40),
             fontSize = 11.sp,
             fontWeight = FontWeight.Black,

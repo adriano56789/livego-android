@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -53,7 +55,7 @@ fun ConnectionQualityIndicator(
         }
         if (isLost) {
             Spacer(Modifier.width(4.dp))
-            Text("Reconectando", color = Color(0xFFF87171), fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Text(trRaw("Reconectando"), color = Color(0xFFF87171), fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
         }
     }
 }

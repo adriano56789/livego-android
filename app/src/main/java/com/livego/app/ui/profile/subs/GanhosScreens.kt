@@ -1,5 +1,7 @@
 package com.livego.app.ui.profile.subs
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,10 +51,10 @@ private data class GanhosCurrency(
     val payMethod: String, // BRL | Dólar | Euro
 )
 
-private val GANHOS_CURRENCIES = listOf(
-    GanhosCurrency("BRL", "Pix (BRL)", "Pix", "R$", "BRL"),
-    GanhosCurrency("USD", "Dólar (USD)", "USD", "US$", "Dólar"),
-    GanhosCurrency("EUR", "Euro (EUR)", "EUR", "€", "Euro"),
+private val GANHOS_CURRENCIES get() = listOf(
+    GanhosCurrency("BRL", trRaw("Pix (BRL)"), trRaw("Pix"), trRaw("R$"), "BRL"),
+    GanhosCurrency("USD", trRaw("Dólar (USD)"), "USD", "US$", trRaw("Dólar")),
+    GanhosCurrency("EUR", trRaw("Euro (EUR)"), "EUR", "€", trRaw("Euro")),
 )
 
 @Composable
@@ -93,7 +95,7 @@ fun GanhosTab(onConfigure: () -> Unit) {
     // Método de saque ativo — Equador/Filipinas paga só em USD via banco (igual web)
     val wmMethod = (withdrawalMethod?.get("method") ?: "").toString()
     val isBankTransfer = wmMethod == "bank_ec" || wmMethod == "bank_ph"
-    val bankCountryLabel = if (wmMethod == "bank_ph") "Filipinas" else "Equador"
+    val bankCountryLabel = if (wmMethod == "bank_ph") trRaw("Filipinas") else trRaw("Equador")
     val visibleCurrencies = if (isBankTransfer)
         GANHOS_CURRENCIES.filter { it.code == "USD" } else GANHOS_CURRENCIES
     val activeCurrency = visibleCurrencies.firstOrNull { it.code == selectedCurrency }
@@ -217,7 +219,7 @@ fun GanhosTab(onConfigure: () -> Unit) {
                         )
                         val url = res["url"] as? String
                         if (res["alreadyConnected"] == true) {
-                            msg = "Sua conta PandaBlue já está ativa!"
+                            msg = trRaw("Sua conta PandaBlue já está ativa!")
                             try {
                                 connectStatus = ApiClient.api.pandaConnectStatus()
                             } catch (_: Exception) {}
@@ -228,13 +230,13 @@ fun GanhosTab(onConfigure: () -> Unit) {
                                     android.net.Uri.parse(url),
                                 )
                             )
-                            msg = "Complete o cadastro na PandaBlue em nova aba. Assim que for aprovado, seus saques serão pagos na sua conta."
+                            msg = trRaw("Complete o cadastro na PandaBlue em nova aba. Assim que for aprovado, seus saques serão pagos na sua conta.")
                         } else {
                             msg = (res["details"] as? String) ?: (res["error"] as? String)
-                                ?: "Onboarding PandaBlue indisponível no momento."
+                                ?: trRaw("Onboarding PandaBlue indisponível no momento.")
                         }
                     } catch (_: Exception) {
-                        msg = "Não foi possível abrir o cadastro PandaBlue."
+                        msg = trRaw("Não foi possível abrir o cadastro PandaBlue.")
                     }
                     isLoadingConnect = false
                 }
@@ -251,20 +253,20 @@ fun GanhosTab(onConfigure: () -> Unit) {
         Button(
             onClick = {
                 if (displayAmount <= 0 || displayAmount > availableDiamonds.toInt()) {
-                    msg = "Valor de saque inválido."; return@Button
+                    msg = trRaw("Valor de saque inválido."); return@Button
                 }
                 if (needsConnect && !connectReady) {
                     msg = if (isBankTransfer)
-                        "Configure sua conta bancária de $bankCountryLabel para sacar em ${activeCurrency.short}."
+                        trRaw("Configure sua conta bancária de $bankCountryLabel para sacar em ${activeCurrency.short}.")
                     else
-                        "Cadastre sua chave Pix e CPF para sacar em ${activeCurrency.short}."
+                        trRaw("Cadastre sua chave Pix e CPF para sacar em ${activeCurrency.short}.")
                     return@Button
                 }
                 if (!needsConnect && !connectReady && withdrawalMethod == null) {
                     msg = if (isBankTransfer)
-                        "Configure sua conta bancária de $bankCountryLabel primeiro."
+                        trRaw("Configure sua conta bancária de $bankCountryLabel primeiro.")
                     else
-                        "Cadastre sua chave Pix e CPF nos dados cadastrais primeiro."
+                        trRaw("Cadastre sua chave Pix e CPF nos dados cadastrais primeiro.")
                     onConfigure()
                     return@Button
                 }
@@ -283,12 +285,12 @@ fun GanhosTab(onConfigure: () -> Unit) {
                         )
                         if (res["success"] == true) {
                             val net = num((res["quote"] as? Map<*, *>)?.get("local_net"))
-                            msg = "Saque de ${fmtMoney(net, activeCurrency.symbol)} confirmado! Saldo zerado." +
+                            msg = trRaw("Saque de ${fmtMoney(net, activeCurrency.symbol)} confirmado! Saldo zerado.") +
                                 (res["statusNote"]?.let { " $it" }
                                     ?: if (isBankTransfer)
-                                        " O valor será pago na sua conta bancária de $bankCountryLabel."
-                                    else " O valor será pago direto na sua chave Pix.") +
-                                " ID: ${res["withdrawalId"] ?: ""}"
+                                        trRaw(" O valor será pago na sua conta bancária de $bankCountryLabel.")
+                                    else trRaw(" O valor será pago direto na sua chave Pix.")) +
+                                trRaw(" ID: ${res["withdrawalId"] ?: ""}")
                             withdrawAmount = ""
                             quote = null
                             // Recarrega saldo
@@ -298,10 +300,10 @@ fun GanhosTab(onConfigure: () -> Unit) {
                                 earnings = e["data"] as? Map<String, Any?> ?: e
                             } catch (_: Exception) {}
                         } else {
-                            msg = (res["error"] as? String) ?: "Falha na solicitação de saque."
+                            msg = (res["error"] as? String) ?: trRaw("Falha na solicitação de saque.")
                         }
                     } catch (_: Exception) {
-                        msg = "Falha na solicitação de saque."
+                        msg = trRaw("Falha na solicitação de saque.")
                     }
                     isWithdrawing = false
                 }
@@ -312,8 +314,8 @@ fun GanhosTab(onConfigure: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7A3BE9)),
         ) {
             Text(
-                if (isWithdrawing) "Processando..."
-                else "Confirmar Saque (${activeCurrency.short})",
+                if (isWithdrawing) trRaw("Processando...")
+                else trRaw("Confirmar Saque (${activeCurrency.short})"),
                 color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black,
             )
         }
@@ -338,7 +340,7 @@ private fun GanhosBalanceSection(
             .background(Color(0xFF141316)).padding(20.dp),
     ) {
         Text(
-            "Disponível para saque", color = Color(0xFF8A8894),
+            trRaw("Disponível para saque"), color = Color(0xFF8A8894),
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
         )
@@ -357,7 +359,7 @@ private fun GanhosBalanceSection(
             )
         }
         Text(
-            "GANHOS", color = Color(0xFF3B3A40), fontSize = 11.sp,
+            trRaw("GANHOS"), color = Color(0xFF3B3A40), fontSize = 11.sp,
             fontWeight = FontWeight.Black, letterSpacing = 2.sp,
             modifier = Modifier.align(Alignment.End).padding(end = 8.dp, top = 4.dp),
         )
@@ -371,16 +373,16 @@ private fun GanhosBalanceSection(
                 .background(Color(0xFF141316)).padding(16.dp),
         ) {
             Text(
-                "VALOR EM CADA MOEDA", color = Color(0xFF5C5966), fontSize = 10.sp,
+                trRaw("VALOR EM CADA MOEDA"), color = Color(0xFF5C5966), fontSize = 10.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                 modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
             )
-            GanhosValueRow("🇧🇷 Real (BRL)", gFmt(gNum(earnings?.get("brl_value")), "R$"))
+            GanhosValueRow("🇧🇷 Real (BRL)", gFmt(gNum(earnings?.get("brl_value")), trRaw("R$")))
             GanhosValueRow("🇪🇨 Dólar (USD)", gFmt(gNum(earnings?.get("usd_value")), "US$"))
             GanhosValueRow("🇵🇭 Euro (EUR)", gFmt(gNum(earnings?.get("eur_value")), "€"))
             earnings?.get("conversion_rate")?.let {
                 Text(
-                    "Taxa: ${gStr(it)} · ${gStr(earnings?.get("rate_source"))}",
+                    trRaw("Taxa: ${gStr(it)} · ${gStr(earnings?.get("rate_source"))}"),
                     color = Color(0xFF5C5966), fontSize = 10.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 10.dp),
                 )
@@ -397,11 +399,11 @@ private fun GanhosBalanceSection(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Text(
-                "🔒 ${"%,d".format(lockedDiamonds.toInt())} diamantes sob análise",
+                trRaw("🔒 ${"%,d".format(lockedDiamonds.toInt())} diamantes sob análise"),
                 color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black,
             )
             Text(
-                "Parte dos seus ganhos está retida preventivamente (estorno/anti-fraude) por até 7 dias. Sem chargeback comprovado, o valor é liberado automaticamente.",
+                trRaw("Parte dos seus ganhos está retida preventivamente (estorno/anti-fraude) por até 7 dias. Sem chargeback comprovado, o valor é liberado automaticamente."),
                 color = Color(0xFFA1A1AA), fontSize = 11.sp,
             )
         }
@@ -414,11 +416,11 @@ private fun GanhosBalanceSection(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Text(
-                "⚠️ Débito de chargeback: ${"%,d".format(debt.toInt())} diamantes",
+                trRaw("⚠️ Débito de chargeback: ${"%,d".format(debt.toInt())} diamantes"),
                 color = Color(0xFFFDA4AF), fontSize = 12.sp, fontWeight = FontWeight.Black,
             )
             Text(
-                "Existe um estorno por fraude em aberto. O valor será descontado dos seus futuros ganhos até quitar.",
+                trRaw("Existe um estorno por fraude em aberto. O valor será descontado dos seus futuros ganhos até quitar."),
                 color = Color(0xFFA1A1AA), fontSize = 11.sp,
             )
         }
@@ -433,7 +435,7 @@ private fun GanhosCurrencySection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "MOEDA DO SAQUE", color = Color(0xFF8A8894), fontSize = 11.sp,
+            trRaw("MOEDA DO SAQUE"), color = Color(0xFF8A8894), fontSize = 11.sp,
             fontWeight = FontWeight.Black, letterSpacing = 1.sp,
             modifier = Modifier.padding(start = 4.dp),
         )
@@ -465,7 +467,7 @@ private fun GanhosCurrencySection(
             }
         }
         Text(
-            "Escolha a moeda do saque. O valor será convertido automaticamente e pago via PandaBlue (Pix no Brasil, conta bancária no Equador).",
+            trRaw("Escolha a moeda do saque. O valor será convertido automaticamente e pago via PandaBlue (Pix no Brasil, conta bancária no Equador)."),
             color = Color(0xFF5C5966), fontSize = 10.sp,
         )
     }
@@ -479,7 +481,7 @@ private fun GanhosAmountSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "VALOR DO SAQUE", color = Color(0xFF8A8894), fontSize = 11.sp,
+            trRaw("VALOR DO SAQUE"), color = Color(0xFF8A8894), fontSize = 11.sp,
             fontWeight = FontWeight.Black, letterSpacing = 1.sp,
             modifier = Modifier.padding(start = 4.dp),
         )
@@ -487,7 +489,7 @@ private fun GanhosAmountSection(
             OutlinedTextField(
                 value = withdrawAmount,
                 onValueChange = onAmountChange,
-                placeholder = { Text("Digite a quantidade de diamantes", color = Color(0xFF4B5563), fontSize = 16.sp) },
+                placeholder = { Text(trRaw("Digite a quantidade de diamantes"), color = Color(0xFF4B5563), fontSize = 16.sp) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
@@ -508,13 +510,13 @@ private fun GanhosAmountSection(
                 contentPadding = PaddingValues(horizontal = 20.dp),
             ) {
                 Text(
-                    "TOTAL", color = Color(0xFF7A3BE9), fontSize = 13.sp,
+                    trRaw("TOTAL"), color = Color(0xFF7A3BE9), fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                 )
             }
         }
         Text(
-            "💰 O saque limpa TODO o seu saldo de diamantes de uma vez — nada fica sobrando.",
+            trRaw("💰 O saque limpa TODO o seu saldo de diamantes de uma vez — nada fica sobrando."),
             color = Color(0xFF5C5966), fontSize = 10.sp,
         )
     }
@@ -550,7 +552,7 @@ private fun GanhosQuoteSection(
                     strokeWidth = 2.dp,
                 )
                 Text(
-                    "Calculando...", color = Color(0xFF5C5966),
+                    trRaw("Calculando..."), color = Color(0xFF5C5966),
                     fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -563,11 +565,11 @@ private fun GanhosQuoteSection(
                 .let { if (it == 0.0) gNum(quote?.get("provider_fee_brl")) else it }
                 .let { if (it == 0.0) gNum(quote?.get("stripe_fee_brl")) else it }
             val localNet = gNum(quote?.get("local_net")).let { if (it == 0.0) gNum(quote?.get("net_brl")) else it }
-            QuoteRow("Valor Bruto ($short)", gFmt(localGross, sym))
+            QuoteRow(trRaw("Valor Bruto ($short)"), gFmt(localGross, sym))
             Spacer(Modifier.height(16.dp))
-            QuoteRow("Taxa da Plataforma (20%)", "- ${gFmt(localPlat, sym)}", Color(0xFFD97745))
+            QuoteRow(trRaw("Taxa da Plataforma (20%)"), "- ${gFmt(localPlat, sym)}", Color(0xFFD97745))
             Spacer(Modifier.height(16.dp))
-            QuoteRow("Taxa do provedor (paga por você)", "- ${gFmt(localProv, sym)}", Color(0xFFD97745))
+            QuoteRow(trRaw("Taxa do provedor (paga por você)"), "- ${gFmt(localProv, sym)}", Color(0xFFD97745))
             quote?.get("note")?.let {
                 Text(
                     gStr(it), color = Color(0xFF5C5966), fontSize = 10.sp,
@@ -580,7 +582,7 @@ private fun GanhosQuoteSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Você Recebe ($short)", color = Color.White,
+                    trRaw("Você Recebe ($short)"), color = Color.White,
                     fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
                 )
                 Spacer(Modifier.weight(1f))
@@ -600,7 +602,7 @@ private fun GanhosMethodSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "MÉTODO DE SAQUE", color = Color(0xFF8A8894), fontSize = 11.sp,
+            trRaw("MÉTODO DE SAQUE"), color = Color(0xFF8A8894), fontSize = 11.sp,
             fontWeight = FontWeight.Black, letterSpacing = 1.sp,
             modifier = Modifier.padding(start = 4.dp),
         )
@@ -622,7 +624,7 @@ private fun GanhosMethodSection(
             )
         }
         Text(
-            "Recebimento via PandaBlue: saques pagos na chave Pix (Brasil) ou na conta bancária do Equador (USD), conforme o método configurado.",
+            trRaw("Recebimento via PandaBlue: saques pagos na chave Pix (Brasil) ou na conta bancária do Equador (USD), conforme o método configurado."),
             color = Color(0xFF5C5966), fontSize = 10.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -648,17 +650,17 @@ private fun GanhosPandaSection(
                     .padding(16.dp),
             ) {
                 Text(
-                    if (hasSubmerchant) "Conta PandaBlue em análise"
-                    else "Receba seus saques na sua conta PandaBlue",
+                    if (hasSubmerchant) trRaw("Conta PandaBlue em análise")
+                    else trRaw("Receba seus saques na sua conta PandaBlue"),
                     color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black,
                 )
                 Text(
                     if (hasSubmerchant)
-                        "Sua conta PandaBlue foi criada e está em análise. Assim que for ativada, os saques serão pagos automaticamente na conta que você cadastrou lá — sem precisar informar dados bancários aqui."
+                        trRaw("Sua conta PandaBlue foi criada e está em análise. Assim que for ativada, os saques serão pagos automaticamente na conta que você cadastrou lá — sem precisar informar dados bancários aqui.")
                     else if (hasPixKey)
-                        "Você já tem chave Pix salva. Recomendado: crie sua conta PandaBlue — os saques passam a ser pagos direto na conta bancária que você cadastrar lá, com a comissão de 20% repassada automaticamente à plataforma."
+                        trRaw("Você já tem chave Pix salva. Recomendado: crie sua conta PandaBlue — os saques passam a ser pagos direto na conta bancária que você cadastrar lá, com a comissão de 20% repassada automaticamente à plataforma.")
                     else
-                        "Crie sua conta PandaBlue pelo botão abaixo — é lá que você cadastra seus dados de recebimento uma única vez. Depois, todo saque é pago automaticamente na sua conta, sem aprovação manual. O app continua mostrando apenas o saldo em diamantes.",
+                        trRaw("Crie sua conta PandaBlue pelo botão abaixo — é lá que você cadastra seus dados de recebimento uma única vez. Depois, todo saque é pago automaticamente na sua conta, sem aprovação manual. O app continua mostrando apenas o saldo em diamantes."),
                     color = Color(0xFFA1A1AA), fontSize = 11.sp,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -670,7 +672,7 @@ private fun GanhosPandaSection(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A3FFC)),
                 ) {
                     Text(
-                        "🏦 " + (if (hasSubmerchant) "Reabrir cadastro PandaBlue" else "Cadastrar conta PandaBlue"),
+                        "🏦 " + (if (hasSubmerchant) trRaw("Reabrir cadastro PandaBlue") else trRaw("Cadastrar conta PandaBlue")),
                         color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
                     )
                 }
@@ -679,13 +681,13 @@ private fun GanhosPandaSection(
                         onClick = onConfigure,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("ou use apenas chave Pix (sem conta PandaBlue)", color = Color(0xFF8A8894), fontSize = 12.sp)
+                        Text(trRaw("ou use apenas chave Pix (sem conta PandaBlue)"), color = Color(0xFF8A8894), fontSize = 12.sp)
                     }
                 }
                 if (connectStatus?.get("connected") == true &&
                     connectStatus?.get("payouts_enabled") != true && !hasSubmerchant) {
                     Text(
-                        "Finalize o cadastro na PandaBlue para liberar os saques.",
+                        trRaw("Finalize o cadastro na PandaBlue para liberar os saques."),
                         color = Color(0xFFD97745), fontSize = 11.sp,
                     )
                 }
@@ -703,16 +705,16 @@ private fun GanhosPandaSection(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(
-                        if (hasSubmerchant) "Conta PandaBlue ativa — saques automáticos"
-                        else "Recebimento liberado — saques automáticos",
+                        if (hasSubmerchant) trRaw("Conta PandaBlue ativa — saques automáticos")
+                        else trRaw("Recebimento liberado — saques automáticos"),
                         color = Color(0xFF6EE7B7), fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
                     )
                     Text(
                         if (hasSubmerchant)
-                            "Quando você confirmar o saque, a PandaBlue paga direto na conta bancária que você cadastrou lá. A comissão da plataforma (20%) é repassada separadamente."
+                            trRaw("Quando você confirmar o saque, a PandaBlue paga direto na conta bancária que você cadastrou lá. A comissão da plataforma (20%) é repassada separadamente.")
                         else
-                            "Quando você confirmar o saque, o valor é pago via PandaBlue direto na sua chave Pix (BRL, ou USD/EUR convertido). A comissão da plataforma (20%) fica retida separadamente na conta do LiveGo.",
+                            trRaw("Quando você confirmar o saque, o valor é pago via PandaBlue direto na sua chave Pix (BRL, ou USD/EUR convertido). A comissão da plataforma (20%) fica retida separadamente na conta do LiveGo."),
                         color = Color(0xFFA1A1AA), fontSize = 11.sp,
                     )
                 }
@@ -730,7 +732,7 @@ private fun GanhosPandaSection(
                     strokeWidth = 2.dp,
                 )
                 Text(
-                    " Consultando recebimento...", color = Color(0xFF5C5966),
+                    trRaw(" Consultando recebimento..."), color = Color(0xFF5C5966),
                     fontSize = 11.sp,
                 )
             }
@@ -764,7 +766,7 @@ private fun QuoteRow(label: String, value: String, valueColor: Color = Color.Whi
 
 /** Rótulo mascarado do método de saque — igual ao web (Pix: ***@dominio / Banco ****1234). */
 private fun maskedWithdrawalLabel(wm: Map<*, *>?): String {
-    if (wm == null) return "Configurar Método"
+    if (wm == null) return trRaw("Configurar Método")
     val method = (wm["method"] ?: "").toString()
     val details = wm["details"] as? Map<*, *>
     var masked = "***"
@@ -785,8 +787,8 @@ private fun maskedWithdrawalLabel(wm: Map<*, *>?): String {
         }
     }
     return when (method) {
-        "bank_ec" -> "Banco EC: $masked"
-        "bank_ph" -> "Banco PH: $masked"
-        else -> "Pix: $masked"
+        "bank_ec" -> trRaw("Banco EC: $masked")
+        "bank_ph" -> trRaw("Banco PH: $masked")
+        else -> trRaw("Pix: $masked")
     }
 }

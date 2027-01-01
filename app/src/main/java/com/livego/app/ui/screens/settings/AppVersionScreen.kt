@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,19 +37,19 @@ fun AppVersionScreen(
             Spacer(Modifier.height(48.dp))
             LiveGoLogo(Modifier.width(192.dp))
             Spacer(Modifier.height(8.dp))
-            Text("Versão atual do aplicativo", color = SettingsTextSecondary, fontSize = 14.sp)
+            Text(trRaw("Versão atual do aplicativo"), color = SettingsTextSecondary, fontSize = 14.sp)
 
             Spacer(Modifier.height(48.dp))
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                VersionRow("Versão atual", "v$currentVersion")
-                VersionRow("Versão mais recente", "v$latestVersion")
+                VersionRow(trRaw("Versão atual"), trRaw("v$currentVersion"))
+                VersionRow(trRaw("Versão mais recente"), trRaw("v$latestVersion"))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Status", color = Color(0xFF8E8E93), fontSize = 16.sp)
+                    Text(trRaw("Status"), color = Color(0xFF8E8E93), fontSize = 16.sp)
                     Text(
-                        if (hasUpdate) "Atualização disponível" else "Em dia",
+                        if (hasUpdate) trRaw("Atualização disponível") else trRaw("Em dia"),
                         color = if (hasUpdate) Color(0xFFFBBF24) else Color(0xFF4ADE80),
                         fontSize = 16.sp
                     )

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +67,7 @@ fun FooterNav(
             // VÍDEO
             NavTab(
                 icon = { VideoOutlineIcon(active = activeTab == WebNavTab.VIDEO) },
-                label = "VÍDEO",
+                label = trRaw("VÍDEO"),
                 active = activeTab == WebNavTab.VIDEO,
                 onClick = { onNavigate(WebNavTab.VIDEO) },
                 modifier = Modifier.weight(1f)
@@ -76,7 +78,7 @@ fun FooterNav(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    "AO VIVO",
+                    trRaw("AO VIVO"),
                     color = Color.Transparent,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -128,7 +130,7 @@ fun FooterNav(
                         }
                     }
                 },
-                label = "CHAT",
+                label = trRaw("CHAT"),
                 active = activeTab == WebNavTab.MESSAGES,
                 onClick = { onNavigate(WebNavTab.MESSAGES) },
                 modifier = Modifier.weight(1f)
@@ -152,7 +154,7 @@ fun FooterNav(
                         }
                     }
                 },
-                label = "PERFIL",
+                label = trRaw("PERFIL"),
                 active = activeTab == WebNavTab.PROFILE,
                 onClick = { onNavigate(WebNavTab.PROFILE) },
                 modifier = Modifier.weight(1f)

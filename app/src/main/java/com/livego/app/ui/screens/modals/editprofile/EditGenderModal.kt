@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.modals.editprofile
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,12 +31,12 @@ fun EditGenderModal(
     if (!isOpen) return
 
     val options = listOf(
-        "male" to "Masculino",
-        "female" to "Feminino",
-        "not_specified" to "Não especificado",
+        "male" to trRaw("Masculino"),
+        "female" to trRaw("Feminino"),
+        "not_specified" to trRaw("Não especificado"),
     )
 
-    EditProfileModalShell(title = "Gênero", onClose = onClose, modifier = modifier) {
+    EditProfileModalShell(title = trRaw("Gênero"), onClose = onClose, modifier = modifier) {
         options.forEach { (code, label) ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF2C2C2E))
@@ -51,7 +53,7 @@ fun EditGenderModal(
             Box(
                 Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF9333EA))
                     .clickable { onSave(value) }.padding(horizontal = 24.dp, vertical = 8.dp)
-            ) { Text("Salvar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(trRaw("Salvar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }

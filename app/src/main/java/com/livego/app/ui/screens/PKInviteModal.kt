@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,15 +75,15 @@ fun PKInviteModal(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (isCohost) "Dividir a tela?" else "Desafio de PK!",
+                    if (isCohost) trRaw("Dividir a tela?") else trRaw("Desafio de PK!"),
                     color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
                 val body = if (isCohost)
-                    "@${invite.inviterName} aceitou seu convite de co-host. Confirmar a divisão da tela?"
+                    trRaw("@${invite.inviterName} aceitou seu convite de co-host. Confirmar a divisão da tela?")
                 else
-                    "@${invite.inviterName} te desafiou para uma batalha. Deseja aceitar?"
+                    trRaw("@${invite.inviterName} te desafiou para uma batalha. Deseja aceitar?")
                 Text(body, color = Color(0xFF9CA3AF), fontSize = 13.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
 
@@ -101,11 +103,11 @@ fun PKInviteModal(
                             AvatarCircle(invite.inviterAvatar, "⚔️", Color(0xFFFF2D85))
                             Text(invite.inviterName, color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
-                        Text("VS", color = Color(0xFFFF2D55), fontSize = 15.sp, fontWeight = FontWeight.Black, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                        Text(trRaw("VS"), color = Color(0xFFFF2D55), fontSize = 15.sp, fontWeight = FontWeight.Black, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                             modifier = Modifier.padding(horizontal = 4.dp))
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                             AvatarCircle(invite.inviteeAvatar, "🎤", Color(0xFF38BDF8))
-                            Text(invite.inviteeName.ifEmpty { "Usuário" }, color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(invite.inviteeName.ifEmpty { trRaw("Usuário") }, color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 } else {
@@ -150,7 +152,7 @@ fun PKInviteModal(
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (isRejecting) "Recusando..." else "Recusar", color = Color(0xFFD1D5DB), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isRejecting) trRaw("Recusando...") else trRaw("Recusar"), color = Color(0xFFD1D5DB), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         modifier = Modifier
@@ -164,7 +166,7 @@ fun PKInviteModal(
                         if (isAccepting) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
-                            Text(if (isCohost) "Confirmar" else "Aceitar Desafio", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(if (isCohost) trRaw("Confirmar") else trRaw("Aceitar Desafio"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +47,7 @@ fun NotificationSettingsScreen(
             Box(Modifier.align(Alignment.CenterStart).size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 BackIcon(Modifier.size(24.dp), tint = Color.White)
             }
-            Text("Notificações", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
+            Text(trRaw("Notificações"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 44.dp))
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -58,34 +60,34 @@ fun NotificationSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Permissões de notificação", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Permissões de notificação"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Ative as notificações para receber alertas de lives, presentes e mensagens.", color = SettingsTextSecondary, fontSize = 13.sp)
+                        Text(trRaw("Ative as notificações para receber alertas de lives, presentes e mensagens."), color = SettingsTextSecondary, fontSize = 13.sp)
                     }
                     Box(Modifier.clip(RoundedCornerShape(50)).background(SettingsCyan).clickable { onRequestPermission() }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Ativar", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(trRaw("Ativar"), color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             SettingsCard {
-                SettingsNavRow(label = "Notificações push", value = if (pushNotificationsEnabled) "Ativadas" else "Desativadas", onClick = { onTogglePush(!pushNotificationsEnabled) }, showChevron = false)
+                SettingsNavRow(label = trRaw("Notificações push"), value = if (pushNotificationsEnabled) trRaw("Ativadas") else trRaw("Desativadas"), onClick = { onTogglePush(!pushNotificationsEnabled) }, showChevron = false)
                 RowDivider()
-                SettingsNavRow(label = "Notificações por e-mail", value = if (emailNotificationsEnabled) "Ativadas" else "Desativadas", onClick = { onToggleEmail(!emailNotificationsEnabled) }, showChevron = false)
+                SettingsNavRow(label = trRaw("Notificações por e-mail"), value = if (emailNotificationsEnabled) trRaw("Ativadas") else trRaw("Desativadas"), onClick = { onToggleEmail(!emailNotificationsEnabled) }, showChevron = false)
             }
 
             SettingsCard {
-                ToggleRow("Som das notificações", soundEnabled, onToggleSound)
+                ToggleRow(trRaw("Som das notificações"), soundEnabled, onToggleSound)
                 RowDivider()
-                ToggleRow("Vibração", vibrationEnabled, onToggleVibration)
+                ToggleRow(trRaw("Vibração"), vibrationEnabled, onToggleVibration)
             }
 
             SettingsCard {
-                ToggleRow("Início de transmissões", liveStartNotifications, onToggleLiveStart)
+                ToggleRow(trRaw("Início de transmissões"), liveStartNotifications, onToggleLiveStart)
                 RowDivider()
-                ToggleRow("Recebimento de presentes", giftNotifications, onToggleGifts)
+                ToggleRow(trRaw("Recebimento de presentes"), giftNotifications, onToggleGifts)
                 RowDivider()
-                ToggleRow("Mensagens de chat", chatNotifications, onToggleChat)
+                ToggleRow(trRaw("Mensagens de chat"), chatNotifications, onToggleChat)
             }
         }
     }

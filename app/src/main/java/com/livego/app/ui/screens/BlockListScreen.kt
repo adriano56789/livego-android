@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,7 +38,7 @@ fun BlockListScreen(
         // header
         Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             BackIcon(modifier = Modifier.align(Alignment.CenterStart).size(24.dp).clickable { onClose() })
-            Text("Lista de Bloqueio", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            Text(trRaw("Lista de Bloqueio"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center))
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F2937)))
@@ -56,9 +58,9 @@ fun BlockListScreen(
                         BlockIcon(modifier = Modifier.size(48.dp), tint = Color(0xFF6B7280))
                     }
                     Spacer(Modifier.height(24.dp))
-                    Text("Nenhum usuário bloqueado", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("Nenhum usuário bloqueado"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Você pode bloquear usuários no perfil deles ou em uma live.", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                    Text(trRaw("Você pode bloquear usuários no perfil deles ou em uma live."), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                 }
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(users, key = { it.id }) { user ->
@@ -77,7 +79,7 @@ fun BlockListScreen(
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(user.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                                Text("ID: ${user.id}", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                                Text(trRaw("ID: ${user.id}"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                             }
                             Box(
                                 modifier = Modifier
@@ -86,7 +88,7 @@ fun BlockListScreen(
                                     .clickable { onUnblockUser(user) }
                                     .padding(horizontal = 16.dp, vertical = 6.dp)
                             ) {
-                                Text("Desbloquear", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(trRaw("Desbloquear"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

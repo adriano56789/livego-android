@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +132,7 @@ object AppShellBridge {
                 InAppNotificationType.PRIVATE_INVITE -> {
                     val targetId = d_str(n.data, "streamId")
                     if (targetId.isEmpty()) {
-                        addToast("Convite inválido", ToastType.ERROR); return@launch
+                        addToast(trRaw("Convite inválido"), ToastType.ERROR); return@launch
                     }
                     if (targetId.startsWith("voice_")) {
                         navController?.navigate(Routes.voiceRoom(targetId))
@@ -155,7 +157,7 @@ object AppShellBridge {
                                 "inviteId" to inviteId, "response" to "declined",
                             ))
                         }
-                        addToast("Convite recusado", ToastType.INFO)
+                        addToast(trRaw("Convite recusado"), ToastType.INFO)
                     } catch (_: Exception) {}
                 }
                 InAppNotificationType.CALL_INVITE -> {
@@ -166,7 +168,7 @@ object AppShellBridge {
                                 "invitationId" to invitationId, "response" to "decline",
                             ))
                         }
-                        addToast("Chamada recusada", ToastType.INFO)
+                        addToast(trRaw("Chamada recusada"), ToastType.INFO)
                     } catch (_: Exception) {}
                 }
                 else -> {}
@@ -191,16 +193,16 @@ object AppShellBridge {
                     ))
                 }
                 addToast(
-                    if (isCohost) "Aceitando convite de co-host…" else "Aceitando desafio de PK!",
+                    if (isCohost) trRaw("Aceitando convite de co-host…") else trRaw("Aceitando desafio de PK!"),
                     ToastType.INFO,
                 )
                 if (streamId.isNotEmpty()) {
                     navController?.navigate(Routes.stream(streamId))
                 } else {
-                    addToast("Convite aceito", ToastType.SUCCESS)
+                    addToast(trRaw("Convite aceito"), ToastType.SUCCESS)
                 }
             } catch (_: Exception) {
-                addToast("Falha ao aceitar convite", ToastType.ERROR)
+                addToast(trRaw("Falha ao aceitar convite"), ToastType.ERROR)
             }
         }
     }
@@ -211,11 +213,11 @@ object AppShellBridge {
         val hostId = d_str(d, "hostId")
         val streamId = d_str(d, "streamId")
         val ctx = appContext ?: run {
-            addToast("Contexto indisponível", ToastType.ERROR); return
+            addToast(trRaw("Contexto indisponível"), ToastType.ERROR); return
         }
         kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
             try {
-                addToast("Aceitando chamada…", ToastType.INFO)
+                addToast(trRaw("Aceitando chamada…"), ToastType.INFO)
                 if (invitationId.isNotEmpty()) {
                     ApiClient.api.callRespond(mapOf(
                         "invitationId" to invitationId, "response" to "accept",
@@ -226,10 +228,10 @@ object AppShellBridge {
                 if (streamId.isNotEmpty()) {
                     navController?.navigate(Routes.stream(streamId))
                 } else {
-                    addToast("Chamada aceita", ToastType.SUCCESS)
+                    addToast(trRaw("Chamada aceita"), ToastType.SUCCESS)
                 }
             } catch (_: Exception) {
-                addToast("Falha ao aceitar chamada", ToastType.ERROR)
+                addToast(trRaw("Falha ao aceitar chamada"), ToastType.ERROR)
             }
         }
     }
@@ -250,11 +252,11 @@ object AppShellBridge {
                     ))
                 }
                 addToast(
-                    if (isCohost) "Aguardando confirmação do co-host…" else "Batalha PK iniciada!",
+                    if (isCohost) trRaw("Aguardando confirmação do co-host…") else trRaw("Batalha PK iniciada!"),
                     ToastType.INFO,
                 )
             } catch (_: Exception) {
-                addToast("Falha ao aceitar", ToastType.ERROR)
+                addToast(trRaw("Falha ao aceitar"), ToastType.ERROR)
             } finally {
                 pkInviteAction = null
                 state.activePKInvite = null
@@ -277,7 +279,7 @@ object AppShellBridge {
                         "inviteId" to inviteId, "response" to "declined",
                     ))
                 }
-                addToast("Convite recusado", ToastType.INFO)
+                addToast(trRaw("Convite recusado"), ToastType.INFO)
             } catch (_: Exception) {}
             pkInviteAction = null
             state.activePKInvite = null
@@ -372,7 +374,7 @@ fun PKInviteModalContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                if (isCohost) "Dividir a tela?" else "Desafio de PK!",
+                if (isCohost) trRaw("Dividir a tela?") else trRaw("Desafio de PK!"),
                 color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
@@ -380,7 +382,8 @@ fun PKInviteModalContent(
             Text(
                 buildString {
                     append("@").append(inviterName)
-                    append(if (isCohost) " aceitou — confirme a divisão da tela?" else " desafiou você para uma batalha PK. Aceita?")
+                    append(" ")
+                    append(if (isCohost) trRaw("aceitou — confirme a divisão da tela?") else trRaw("desafiou você para uma batalha PK. Aceita?"))
                 },
                 color = Color(0xFF9CA3AF), fontSize = 13.sp, textAlign = TextAlign.Center,
             )
@@ -403,7 +406,7 @@ fun PKInviteModalContent(
                         Spacer(Modifier.height(6.dp))
                         Text(inviterName, color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                    Text("VS", color = Color(0xFFFF2D55), fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 8.dp))
+                    Text(trRaw("VS"), color = Color(0xFFFF2D55), fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 8.dp))
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         AvatarOrEmoji(inviteeAvatar, "🎤")
                         Spacer(Modifier.height(6.dp))
@@ -448,7 +451,7 @@ fun PKInviteModalContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (isRejecting) "Recusando…" else "Recusar",
+                        if (isRejecting) trRaw("Recusando…") else trRaw("Recusar"),
                         color = Color(0xFFD1D5DB), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                     )
                 }

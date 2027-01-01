@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,14 +45,14 @@ fun AddAccountScreen(
                 LiveGoLogo(modifier = Modifier.size(width = 64.dp, height = 38.dp))
             }
             Spacer(Modifier.height(40.dp))
-            Text("Fazer login", color = Color.White, fontSize = 30.sp)
+            Text(trRaw("Fazer login"), color = Color.White, fontSize = 30.sp)
             Spacer(Modifier.height(16.dp))
             Text(
-                "Use sua Conta do Google. Ela será adicionada a este dispositivo e vai estar disponível para outros apps do Google.",
+                trRaw("Use sua Conta do Google. Ela será adicionada a este dispositivo e vai estar disponível para outros apps do Google."),
                 color = Color(0xFFD1D5DB), fontSize = 16.sp
             )
             Spacer(Modifier.height(8.dp))
-            Text("Mais informações sobre como usar sua conta", color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Mais informações sobre como usar sua conta"), color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(40.dp))
 
             // input com label flutuante (label sobe quando há texto)
@@ -67,7 +69,7 @@ fun AddAccountScreen(
                         .padding(horizontal = 12.dp)
                 )
                 Text(
-                    "E-mail ou telefone",
+                    trRaw("E-mail ou telefone"),
                     color = if (email.isNotEmpty()) Color(0xFF60A5FA) else Color(0xFF9CA3AF),
                     fontSize = if (email.isNotEmpty()) 12.sp else 16.sp,
                     modifier = Modifier
@@ -78,7 +80,7 @@ fun AddAccountScreen(
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Text("Esqueceu seu e-mail?", color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(trRaw("Esqueceu seu e-mail?"), color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
 
         // Footer
@@ -97,19 +99,19 @@ fun AddAccountScreen(
                             .background(Color(0xFF3C3C3E))
                     ) {
                         Text(
-                            "Para uso pessoal",
+                            trRaw("Para uso pessoal"),
                             color = Color(0xFFE5E7EB), fontSize = 14.sp,
                             modifier = Modifier.fillMaxWidth().clickable { onCreateAccount() }.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         Text(
-                            "Para trabalho ou empresa",
+                            trRaw("Para trabalho ou empresa"),
                             color = Color(0xFFE5E7EB), fontSize = 14.sp,
                             modifier = Modifier.fillMaxWidth().clickable { onCreateAccount() }.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                     }
                 }
                 Text(
-                    "Criar conta",
+                    trRaw("Criar conta"),
                     color = Color(0xFF60A5FA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { onMenuToggle() }.padding(8.dp)
                 )
@@ -120,7 +122,7 @@ fun AddAccountScreen(
                 shape = RoundedCornerShape(6.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
             ) {
-                Text("Avançar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(trRaw("Avançar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

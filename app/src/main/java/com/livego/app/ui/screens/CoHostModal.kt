@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +63,7 @@ fun CoHostModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Co-hosts", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Co-hosts"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Box(modifier = Modifier.clickable { onClose() }.padding(4.dp)) {
                     CloseIcon(modifier = Modifier.size(20.dp), tint = Color(0xFF9CA3AF))
                 }
@@ -69,7 +71,7 @@ fun CoHostModal(
             // lista
             if (coHosts.isEmpty()) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("Nenhum co-host", color = Color(0xFF6B7280), fontSize = 14.sp)
+                    Text(trRaw("Nenhum co-host"), color = Color(0xFF6B7280), fontSize = 14.sp)
                 }
             } else {
                 Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,7 +96,7 @@ fun CoHostModal(
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(user.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text(if (user.isOnline) "Online" else "Offline", color = if (user.isOnline) Color(0xFF34D399) else Color(0xFF6B7280), fontSize = 12.sp)
+                                Text(if (user.isOnline) trRaw("Online") else trRaw("Offline"), color = if (user.isOnline) Color(0xFF34D399) else Color(0xFF6B7280), fontSize = 12.sp)
                             }
                             // toggles mic/cam
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,7 +109,7 @@ fun CoHostModal(
                             }
                             Spacer(Modifier.width(8.dp))
                             Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFEF4444).copy(alpha = 0.15f)).clickable { onRemove(user) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                                Text("Remover", color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(trRaw("Remover"), color = Color(0xFFF87171), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -124,7 +126,7 @@ fun CoHostModal(
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Convidar co-host", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Convidar co-host"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

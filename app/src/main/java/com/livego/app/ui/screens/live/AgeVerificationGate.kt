@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +75,7 @@ fun AgeVerificationGate(
             }
             // topo: label + botão sair
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Verificação de idade", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                Text(trRaw("Verificação de idade"), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)).border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape).clickable { onExit() }, contentAlignment = Alignment.Center) {
                     Text("✕", color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
@@ -82,15 +84,15 @@ fun AgeVerificationGate(
             // instrução embaixo
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val text = when {
-                    !faceVisible -> "Centralize o rosto no oval"
-                    direction == "forward" -> "Aproxime o rosto"
-                    direction == "back" -> "Afaste o rosto"
-                    direction == "right" -> "Vire o rosto para a direita"
-                    else -> "Vire o rosto para a esquerda"
+                    !faceVisible -> trRaw("Centralize o rosto no oval")
+                    direction == "forward" -> trRaw("Aproxime o rosto")
+                    direction == "back" -> trRaw("Afaste o rosto")
+                    direction == "right" -> trRaw("Vire o rosto para a direita")
+                    else -> trRaw("Vire o rosto para a esquerda")
                 }
                 Text(text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                Text("Siga as instruções na tela", color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp)
+                Text(trRaw("Siga as instruções na tela"), color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp)
             }
         }
         return
@@ -108,9 +110,9 @@ fun AgeVerificationGate(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("🔞", fontSize = 30.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("Verificação de idade", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Verificação de idade"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text("Confirme que você tem 18 anos ou mais para assistir.", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center)
+                Text(trRaw("Confirme que você tem 18 anos ou mais para assistir."), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center)
             }
 
             // conteúdo por fase
@@ -122,9 +124,9 @@ fun AgeVerificationGate(
                             Spacer(Modifier.height(12.dp))
                             Text(
                                 when (phase) {
-                                    AgeGatePhase.LOADING -> "Preparando câmera..."
-                                    AgeGatePhase.ANALYZING -> "Analisando idade..."
-                                    else -> "Confirmando..."
+                                    AgeGatePhase.LOADING -> trRaw("Preparando câmera...")
+                                    AgeGatePhase.ANALYZING -> trRaw("Analisando idade...")
+                                    else -> trRaw("Confirmando...")
                                 },
                                 color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
                             )
@@ -135,9 +137,9 @@ fun AgeVerificationGate(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🪪", fontSize = 30.sp)
                         Spacer(Modifier.height(4.dp))
-                        Text("Foto do documento", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Foto do documento"), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Envie uma foto do RG, CNH ou passaporte.", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, textAlign = TextAlign.Center)
+                        Text(trRaw("Envie uma foto do RG, CNH ou passaporte."), color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, textAlign = TextAlign.Center)
                         if (failMessage.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text(failMessage, color = Color(0xFFFCD34D), fontSize = 11.sp, textAlign = TextAlign.Center)
@@ -149,7 +151,7 @@ fun AgeVerificationGate(
                                 .clickable { onDocumentPhoto() }.padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Tirar foto do documento", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Tirar foto do documento"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -157,16 +159,16 @@ fun AgeVerificationGate(
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(36.dp).clip(CircleShape).border(2.dp, Color(0xFF38BDF8), CircleShape))
                         Spacer(Modifier.height(12.dp))
-                        Text("Lendo documento...", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                        Text(trRaw("Lendo documento..."), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                     }
                 }
                 AgeGatePhase.DENIED -> {
                     Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("⛔", fontSize = 30.sp)
                         Spacer(Modifier.height(4.dp))
-                        Text("Acesso bloqueado", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Acesso bloqueado"), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text(failMessage.ifEmpty { "Menor de idade confirmado." }, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, textAlign = TextAlign.Center)
+                        Text(failMessage.ifEmpty { trRaw("Menor de idade confirmado.") }, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, textAlign = TextAlign.Center)
                     }
                 }
                 AgeGatePhase.FAILED, AgeGatePhase.ERROR, AgeGatePhase.AUTH_REQUIRED -> {
@@ -174,8 +176,8 @@ fun AgeVerificationGate(
                         Text(if (phase == AgeGatePhase.AUTH_REQUIRED) "👤" else "😕", fontSize = 30.sp)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            if (phase == AgeGatePhase.AUTH_REQUIRED) "Faça login para verificar sua idade"
-                            else failMessage.ifEmpty { "Não foi possível concluir a verificação." },
+                            if (phase == AgeGatePhase.AUTH_REQUIRED) trRaw("Faça login para verificar sua idade")
+                            else failMessage.ifEmpty { trRaw("Não foi possível concluir a verificação.") },
                             color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, textAlign = TextAlign.Center
                         )
                     }
@@ -188,23 +190,23 @@ fun AgeVerificationGate(
                 when (phase) {
                     AgeGatePhase.FAILED, AgeGatePhase.ERROR, AgeGatePhase.DENIED -> {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF9747FF), Color(0xFFBD00FF)))).clickable { onRetry() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text(if (phase == AgeGatePhase.DENIED) "Tentar outro documento" else "Tentar novamente", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(if (phase == AgeGatePhase.DENIED) trRaw("Tentar outro documento") else trRaw("Tentar novamente"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.1f)).clickable { onExit() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text("Sair da live", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(trRaw("Sair da live"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     AgeGatePhase.AUTH_REQUIRED -> {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF9747FF), Color(0xFFBD00FF)))).clickable { onRequireAuth() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text("Fazer login", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Fazer login"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.1f)).clickable { onExit() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text("Sair da live", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(trRaw("Sair da live"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     else -> {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onExit() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text("Cancelar e sair", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                            Text(trRaw("Cancelar e sair"), color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
                         }
                     }
                 }

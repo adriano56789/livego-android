@@ -1,5 +1,7 @@
 package com.livego.app.ui.settings
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -134,14 +136,14 @@ fun AppVersionScreen(onBack: () -> Unit) {
             }
         } catch (_: Exception) { }
     }
-    SettingsScaffold("Versão do app", onBack) {
+    SettingsScaffold(trRaw("Versão do app"), onBack) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("LiveGO", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(trRaw("LiveGO"), color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.height(8.dp))
-            Text("Versão $version", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            if (buildTime.isNotEmpty()) Text("Build: $buildTime", color = TextSecondary, fontSize = 12.sp)
+            Text(trRaw("Versão $version"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (buildTime.isNotEmpty()) Text(trRaw("Build: $buildTime"), color = TextSecondary, fontSize = 12.sp)
             Spacer(Modifier.height(24.dp))
-            Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} LiveGO. Todos os direitos reservados.", color = TextFaint, fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text(trRaw("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} LiveGO. Todos os direitos reservados."), color = TextFaint, fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -149,14 +151,14 @@ fun AppVersionScreen(onBack: () -> Unit) {
 // ── CopyrightScreen ──────────────────────────────────────────────────
 @Composable
 fun CopyrightScreen(onBack: () -> Unit) {
-    SettingsScaffold("Direitos autorais", onBack) {
+    SettingsScaffold(trRaw("Direitos autorais"), onBack) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("LiveGO", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
-            Text("Todos os direitos reservados.", color = TextPrimary, fontSize = 14.sp)
-            CopyrightSection("1. Propriedade intelectual", "O aplicativo LiveGO, incluindo sua interface, marca, código e conteúdo, é protegido por leis de direitos autorais e propriedade intelectual.")
-            CopyrightSection("2. Uso permitido", "O usuário pode utilizar o aplicativo para fins pessoais e não comerciais, respeitando os termos de uso.")
-            CopyrightSection("3. Conteúdo do usuário", "O usuário é responsável pelo conteúdo que publica. Ao publicar, concede à LiveGO licença para exibição dentro da plataforma.")
-            CopyrightSection("4. Contato", "Para questões de direitos autorais, entre em contato pelo suporte oficial.")
+            Text(trRaw("LiveGO"), color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            Text(trRaw("Todos os direitos reservados."), color = TextPrimary, fontSize = 14.sp)
+            CopyrightSection(trRaw("1. Propriedade intelectual"), trRaw("O aplicativo LiveGO, incluindo sua interface, marca, código e conteúdo, é protegido por leis de direitos autorais e propriedade intelectual."))
+            CopyrightSection(trRaw("2. Uso permitido"), trRaw("O usuário pode utilizar o aplicativo para fins pessoais e não comerciais, respeitando os termos de uso."))
+            CopyrightSection(trRaw("3. Conteúdo do usuário"), trRaw("O usuário é responsável pelo conteúdo que publica. Ao publicar, concede à LiveGO licença para exibição dentro da plataforma."))
+            CopyrightSection(trRaw("4. Contato"), trRaw("Para questões de direitos autorais, entre em contato pelo suporte oficial."))
         }
     }
 }
@@ -178,24 +180,24 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDeleted: () -> Unit) {
     val scope = rememberCoroutineScope()
     val userId = AuthStore.currentUser?.id ?: ""
 
-    SettingsScaffold("Excluir conta", onBack) {
+    SettingsScaffold(trRaw("Excluir conta"), onBack) {
         Column(
             Modifier.fillMaxWidth().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("⚠️", fontSize = 48.sp)
             Spacer(Modifier.height(12.dp))
-            Text("Tem certeza?", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Tem certeza?"), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Esta ação é irreversível. Todos os seus dados, lives, mensagens e ganhos serão permanentemente excluídos.",
+                trRaw("Esta ação é irreversível. Todos os seus dados, lives, mensagens e ganhos serão permanentemente excluídos."),
                 color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = confirmText, onValueChange = { confirmText = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Digite DELETE para confirmar", color = TextFaint) },
+                placeholder = { Text(trRaw("Digite DELETE para confirmar"), color = TextFaint) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = DangerRed, unfocusedBorderColor = TextFaint,
@@ -211,13 +213,13 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDeleted: () -> Unit) {
                         loading = false; onDeleted()
                     }
                 },
-                enabled = confirmText == "DELETE" && !loading,
+                enabled = confirmText == trRaw("DELETE") && !loading,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = DangerRed, disabledContainerColor = BgCard2),
             ) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("Excluir minha conta", fontWeight = FontWeight.Bold)
+                else Text(trRaw("Excluir minha conta"), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -235,12 +237,12 @@ fun EarningsInfoScreen(onBack: () -> Unit) {
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Voltar",
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft, trRaw("Voltar"),
                     tint = Color.White, modifier = Modifier.size(24.dp),
                 )
             }
             Text(
-                "Informações de Ganhos",
+                trRaw("Informações de Ganhos"),
                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 10.dp),
             )
@@ -252,31 +254,31 @@ fun EarningsInfoScreen(onBack: () -> Unit) {
         ) {
             // Título grande
             Text(
-                "Nossa Política de 'Ganhos'",
+                trRaw("Nossa Política de 'Ganhos'"),
                 color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
             )
 
             // Seção 1 — Conversão
             Text(
-                "Conversão de Ganhos para Dinheiro",
+                trRaw("Conversão de Ganhos para Dinheiro"),
                 color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "A conversão dos seus 'Ganhos' acumulados na plataforma para Reais (BRL) é totalmente gratuita. Não há nenhuma taxa oculta neste processo. Seu saldo de Ganhos é convertido usando a taxa de câmbio atual da plataforma.",
+                trRaw("A conversão dos seus 'Ganhos' acumulados na plataforma para Reais (BRL) é totalmente gratuita. Não há nenhuma taxa oculta neste processo. Seu saldo de Ganhos é convertido usando a taxa de câmbio atual da plataforma."),
                 color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
             )
             Spacer(Modifier.height(24.dp))
 
             // Seção 2 — Taxa de saque
             Text(
-                "Taxa de Saque",
+                trRaw("Taxa de Saque"),
                 color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Quando você solicita um saque, uma taxa de serviço é aplicada para cobrir os custos operacionais e de processamento de pagamento. A divisão é transparente:",
+                trRaw("Quando você solicita um saque, uma taxa de serviço é aplicada para cobrir os custos operacionais e de processamento de pagamento. A divisão é transparente:"),
                 color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
             )
             Spacer(Modifier.height(16.dp))
@@ -290,14 +292,14 @@ fun EarningsInfoScreen(onBack: () -> Unit) {
                     .padding(20.dp),
             ) {
                 Text(
-                    "80% para Você (Streamer)",
+                    trRaw("80% para Você (Streamer)"),
                     color = Color(0xFFE7C594), fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26C5A880)))
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "A maior parte do valor é sua! Acreditamos em recompensar nossos criadores de conteúdo.",
+                    trRaw("A maior parte do valor é sua! Acreditamos em recompensar nossos criadores de conteúdo."),
                     color = Color(0xFFD4D4D8), fontSize = 14.sp, lineHeight = 22.sp,
                 )
             }
@@ -312,12 +314,12 @@ fun EarningsInfoScreen(onBack: () -> Unit) {
                     .padding(20.dp),
             ) {
                 Text(
-                    "20% para a Plataforma",
+                    trRaw("20% para a Plataforma"),
                     color = Color(0xFFF4F4F5), fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 Text(
-                    "Esta taxa nos ajuda a manter a plataforma segura, desenvolver novos recursos e oferecer suporte à comunidade.",
+                    trRaw("Esta taxa nos ajuda a manter a plataforma segura, desenvolver novos recursos e oferecer suporte à comunidade."),
                     color = Color(0xFFA1A1AA), fontSize = 14.sp, lineHeight = 22.sp,
                 )
             }
@@ -340,17 +342,17 @@ fun GiftNotificationSettingsScreen(onBack: () -> Unit) {
             enabled = booleanSettings(response["settings"])["enabled"] ?: true
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as notificações de presentes."
+            error = e.message ?: trRaw("Não foi possível carregar as notificações de presentes.")
         } finally {
             loading = false
         }
     }
-    SettingsScaffold("Notificações de presentes", onBack) {
+    SettingsScaffold(trRaw("Notificações de presentes"), onBack) {
         SettingsError(error)
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         } else {
-            ToggleRow("Notificações de presentes", "Receber alertas de presentes", enabled) { value ->
+            ToggleRow(trRaw("Notificações de presentes"), trRaw("Receber alertas de presentes"), enabled) { value ->
                 val previous = enabled
                 enabled = value
                 error = null
@@ -361,11 +363,11 @@ fun GiftNotificationSettingsScreen(onBack: () -> Unit) {
                             bodyToMap(JSONObject().put("settings", JSONObject().put("enabled", value))),
                         )
                         check(response["success"] == true) {
-                            response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                            response["error"]?.toString() ?: trRaw("Não foi possível salvar a configuração.")
                         }
                     } catch (e: Exception) {
                         enabled = previous
-                        error = e.message ?: "Não foi possível salvar as notificações de presentes."
+                        error = e.message ?: trRaw("Não foi possível salvar as notificações de presentes.")
                     }
                 }
             }
@@ -380,7 +382,7 @@ fun LanguageSelectionModal(visible: Boolean, currentLang: String, onSelect: (Str
     val langs = listOf("pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français")
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("Idioma", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text(trRaw("Idioma"), color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
             langs.forEach { (code, name) ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onSelect(code); onClose() }
@@ -428,7 +430,7 @@ fun NotificationSettingsScreen(
         scope.launch {
             permissionStatus = NotificationService.onPermissionResult(context, granted, userId)
             if (permissionStatus == "error") {
-                error = "Não foi possível registrar as notificações neste dispositivo."
+                error = trRaw("Não foi possível registrar as notificações neste dispositivo.")
             }
         }
     }
@@ -440,7 +442,7 @@ fun NotificationSettingsScreen(
             settings = settings.keys.associateWith { key -> response[key] as? Boolean ?: false }
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as configurações de notificação."
+            error = e.message ?: trRaw("Não foi possível carregar as configurações de notificação.")
         } finally {
             loading = false
         }
@@ -456,19 +458,19 @@ fun NotificationSettingsScreen(
                     bodyToMap(JSONObject().put(key, v)),
                 )
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                    response["error"]?.toString() ?: trRaw("Não foi possível salvar a configuração.")
                 }
             } catch (e: Exception) {
                 settings = previous
-                error = e.message ?: "Não foi possível salvar as configurações de notificação."
+                error = e.message ?: trRaw("Não foi possível salvar as configurações de notificação.")
             }
         }
     }
-    SettingsScaffold("Notificações", onBack) {
+    SettingsScaffold(trRaw("Notificações"), onBack) {
         SettingsError(error)
         if (permissionStatus != "granted") {
             Text(
-                "Ative as notificações para receber alertas de lives, presentes e mensagens.",
+                trRaw("Ative as notificações para receber alertas de lives, presentes e mensagens."),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -487,24 +489,24 @@ fun NotificationSettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
             ) {
-                Text(if (permissionStatus == "denied") "Notificações bloqueadas" else "Ativar notificações")
+                Text(if (permissionStatus == "denied") trRaw("Notificações bloqueadas") else trRaw("Ativar notificações"))
             }
         } else {
-            Text("✅ Notificações ativadas neste dispositivo", color = Color(0xFF86EFAC), fontSize = 13.sp, modifier = Modifier.padding(20.dp))
+            Text(trRaw("✅ Notificações ativadas neste dispositivo"), color = Color(0xFF86EFAC), fontSize = 13.sp, modifier = Modifier.padding(20.dp))
         }
 
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         } else {
-            Text("Receber notificações", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-            ToggleRow("Novas mensagens", checked = settings["newMessages"] == true) { update("newMessages", it) }
-            ToggleRow("Início ao vivo do streamer seguido", checked = settings["streamerLive"] == true) { update("streamerLive", it) }
-            SettingsNavRow(Icons.Filled.Notifications, "Configurações de push", onClick = onOpenPushSettings)
-            ToggleRow("Publicações de quem eu sigo", checked = settings["followedPosts"] == true) { update("followedPosts", it) }
+            Text(trRaw("Receber notificações"), color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            ToggleRow(trRaw("Novas mensagens"), checked = settings["newMessages"] == true) { update("newMessages", it) }
+            ToggleRow(trRaw("Início ao vivo do streamer seguido"), checked = settings["streamerLive"] == true) { update("streamerLive", it) }
+            SettingsNavRow(Icons.Filled.Notifications, trRaw("Configurações de push"), onClick = onOpenPushSettings)
+            ToggleRow(trRaw("Publicações de quem eu sigo"), checked = settings["followedPosts"] == true) { update("followedPosts", it) }
 
-            Text("Notificações interativas", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
-            ToggleRow("Pedido", checked = settings["pedido"] == true) { update("pedido", it) }
-            ToggleRow("Notificações interativas", checked = settings["interactive"] == true) { update("interactive", it) }
+            Text(trRaw("Notificações interativas"), color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+            ToggleRow(trRaw("Pedido"), checked = settings["pedido"] == true) { update("pedido", it) }
+            ToggleRow(trRaw("Notificações interativas"), checked = settings["interactive"] == true) { update("interactive", it) }
         }
     }
 }
@@ -514,20 +516,20 @@ fun NotificationSettingsScreen(
 fun PKBattleTimerSettingsScreen(onBack: () -> Unit) {
     var duration by remember { mutableStateOf(300) } // segundos
     var scoreTarget by remember { mutableIntStateOf(1000) }
-    SettingsScaffold("Timer da Batalha PK", onBack) {
+    SettingsScaffold(trRaw("Timer da Batalha PK"), onBack) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("Tempo da batalha", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Tempo da batalha"), color = TextSecondary, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${duration/60}:${"%02d".format(duration%60)}", color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                TextButton(onClick = { duration = (duration - 60).coerceAtLeast(60) }) { Text("-1min", color = TextSecondary) }
-                TextButton(onClick = { duration += 60 }) { Text("+1min", color = Gold) }
+                TextButton(onClick = { duration = (duration - 60).coerceAtLeast(60) }) { Text(trRaw("-1min"), color = TextSecondary) }
+                TextButton(onClick = { duration += 60 }) { Text(trRaw("+1min"), color = Gold) }
             }
             Slider(
                 value = duration.toFloat(), onValueChange = { duration = it.toInt() },
                 valueRange = 60f..1800f, steps = 28,
                 colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = AccentPink),
             )
-            Text("Meta de pontos", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Meta de pontos"), color = TextSecondary, fontSize = 13.sp)
             OutlinedTextField(
                 value = "$scoreTarget", onValueChange = { scoreTarget = it.filter(Char::isDigit).toIntOrNull() ?: scoreTarget },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -544,12 +546,12 @@ fun PipSettingsModal(visible: Boolean, currentEnabled: Boolean, onToggle: (Boole
     var enabled by remember { mutableStateOf(currentEnabled) }
     AppBottomSheet(onDismiss = onClose) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text("🖼️ Picture-in-Picture", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
-            Text("Continuar vendo a live em miniatura quando sair do app.", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
-            ToggleRow("Ativar PiP", "Mini-player flutuante", enabled) { enabled = it; onToggle(it) }
+            Text(trRaw("🖼️ Picture-in-Picture"), color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+            Text(trRaw("Continuar vendo a live em miniatura quando sair do app."), color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            ToggleRow(trRaw("Ativar PiP"), trRaw("Mini-player flutuante"), enabled) { enabled = it; onToggle(it) }
             Spacer(Modifier.height(12.dp))
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink)) {
-                Text("Salvar", fontWeight = FontWeight.Bold)
+                Text(trRaw("Salvar"), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -581,7 +583,7 @@ fun PrivacySettingsScreen(
                     ApiClient.api.setLocationPrivacy(userId, mapOf("show" to show))
                 }
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível salvar a configuração de privacidade."
+                    response["error"]?.toString() ?: trRaw("Não foi possível salvar a configuração de privacidade.")
                 }
                 check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
             } catch (e: Exception) {
@@ -597,7 +599,7 @@ fun PrivacySettingsScreen(
             try {
                 val response = ApiClient.api.togglePip(userId, mapOf("enabled" to enabled))
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível salvar a configuração de PiP."
+                    response["error"]?.toString() ?: trRaw("Não foi possível salvar a configuração de PiP.")
                 }
                 check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
             } catch (e: Exception) {
@@ -606,41 +608,41 @@ fun PrivacySettingsScreen(
         }
     }
 
-    SettingsScaffold("Privacidade", onBack) {
+    SettingsScaffold(trRaw("Privacidade"), onBack) {
         SettingsError(error)
         SettingsNavRow(
             Icons.Filled.Email,
-            "Quem pode me enviar mensagens",
+            trRaw("Quem pode me enviar mensagens"),
             onClick = onOpenWhoCanMessage,
             value = when (user?.chatPermission ?: "all") {
-                "followers" -> "Apenas seguidores"
-                "following" -> "Apenas quem sigo"
-                "friends" -> "Apenas amigos"
-                "none" -> "Ninguém"
-                else -> "Todos"
+                "followers" -> trRaw("Apenas seguidores")
+                "following" -> trRaw("Apenas quem sigo")
+                "friends" -> trRaw("Apenas amigos")
+                "none" -> trRaw("Ninguém")
+                else -> trRaw("Todos")
             },
         )
         SettingsNavRow(
             Icons.Filled.Shield,
-            "Proteção de avatar",
+            trRaw("Proteção de avatar"),
             onClick = onOpenAvatarProtection,
-            value = if (user?.isAvatarProtected == true) "Ativada" else "Desativada",
+            value = if (user?.isAvatarProtected == true) trRaw("Ativada") else trRaw("Desativada"),
         )
         ToggleRow(
-            "Mostrar local",
-            "Desligar irá ocultar sua localização de outros.",
+            trRaw("Mostrar local"),
+            trRaw("Desligar irá ocultar sua localização de outros."),
             user?.showLocation ?: true,
         ) { updateVisibility(it, isActivity = false) }
         ToggleRow(
-            "Mostrar estado ativo",
-            "Desligar oculta seu estado de atividade de outras pessoas.",
+            trRaw("Mostrar estado ativo"),
+            trRaw("Desligar oculta seu estado de atividade de outras pessoas."),
             user?.showActivityStatus ?: true,
         ) { updateVisibility(it, isActivity = true) }
         SettingsNavRow(
             Icons.Filled.Visibility,
             "Picture-in-Picture",
             onClick = { showPipSettings = true },
-            value = if (user?.pipEnabled == true) "Ativado" else "Desativado",
+            value = if (user?.pipEnabled == true) trRaw("Ativado") else trRaw("Desativado"),
         )
     }
 
@@ -673,7 +675,7 @@ fun PrivateLiveSettingsScreen(onBack: () -> Unit) {
             settings = defaults + booleanSettings(response["settings"])
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as configurações de live privada."
+            error = e.message ?: trRaw("Não foi possível carregar as configurações de live privada.")
         } finally {
             loading = false
         }
@@ -691,7 +693,7 @@ fun PrivateLiveSettingsScreen(onBack: () -> Unit) {
                     bodyToMap(JSONObject().put("settings", JSONObject(updated))),
                 )
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível salvar as configurações de live privada."
+                    response["error"]?.toString() ?: trRaw("Não foi possível salvar as configurações de live privada.")
                 }
                 check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
             } catch (e: Exception) {
@@ -701,26 +703,26 @@ fun PrivateLiveSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    SettingsScaffold("Convite privado ao vivo", onBack) {
+    SettingsScaffold(trRaw("Convite privado ao vivo"), onBack) {
         SettingsError(error)
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         } else {
             ToggleRow(
-                "Convite privado ao vivo",
-                "Você recebe um convite privado ao vivo quando o liga.",
+                trRaw("Convite privado ao vivo"),
+                trRaw("Você recebe um convite privado ao vivo quando o liga."),
                 settings["privateInvite"] == true,
             ) { update("privateInvite", it) }
             ToggleRow(
-                "Após a abertura, só aceito usuários que sigo.",
+                trRaw("Após a abertura, só aceito usuários que sigo."),
                 checked = settings["followersOnly"] == true,
             ) { update("followersOnly", it) }
             ToggleRow(
-                "Após a abertura, apenas meus fãs são aceitos.",
+                trRaw("Após a abertura, apenas meus fãs são aceitos."),
                 checked = settings["fansOnly"] == true,
             ) { update("fansOnly", it) }
             ToggleRow(
-                "Após a abertura, só aceito meus amigos.",
+                trRaw("Após a abertura, só aceito meus amigos."),
                 checked = settings["friendsOnly"] == true,
             ) { update("friendsOnly", it) }
         }
@@ -746,7 +748,7 @@ fun PushSettingsScreen(onBack: () -> Unit, onOpenFollowing: () -> Unit = {}) {
             }
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as configurações de push."
+            error = e.message ?: trRaw("Não foi possível carregar as configurações de push.")
         } finally {
             loading = false
         }
@@ -763,31 +765,31 @@ fun PushSettingsScreen(onBack: () -> Unit, onOpenFollowing: () -> Unit = {}) {
                     bodyToMap(JSONObject().put("settings", JSONObject(updated))),
                 )
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível salvar as configurações de push."
+                    response["error"]?.toString() ?: trRaw("Não foi possível salvar as configurações de push.")
                 }
             } catch (e: Exception) {
                 settings = previous
-                error = e.message ?: "Não foi possível salvar as configurações de push."
+                error = e.message ?: trRaw("Não foi possível salvar as configurações de push.")
             }
         }
     }
-    SettingsScaffold("Notificações push", onBack) {
+    SettingsScaffold(trRaw("Notificações push"), onBack) {
         SettingsError(error)
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         } else {
             Text(
-                "Receba alertas quando os streamers que você segue entrarem ao vivo.",
+                trRaw("Receba alertas quando os streamers que você segue entrarem ao vivo."),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             )
             if (followingUsers.isEmpty()) {
-                Text("Nenhum streamer seguido", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(20.dp))
+                Text(trRaw("Nenhum streamer seguido"), color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(20.dp))
             } else {
                 followingUsers.forEach { followedUser ->
                     val id = followedUser.id
-                    val name = followedUser.name.ifBlank { "Usuário" }
+                    val name = followedUser.name.ifBlank { trRaw("Usuário") }
                     val avatar = followedUser.avatarUrl ?: followedUser.avatar ?: ""
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -826,19 +828,19 @@ fun WhoCanMessageScreen(onBack: () -> Unit) {
             selectedPermission = permission
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as permissões de mensagem."
+            error = e.message ?: trRaw("Não foi possível carregar as permissões de mensagem.")
         } finally {
             loading = false
         }
     }
     val options = listOf(
-        "all" to "Todos",
-        "followers" to "Apenas seguidores",
-        "following" to "Apenas quem eu sigo",
-        "friends" to "Apenas meus amigos",
-        "none" to "Ninguém",
+        "all" to trRaw("Todos"),
+        "followers" to trRaw("Apenas seguidores"),
+        "following" to trRaw("Apenas quem eu sigo"),
+        "friends" to trRaw("Apenas meus amigos"),
+        "none" to trRaw("Ninguém"),
     )
-    SettingsScaffold("Quem pode me enviar mensagens", onBack) {
+    SettingsScaffold(trRaw("Quem pode me enviar mensagens"), onBack) {
         SettingsError(error)
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
@@ -876,7 +878,7 @@ fun WhoCanMessageScreen(onBack: () -> Unit) {
                                 bodyToMap(JSONObject().put("permission", selectedPermission)),
                             )
                             check(response["success"] == true) {
-                                response["error"]?.toString() ?: "Não foi possível salvar a configuração."
+                                response["error"]?.toString() ?: trRaw("Não foi possível salvar a configuração.")
                             }
                             check(updateAuthUser(response) != null) { "A API não retornou o usuário atualizado." }
                             onBack()
@@ -891,7 +893,7 @@ fun WhoCanMessageScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
             ) {
-                Text(if (saving) "Salvando..." else "Salvar")
+                Text(if (saving) trRaw("Salvando...") else trRaw("Salvar"))
             }
         }
     }
@@ -911,7 +913,7 @@ fun ZoomSettingsScreen(onBack: () -> Unit) {
             isDefault = r["isDefault"] as? Boolean ?: true
         } catch (_: Exception) { }
     }
-    SettingsScaffold("Zoom da câmera", onBack) {
+    SettingsScaffold(trRaw("Zoom da câmera"), onBack) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text("${zoom.toInt()}%", color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterHorizontally))
             Slider(
@@ -931,7 +933,7 @@ fun ZoomSettingsScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-            ) { Text("Aplicar zoom", fontWeight = FontWeight.Bold) }
+            ) { Text(trRaw("Aplicar zoom"), fontWeight = FontWeight.Bold) }
             OutlinedButton(
                 onClick = {
                     scope.launch {
@@ -940,7 +942,7 @@ fun ZoomSettingsScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
-            ) { Text("Resetar para 100%") }
+            ) { Text(trRaw("Resetar para 100%")) }
         }
     }
 }
@@ -959,8 +961,8 @@ fun VideoQualitySettingsScreen(onBack: () -> Unit) {
             denoise = ((r["denoiseLevel"] as? Number)?.toInt() ?: 0) > 0
         } catch (_: Exception) { }
     }
-    SettingsScaffold("Qualidade de vídeo", onBack) {
-        Text("Resolução", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+    SettingsScaffold(trRaw("Qualidade de vídeo"), onBack) {
+        Text(trRaw("Resolução"), color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         listOf("auto" to "Automática", "1080p" to "1080p", "720p" to "720p", "480p" to "480p", "360p" to "360p").forEach { (key, label) ->
             Row(
                 Modifier.fillMaxWidth().clickable {
@@ -975,14 +977,14 @@ fun VideoQualitySettingsScreen(onBack: () -> Unit) {
                 if (resolution == key) Text("✓", color = Gold)
             }
         }
-        ToggleRow("Redução de ruído", "Filtrar ruído do microfone", denoise) { v ->
+        ToggleRow(trRaw("Redução de ruído"), trRaw("Filtrar ruído do microfone"), denoise) { v ->
             denoise = v
             scope.launch { try { ApiClient.api.setVideoQualityDenoise(userId, mapOf("level" to if (v) 70 else 0)) } catch (_: Exception) { } }
         }
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = {
             scope.launch { try { ApiClient.api.resetVideoQuality(userId) } catch (_: Exception) { } }
-        }, modifier = Modifier.padding(horizontal = 20.dp)) { Text("Resetar qualidade", color = DangerRed, fontSize = 13.sp) }
+        }, modifier = Modifier.padding(horizontal = 20.dp)) { Text(trRaw("Resetar qualidade"), color = DangerRed, fontSize = 13.sp) }
     }
 }
 
@@ -1004,8 +1006,8 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
         } catch (_: Exception) { }
     }
     val langs = listOf("pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français", "de" to "Deutsch", "it" to "Italiano")
-    SettingsScaffold("Tradução", onBack) {
-        Text("Traduzir de", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+    SettingsScaffold(trRaw("Tradução"), onBack) {
+        Text(trRaw("Traduzir de"), color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         langs.forEach { (code, name) ->
             Row(
                 Modifier.fillMaxWidth().clickable { sourceLang = code }.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -1017,7 +1019,7 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
                 if (sourceLang == code) Text("✓", color = Gold)
             }
         }
-        Text("Traduzir para", color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
+        Text(trRaw("Traduzir para"), color = TextFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp))
         langs.forEach { (code, name) ->
             Row(
                 Modifier.fillMaxWidth().clickable { targetLang = code }.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -1029,7 +1031,7 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
                 if (targetLang == code) Text("✓", color = Gold)
             }
         }
-        ToggleRow("Tradução automática", "Traduzir todas as mensagens", autoTranslate) { autoTranslate = it }
+        ToggleRow(trRaw("Tradução automática"), trRaw("Traduzir todas as mensagens"), autoTranslate) { autoTranslate = it }
         Button(
             onClick = {
                 scope.launch {
@@ -1046,18 +1048,28 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp),
             shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-        ) { Text("Salvar", fontWeight = FontWeight.Bold) }
+        ) { Text(trRaw("Salvar"), fontWeight = FontWeight.Bold) }
     }
 }
 
 // ── LanguageScreen — seleção de idioma (tela cheia) ─────────────────
 @Composable
 fun LanguageScreen(onBack: () -> Unit, onSelect: (String) -> Unit = {}) {
-    var current by remember { mutableStateOf("pt") }
-    SettingsScaffold("Idioma", onBack) {
-        listOf("pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français").forEach { (code, name) ->
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val activeLanguage = com.livego.app.ui.screens.i18n.WebI18n.language
+    var current by remember(activeLanguage) { mutableStateOf(activeLanguage) }
+    val t = com.livego.app.ui.screens.i18n.rememberWebT(activeLanguage)
+    SettingsScaffold(t("settings.title", null), onBack) {
+        listOf("pt" to "Português (Brasil)", "en" to "English", "es" to "Español", "fr" to "Français").forEach { (code, name) ->
             Row(
-                Modifier.fillMaxWidth().clickable { current = code; onSelect(code) }
+                Modifier.fillMaxWidth().clickable {
+                    current = code
+                    scope.launch {
+                        com.livego.app.ui.screens.i18n.WebI18n.setLanguage(context, code)
+                        onSelect(code)
+                    }
+                }
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1084,11 +1096,11 @@ fun AgeVerificationSettingsScreen(onBack: () -> Unit) {
         } catch (_: Exception) { }
         loading = false
     }
-    SettingsScaffold("Verificação etária", onBack) {
+    SettingsScaffold(trRaw("Verificação etária"), onBack) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("🔞", fontSize = 48.sp)
             Spacer(Modifier.height(12.dp))
-            Text("Status: ${status.replace('_', ' ')}", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Status: ${status.replace('_', ' ')}"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(16.dp))
             if (status != "verified") {
                 Button(
@@ -1102,9 +1114,9 @@ fun AgeVerificationSettingsScreen(onBack: () -> Unit) {
                         }
                     },
                     shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentPink),
-                ) { Text("Verificar agora", fontWeight = FontWeight.Bold) }
+                ) { Text(trRaw("Verificar agora"), fontWeight = FontWeight.Bold) }
             } else {
-                Text("✓ Sua idade foi verificada", color = OnlineGreen, fontSize = 14.sp)
+                Text(trRaw("✓ Sua idade foi verificada"), color = OnlineGreen, fontSize = 14.sp)
             }
         }
     }

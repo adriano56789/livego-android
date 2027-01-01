@@ -1,5 +1,7 @@
 package com.livego.app.ui.components
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -64,7 +66,7 @@ fun UpdateChecker() {
 
     fun openInstallPermissionSettings() {
         pendingInstall = true
-        updateError = "Libere \"Instalar apps desconhecidos\" para o LiveGo e volte ao app."
+        updateError = trRaw("Libere \"Instalar apps desconhecidos\" para o LiveGo e volte ao app.")
         runCatching {
             context.startActivity(
                 Intent(
@@ -73,7 +75,7 @@ fun UpdateChecker() {
                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }.onFailure {
-            updateError = "Não foi possível abrir a tela de permissão de instalação."
+            updateError = trRaw("Não foi possível abrir a tela de permissão de instalação.")
         }
     }
 
@@ -110,7 +112,7 @@ fun UpdateChecker() {
         val info = remote ?: return
         val url = info.apkUrl.ifBlank { DEFAULT_APK_URL }
         if (!url.startsWith("https://")) {
-            updateError = "A URL de download não usa HTTPS. Atualização cancelada."
+            updateError = trRaw("A URL de download não usa HTTPS. Atualização cancelada.")
             return
         }
         updateError = null
@@ -123,7 +125,7 @@ fun UpdateChecker() {
         finishedDownloadId = null
         downloadId = startDownload(context, url, info.versionName)
         if (downloadId == null) {
-            updateError = "Não foi possível iniciar o download interno. Tente novamente."
+            updateError = trRaw("Não foi possível iniciar o download interno. Tente novamente.")
         }
     }
 
@@ -160,7 +162,7 @@ fun UpdateChecker() {
                     downloading = false
                     downloadId = null
                     cachedReady = false
-                    updateError = "O download falhou. Verifique a conexão e tente novamente."
+                    updateError = trRaw("O download falhou. Verifique a conexão e tente novamente.")
                 }
             }
             delay(500)
@@ -218,11 +220,11 @@ fun UpdateChecker() {
                     pendingInstall = false
                     installVerifiedApk()
                 } else {
-                    updateError = "Permissão para instalar apps desconhecidos não foi liberada."
+                    updateError = trRaw("Permissão para instalar apps desconhecidos não foi liberada.")
                 }
             } else if (awaitingInstall) {
                 awaitingInstall = false
-                updateError = "Instalação não concluída. Toque em Atualizar agora e confirme no instalador."
+                updateError = trRaw("Instalação não concluída. Toque em Atualizar agora e confirme no instalador.")
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -236,18 +238,18 @@ fun UpdateChecker() {
 
     AlertDialog(
         onDismissRequest = { if (!downloading) dismissed = true },
-        title = { Text("Nova versão disponível", fontWeight = FontWeight.Bold) },
+        title = { Text(trRaw("Nova versão disponível"), fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 Text(
                     buildString {
-                        append("LiveGo ${info.versionName} está disponível.\n\n")
+                        append(trRaw("LiveGo ${info.versionName} está disponível.\n\n"))
                         info.releaseNotes?.let { append(it).append("\n\n") }
-                        append("Versão instalada: ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}).\n\n")
+                        append(trRaw("Versão instalada: ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}).\n\n"))
                         if (cachedReady && !downloading) {
-                            append("A atualização já foi baixada e está pronta para instalar.")
+                            append(trRaw("A atualização já foi baixada e está pronta para instalar."))
                         } else {
-                            append("O download acontece aqui mesmo — ao terminar, é só confirmar a instalação.")
+                            append(trRaw("O download acontece aqui mesmo — ao terminar, é só confirmar a instalação."))
                         }
                     },
                     fontSize = 14.sp,
@@ -261,7 +263,7 @@ fun UpdateChecker() {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Baixando atualização... $progress%",
+                        trRaw("Baixando atualização... $progress%"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -275,7 +277,7 @@ fun UpdateChecker() {
         confirmButton = {
             if (downloading) {
                 TextButton(onClick = {}) {
-                    Text("Baixando...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(trRaw("Baixando..."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 Button(
@@ -284,9 +286,9 @@ fun UpdateChecker() {
                 ) {
                     Text(
                         when {
-                            awaitingInstall -> "Abrir instalador"
-                            cachedReady -> "Instalar atualização"
-                            else -> "Atualizar agora"
+                            awaitingInstall -> trRaw("Abrir instalador")
+                            cachedReady -> trRaw("Instalar atualização")
+                            else -> trRaw("Atualizar agora")
                         },
                         fontWeight = FontWeight.Bold,
                     )
@@ -299,7 +301,7 @@ fun UpdateChecker() {
                     dismissed = true
                     updateError = null
                     awaitingInstall = false
-                }) { Text("Depois") }
+                }) { Text(trRaw("Depois")) }
             }
         },
     )
@@ -328,8 +330,8 @@ private fun startDownload(context: Context, url: String, versionName: String): L
         file?.parentFile?.mkdirs()
         file?.delete()
         val request = DownloadManager.Request(Uri.parse(url))
-            .setTitle("LiveGo — atualização" + if (versionName.isNotBlank()) " $versionName" else "")
-            .setDescription("Baixando nova versão do app")
+            .setTitle(trRaw("LiveGo — atualização") + if (versionName.isNotBlank()) " $versionName" else "")
+            .setDescription(trRaw("Baixando nova versão do app"))
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(context, null, "$UPDATES_DIR/$APK_NAME")
@@ -364,17 +366,17 @@ private fun queryProgress(context: Context, id: Long): Pair<Int, Int>? {
 
 /** Confere o APK baixado contra o JSON publicado. Retorna a mensagem de erro ou null se OK. */
 private fun verifyDownloadedApk(context: Context, info: RemoteVersion?): String? {
-    val file = apkFile(context) ?: return "Armazenamento indisponível para baixar a atualização."
-    if (!file.exists() || file.length() == 0L) return "O APK não foi baixado. Tente novamente."
+    val file = apkFile(context) ?: return trRaw("Armazenamento indisponível para baixar a atualização.")
+    if (!file.exists() || file.length() == 0L) return trRaw("O APK não foi baixado. Tente novamente.")
     if (info == null) return null
     if (info.size > 0L && file.length() != info.size) {
-        return "Download incompleto (${file.length()} de ${info.size} bytes). Tente novamente."
+        return trRaw("Download incompleto (${file.length()} de ${info.size} bytes). Tente novamente.")
     }
     if (info.md5.isNotBlank() && !digestOf(file, "MD5").equals(info.md5, ignoreCase = true)) {
-        return "O APK baixado está corrompido (md5 diferente). Tente novamente."
+        return trRaw("O APK baixado está corrompido (md5 diferente). Tente novamente.")
     }
     if (info.sha256.isNotBlank() && !digestOf(file, "SHA-256").equals(info.sha256, ignoreCase = true)) {
-        return "O APK baixado está corrompido (sha256 diferente). Tente novamente."
+        return trRaw("O APK baixado está corrompido (sha256 diferente). Tente novamente.")
     }
     return null
 }
@@ -393,8 +395,8 @@ private fun digestOf(file: File, algorithm: String): String {
 }
 
 private fun installApk(context: Context): String? {
-    val file = apkFile(context) ?: return "Armazenamento indisponível para instalar a atualização."
-    if (!file.exists() || file.length() == 0L) return "O APK não foi baixado. Tente novamente."
+    val file = apkFile(context) ?: return trRaw("Armazenamento indisponível para instalar a atualização.")
+    if (!file.exists() || file.length() == 0L) return trRaw("O APK não foi baixado. Tente novamente.")
     return try {
         val uri = FileProvider.getUriForFile(
             context, "${context.packageName}.fileprovider", file

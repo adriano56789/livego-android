@@ -1,5 +1,7 @@
 package com.livego.app.ui.profile.subs
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun WalletScreen(
     onBack: () -> Unit,
-    initialTab: String = "Diamante",
+    initialTab: String = trRaw("Diamante"),
     onOpenPurchase: (PurchasePackage, String) -> Unit = { _, _ -> },
     onOpenHistory: () -> Unit = {},
     onOpenWithdrawConfig: () -> Unit = {},
@@ -108,7 +110,7 @@ fun WalletScreen(
         "USD" -> kotlin.math.round(price * 0.1786 * 100) / 100
         else -> price
     }
-    fun symbol(): String = when (currency) { "EUR" -> "€"; "USD" -> "US$"; else -> "R$" }
+    fun symbol(): String = when (currency) { "EUR" -> "€"; "USD" -> "US$"; else -> trRaw("R$") }
     fun label(): String = when (currency) { "EUR" -> "EUR"; "USD" -> "USD"; else -> "BRL" }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF09080B))) {
@@ -123,9 +125,9 @@ fun WalletScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
-                WalletTab("Diamante", tab == 0) { tab = 0 }
+                WalletTab(trRaw("Diamante"), tab == 0) { tab = 0 }
                 Spacer(Modifier.width(28.dp))
-                WalletTab("Ganhos", tab == 1) { tab = 1 }
+                WalletTab(trRaw("Ganhos"), tab == 1) { tab = 1 }
             }
             IconButton(onClick = onOpenHistory) {
                 Text("☰", color = Color.White, fontSize = 18.sp)
@@ -149,7 +151,7 @@ fun WalletScreen(
                         .border(1.dp, Color(0x26F59E0B), RoundedCornerShape(16.dp))
                         .padding(24.dp),
                 ) {
-                    Text("MEUS DIAMANTES", color = Color(0xFF8E9196), fontSize = 11.sp,
+                    Text(trRaw("MEUS DIAMANTES"), color = Color(0xFF8E9196), fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +170,7 @@ fun WalletScreen(
                                 color = Color.White, fontSize = 42.sp,
                                 fontWeight = FontWeight.Black, lineHeight = 40.sp,
                             )
-                            Text("diamantes", color = Color(0xFF6B7280), fontSize = 12.sp,
+                            Text(trRaw("diamantes"), color = Color(0xFF6B7280), fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold)
                         }
                     }
@@ -236,18 +238,18 @@ fun WalletScreen(
                                                     }
                                                     android.widget.Toast.makeText(
                                                         context,
-                                                        "100.000 diamantes adicionados com sucesso! 💎🚀",
+                                                        trRaw("100.000 diamantes adicionados com sucesso! 💎🚀"),
                                                         android.widget.Toast.LENGTH_SHORT,
                                                     ).show()
                                                 } else {
                                                     android.widget.Toast.makeText(
-                                                        context, "Erro ao recarregar diamantes de teste.",
+                                                        context, trRaw("Erro ao recarregar diamantes de teste."),
                                                         android.widget.Toast.LENGTH_SHORT,
                                                     ).show()
                                                 }
                                             } catch (_: Exception) {
                                                 android.widget.Toast.makeText(
-                                                    context, "Erro de rede ao adicionar diamantes.",
+                                                    context, trRaw("Erro de rede ao adicionar diamantes."),
                                                     android.widget.Toast.LENGTH_SHORT,
                                                 ).show()
                                             }
@@ -263,7 +265,7 @@ fun WalletScreen(
                 }
 
                 Text(
-                    "Transações seguras e criptografadas",
+                    trRaw("Transações seguras e criptografadas"),
                     color = Color(0xFF4B5563), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp),
                     textAlign = TextAlign.Center,
@@ -341,7 +343,7 @@ private fun PackageCard(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (pkg.isFreeDev) "GRÁTIS (DEV)"
+                if (pkg.isFreeDev) trRaw("GRÁTIS (DEV)")
                 else "$sym ${String.format("%.2f", convertedPrice).replace('.', ',')}",
                 color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
             )
@@ -394,12 +396,12 @@ private fun histDateBR(ms: Long): String {
     val d = java.util.Date(ms)
     val cal = java.util.Calendar.getInstance().apply { time = d }
     val months = listOf(
-        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+        trRaw("Janeiro"), trRaw("Fevereiro"), trRaw("Março"), trRaw("Abril"), trRaw("Maio"), trRaw("Junho"),
+        trRaw("Julho"), trRaw("Agosto"), trRaw("Setembro"), trRaw("Outubro"), trRaw("Novembro"), trRaw("Dezembro"),
     )
     val hh = String.format("%02d", cal.get(java.util.Calendar.HOUR_OF_DAY))
     val mm = String.format("%02d", cal.get(java.util.Calendar.MINUTE))
-    return "${cal.get(java.util.Calendar.DAY_OF_MONTH)} de ${months[cal.get(java.util.Calendar.MONTH)]}, $hh:$mm"
+    return trRaw("${cal.get(java.util.Calendar.DAY_OF_MONTH)} de ${months[cal.get(java.util.Calendar.MONTH)]}, $hh:$mm")
 }
 
 @Composable
@@ -432,14 +434,14 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                 reasons = (res["reasons"] as? Map<String, Any?>)?.mapValues { it.value.toString() }
                     ?: emptyMap()
             } catch (e: Exception) {
-                errorMsg = e.message ?: "Não foi possível carregar os motivos."
+                errorMsg = e.message ?: trRaw("Não foi possível carregar os motivos.")
             }
         }
     }
 
     fun submitEstorno() {
         val item = estornoItem ?: return
-        if (reasonCode.isBlank()) { errorMsg = "Selecione um motivo."; return }
+        if (reasonCode.isBlank()) { errorMsg = trRaw("Selecione um motivo."); return }
         submitting = true
         errorMsg = null
         resultMsg = null
@@ -453,11 +455,11 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                         "reasonDetail" to reasonDetail,
                     )
                 )
-                resultMsg = "Estorno solicitado. O valor correspondente ficou bloqueado na carteira da host por até 7 dias enquanto o banco confirma."
+                resultMsg = trRaw("Estorno solicitado. O valor correspondente ficou bloqueado na carteira da host por até 7 dias enquanto o banco confirma.")
                 reasonCode = ""
                 reasonDetail = ""
             } catch (e: Exception) {
-                errorMsg = e.message ?: "Falha ao solicitar estorno."
+                errorMsg = e.message ?: trRaw("Falha ao solicitar estorno.")
             } finally {
                 submitting = false
             }
@@ -487,16 +489,16 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Histórico de Compras", onBack)
+        TopBar(trRaw("Histórico de Compras"), onBack)
         Row(
             Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf(
-                "all" to "Todos",
-                "Concluído" to "Concluído",
-                "Pendente" to "Pendente",
-                "Cancelado" to "Cancelado",
+                "all" to trRaw("Todos"),
+                "Concluído" to trRaw("Concluído"),
+                "Pendente" to trRaw("Pendente"),
+                "Cancelado" to trRaw("Cancelado"),
             ).forEach { (code, label) ->
                 CategoryChip(label, filter == code) { filter = code }
             }
@@ -504,7 +506,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         if (loading) LoadingBox(Modifier.fillMaxSize())
         else if (filtered.isEmpty()) {
-            EmptyState(Icons.Default.CheckCircle, "Nenhuma compra encontrada.")
+            EmptyState(Icons.Default.CheckCircle, trRaw("Nenhuma compra encontrada."))
         } else {
             LazyColumn(
                 Modifier.padding(horizontal = 16.dp),
@@ -513,7 +515,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
             ) {
                 items(filtered) { p ->
                     val type = histStr(p, "type")
-                    val desc = histStr(p, "description", "name", "packageName").ifBlank { "Compra" }
+                    val desc = histStr(p, "description", "name", "packageName").ifBlank { trRaw("Compra") }
                     val status = histStr(p, "status")
                     val isFrame = type == "purchase_frame" || desc.lowercase().contains("quadro")
                     val isPurchase = type == "purchase_diamonds"
@@ -551,13 +553,13 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                             // Badge de status — igual ao web
                             val (badgeText, badgeBg, badgeFg) = when (status) {
                                 "Concluído", "Processando", "Aprovado", "success" ->
-                                    Triple("Sucesso", Color(0xFF10B981).copy(alpha = 0.12f), Color(0xFF10B981))
+                                    Triple(trRaw("Sucesso"), Color(0xFF10B981).copy(alpha = 0.12f), Color(0xFF10B981))
                                 "Pendente", "pending", "Processando" ->
                                     Triple(
-                                        if (isPurchase) "Aguardando Pagamento" else "Pendente",
+                                        if (isPurchase) trRaw("Aguardando Pagamento") else trRaw("Pendente"),
                                         Color(0xFFFACC15), Color(0xFF111216),
                                     )
-                                else -> Triple("Cancelado", Color(0xFF881337).copy(alpha = 0.4f), Color(0xFFFB7185))
+                                else -> Triple(trRaw("Cancelado"), Color(0xFF881337).copy(alpha = 0.4f), Color(0xFFFB7185))
                             }
                             Box(
                                 Modifier.clip(RoundedCornerShape(999.dp))
@@ -575,10 +577,10 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                                     color = Color(0xFF818CF8), fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                Text("Diamantes", color = Color(0xFF818CF8).copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(trRaw("Diamantes"), color = Color(0xFF818CF8).copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             } else {
                                 Text(
-                                    "R$ ${String.format("%.2f", amountBRL).replace('.', ',')}",
+                                    trRaw("R$ ${String.format("%.2f", amountBRL).replace('.', ',')}"),
                                     color = Color(0xFFA1A1AA), fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                 )
@@ -592,7 +594,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                                         .padding(horizontal = 10.dp, vertical = 5.dp),
                                 ) {
                                     Text(
-                                        "Solicitar Estorno", color = Color(0xFF7A3BE9),
+                                        trRaw("Solicitar Estorno"), color = Color(0xFF7A3BE9),
                                         fontSize = 10.sp, fontWeight = FontWeight.Black,
                                     )
                                 }
@@ -617,7 +619,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                     .outsideTapToDismissKeyboard(),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Solicitar Estorno", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("Solicitar Estorno"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
                     Text(
                         "×", color = Color(0xFF8A8894), fontSize = 22.sp,
                         modifier = Modifier.clickable(enabled = !submitting) { estornoItem = null },
@@ -625,7 +627,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Ao solicitar, o valor correspondente fica bloqueado na carteira da host por até 7 dias enquanto o banco confirma com a plataforma. Só há devolução se a fraude for comprovada.",
+                    trRaw("Ao solicitar, o valor correspondente fica bloqueado na carteira da host por até 7 dias enquanto o banco confirma com a plataforma. Só há devolução se a fraude for comprovada."),
                     color = Color(0xFFA1A1AA), fontSize = 12.sp, lineHeight = 16.sp,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -645,7 +647,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                 }
 
                 if (resultMsg == null) {
-                    Text("MOTIVO (CAUSA)", color = Color(0xFF8A8894), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("MOTIVO (CAUSA)"), color = Color(0xFF8A8894), fontSize = 10.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(8.dp))
                     Column(
                         Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
@@ -676,7 +678,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                         OutlinedTextField(
                             value = reasonDetail,
                             onValueChange = { reasonDetail = it },
-                            placeholder = { Text("Descreva o motivo...") },
+                            placeholder = { Text(trRaw("Descreva o motivo...")) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = false,
                             maxLines = 3,
@@ -697,7 +699,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            if (submitting) "Enviando..." else "Confirmar Estorno",
+                            if (submitting) trRaw("Enviando...") else trRaw("Confirmar Estorno"),
                             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black,
                         )
                     }
@@ -710,7 +712,7 @@ fun PurchaseHistoryScreen(onBack: () -> Unit) {
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Fechar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                        Text(trRaw("Fechar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -732,7 +734,7 @@ fun ConfirmPurchaseScreen(
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Confirmar compra", onBack)
+        TopBar(trRaw("Confirmar compra"), onBack)
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // Resumo
             Row(
@@ -740,25 +742,25 @@ fun ConfirmPurchaseScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text("Pacote", color = TextMuted, fontSize = 11.sp)
-                    Text("${pkg.diamonds} diamantes", color = Color(0xFFFBBF24),
+                    Text(trRaw("Pacote"), color = TextMuted, fontSize = 11.sp)
+                    Text(trRaw("${pkg.diamonds} diamantes"), color = Color(0xFFFBBF24),
                         fontSize = 18.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Total", color = TextMuted, fontSize = 11.sp)
-                    Text("R$ ${String.format("%.2f", pkg.price).replace('.', ',')}",
+                    Text(trRaw("Total"), color = TextMuted, fontSize = 11.sp)
+                    Text(trRaw("R$ ${String.format("%.2f", pkg.price).replace('.', ',')}"),
                         color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 }
             }
 
-            Text("Como pagar", color = TextSecondary, fontSize = 13.sp,
+            Text(trRaw("Como pagar"), color = TextSecondary, fontSize = 13.sp,
                 fontWeight = FontWeight.Bold)
-            PayMethodRow("⚡", "Pix + Cartão", "Pagamento rápido e seguro",
+            PayMethodRow("⚡", trRaw("Pix + Cartão"), trRaw("Pagamento rápido e seguro"),
                 method == "pix_card") { method = "pix_card" }
-            PayMethodRow("⚡", "Pix", "Aprovação instantânea",
+            PayMethodRow("⚡", trRaw("Pix"), trRaw("Aprovação instantânea"),
                 method == "pix") { method = "pix" }
-            PayMethodRow("💳", "Cartão", "Crédito ou débito",
+            PayMethodRow("💳", trRaw("Cartão"), trRaw("Crédito ou débito"),
                 method == "card") { method = "card" }
 
             // Avisos
@@ -766,16 +768,16 @@ fun ConfirmPurchaseScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .background(Color(0x14FFFFFF)).padding(14.dp),
             ) {
-                Text("🔒 Pagamento seguro", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Você será redirecionado ao checkout seguro para concluir o pagamento.",
+                Text(trRaw("🔒 Pagamento seguro"), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Você será redirecionado ao checkout seguro para concluir o pagamento."),
                     color = TextSecondary, fontSize = 11.sp)
             }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .background(Color(0x22F59E0B)).padding(14.dp),
             ) {
-                Text("⚠️ Reembolso", color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Compras de diamantes são finais. Em caso de fraude, contate o suporte.",
+                Text(trRaw("⚠️ Reembolso"), color = Color(0xFFFBBF24), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("Compras de diamantes são finais. Em caso de fraude, contate o suporte."),
                     color = Color(0xFFD6D3D1), fontSize = 11.sp)
             }
 
@@ -803,13 +805,13 @@ fun ConfirmPurchaseScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = AccentPurple),
             ) {
                 Text(
-                    if (processing) "Abrindo checkout..."
-                    else "Pagar 💎 ${pkg.diamonds} por R$ ${String.format("%.2f", pkg.price).replace('.', ',')}",
+                    if (processing) trRaw("Abrindo checkout...")
+                    else trRaw("Pagar 💎 ${pkg.diamonds} por R$ ${String.format("%.2f", pkg.price).replace('.', ',')}"),
                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 )
             }
             Text(
-                "Seguro e criptografado • Powered by PandaBlue",
+                trRaw("Seguro e criptografado • Powered by PandaBlue"),
                 color = TextFaint, fontSize = 10.sp,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
             )
@@ -860,7 +862,7 @@ fun PaymentSuccessScreen(
     onClose: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Pagamento", onClose)
+        TopBar(trRaw("Pagamento"), onClose)
         Column(
             Modifier.weight(1f).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -875,9 +877,9 @@ fun PaymentSuccessScreen(
                     modifier = Modifier.size(56.dp))
             }
             Spacer(Modifier.height(16.dp))
-            Text("Pagamento realizado!", color = TextPrimary, fontSize = 22.sp,
+            Text(trRaw("Pagamento realizado!"), color = TextPrimary, fontSize = 22.sp,
                 fontWeight = FontWeight.Black)
-            Text("Seus diamantes já estão disponíveis", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Seus diamantes já estão disponíveis"), color = TextSecondary, fontSize = 13.sp)
             Spacer(Modifier.height(32.dp))
 
             // Recibo
@@ -885,19 +887,19 @@ fun PaymentSuccessScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(BgCard).padding(20.dp),
             ) {
-                Text("TOTAL", color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.Center,
+                Text(trRaw("TOTAL"), color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "R$ ${String.format("%.2f", pkg.price).replace('.', ',')}",
+                    trRaw("R$ ${String.format("%.2f", pkg.price).replace('.', ',')}"),
                     color = TextPrimary, fontSize = 32.sp, fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(20.dp))
-                ReceiptRow("Beneficiário", "LiveGo Inc.")
-                ReceiptRow("Método", if (method == "card") "Cartão de crédito" else "Pix")
-                ReceiptRow("Produto", "${pkg.diamonds} diamantes")
-                ReceiptRow("Data", java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale("pt", "BR"))
+                ReceiptRow(trRaw("Beneficiário"), trRaw("LiveGo Inc."))
+                ReceiptRow(trRaw("Método"), if (method == "card") trRaw("Cartão de crédito") else trRaw("Pix"))
+                ReceiptRow(trRaw("Produto"), trRaw("${pkg.diamonds} diamantes"))
+                ReceiptRow(trRaw("Data"), java.text.SimpleDateFormat(trRaw("dd/MM/yyyy HH:mm"), java.util.Locale("pt", "BR"))
                     .format(java.util.Date()))
             }
         }
@@ -911,7 +913,7 @@ fun PaymentSuccessScreen(
             ) {
                 Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Baixar comprovante", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(trRaw("Baixar comprovante"), color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
@@ -919,7 +921,7 @@ fun PaymentSuccessScreen(
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-            ) { Text("Voltar ao início", fontWeight = FontWeight.Bold) }
+            ) { Text(trRaw("Voltar ao início"), fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -949,7 +951,7 @@ fun ConfigureWithdrawalScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().background(BgDark)) {
-        TopBar("Método de Saque", onBack) {
+        TopBar(trRaw("Método de Saque"), onBack) {
             TextButton(onClick = {
                 saving = true
                 scope.launch {
@@ -957,46 +959,46 @@ fun ConfigureWithdrawalScreen(onBack: () -> Unit) {
                         val details = if (method == "pix") mapOf("pixKey" to pixKey)
                         else mapOf("bankName" to bankName, "agency" to bankAgency, "account" to bankAccount)
                         ApiClient.api.updateUser(AuthStore.currentUser?.id ?: "", mapOf("withdrawalMethod" to mapOf("method" to method, "details" to details)))
-                        msg = "Método salvo!"
+                        msg = trRaw("Método salvo!")
                     } catch (_: Exception) {
-                        msg = "Erro ao salvar"
+                        msg = trRaw("Erro ao salvar")
                     }
                     saving = false
                 }
             }, enabled = !saving) {
-                Text(if (saving) "..." else "Salvar", color = AccentPink, fontWeight = FontWeight.Bold)
+                Text(if (saving) "..." else trRaw("Salvar"), color = AccentPink, fontWeight = FontWeight.Bold)
             }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Escolha como receber seus ganhos", color = TextSecondary, fontSize = 13.sp)
+            Text(trRaw("Escolha como receber seus ganhos"), color = TextSecondary, fontSize = 13.sp)
 
-            PayMethodRow2("⚡ Pix", "Chave Pix (CPF, e-mail, telefone)", method == "pix") { method = "pix" }
-            PayMethodRow2("🏦 Transferência", "Conta bancária (Brasil/Peru)", method == "bank") { method = "bank" }
+            PayMethodRow2(trRaw("⚡ Pix"), trRaw("Chave Pix (CPF, e-mail, telefone)"), method == "pix") { method = "pix" }
+            PayMethodRow2(trRaw("🏦 Transferência"), trRaw("Conta bancária (Brasil/Peru)"), method == "bank") { method = "bank" }
 
             if (method == "pix") {
                 OutlinedTextField(
                     value = pixKey, onValueChange = { pixKey = it },
-                    label = { Text("Chave Pix") }, singleLine = true,
+                    label = { Text(trRaw("Chave Pix")) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), colors = fieldColors(),
                 )
             } else {
                 OutlinedTextField(value = bankName, onValueChange = { bankName = it },
-                    label = { Text("Banco") }, singleLine = true,
+                    label = { Text(trRaw("Banco")) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), colors = fieldColors())
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = bankAgency, onValueChange = { bankAgency = it },
-                        label = { Text("Agência") }, singleLine = true,
+                        label = { Text(trRaw("Agência")) }, singleLine = true,
                         modifier = Modifier.weight(1f), colors = fieldColors())
                     OutlinedTextField(value = bankAccount, onValueChange = { bankAccount = it },
-                        label = { Text("Conta") }, singleLine = true,
+                        label = { Text(trRaw("Conta")) }, singleLine = true,
                         modifier = Modifier.weight(1f), colors = fieldColors())
                 }
             }
             OutlinedTextField(value = cpf, onValueChange = { cpf = it.filter(Char::isDigit) },
-                label = { Text("CPF") }, singleLine = true,
+                label = { Text(trRaw("CPF")) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(), colors = fieldColors())
             msg?.let { Text(it, color = AccentCyan, fontSize = 13.sp) }
             Spacer(Modifier.height(24.dp))

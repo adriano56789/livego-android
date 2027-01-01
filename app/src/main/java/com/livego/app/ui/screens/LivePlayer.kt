@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -35,7 +37,7 @@ fun LivePlayer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("Live indisponível no momento", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text(trRaw("Live indisponível no momento"), color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
                     Spacer(Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
@@ -43,7 +45,7 @@ fun LivePlayer(
                             .background(Color.White.copy(alpha = 0.15f))
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        Text("Tentar novamente", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(trRaw("Tentar novamente"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -61,7 +63,7 @@ fun LivePlayer(
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        if (connState == "retrying") "Reconectando... ($retryDisplay)" else "Carregando live...",
+                        if (connState == "retrying") trRaw("Reconectando... ($retryDisplay)") else trRaw("Carregando live..."),
                         color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
                     )
                 }

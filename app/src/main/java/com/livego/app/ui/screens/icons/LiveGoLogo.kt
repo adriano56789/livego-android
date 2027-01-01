@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.icons
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,7 +72,7 @@ fun LiveGoLogo(modifier: Modifier = Modifier, fontSize: TextUnit = 40.sp) {
             drawCircle(brush, radius = w * 0.01f, center = Offset(w * 0.676f, h * 0.08f))
         }
         Text(
-            "livenza",
+            trRaw("livenza"),
             modifier = Modifier.align(Alignment.BottomCenter).offset(y = (-6).dp),
             style = androidx.compose.ui.text.TextStyle(
                 brush = brush,

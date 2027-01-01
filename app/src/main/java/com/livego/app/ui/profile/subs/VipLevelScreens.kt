@@ -1,5 +1,7 @@
 package com.livego.app.ui.profile.subs
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,15 +60,15 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     val plans = listOf(
-        Triple("Mensal", "R$ 29,99", 30),
-        Triple("Trimestral", "R$ 79,99", 90),
-        Triple("Anual", "R$ 299,99", 365),
+        Triple(trRaw("Mensal"), trRaw("R$ 29,99"), 30),
+        Triple(trRaw("Trimestral"), trRaw("R$ 79,99"), 90),
+        Triple(trRaw("Anual"), trRaw("R$ 299,99"), 365),
     )
     val privileges = listOf(
-        "Badge VIP exclusiva",
-        "Efeito exclusivo de entrada na sala",
-        "Acesso à loja VIP",
-        "Efeitos especiais de sala",
+        trRaw("Badge VIP exclusiva"),
+        trRaw("Efeito exclusivo de entrada na sala"),
+        trRaw("Acesso à loja VIP"),
+        trRaw("Efeitos especiais de sala"),
     )
 
     Column(
@@ -80,10 +82,10 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
         // Header — título centrado, voltar à esquerda
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp)) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = Color.White)
             }
             Text(
-                "Central VIP", color = Color.White, fontSize = 20.sp,
+                trRaw("Central VIP"), color = Color.White, fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -108,7 +110,7 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(me?.name ?: "Usuário", color = Color.White,
+                        Text(me?.name ?: trRaw("Usuário"), color = Color.White,
                             fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         if (me?.isVIP == true) {
                             Spacer(Modifier.width(6.dp))
@@ -117,15 +119,15 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
                     }
                     val vipUntil = me?.vipExpirationDate?.take(10)
                     Text(
-                        "Status VIP: " +
+                        trRaw("Status VIP: ") +
                             if (me?.isVIP == true && !vipUntil.isNullOrBlank())
-                                "membro até $vipUntil"
-                            else "não é membro VIP",
+                                trRaw("membro até $vipUntil")
+                            else trRaw("não é membro VIP"),
                         color = Color(0xFF9CA3AF), fontSize = 14.sp,
                     )
                     if (me?.isVIP == true && !me?.vipSubscriptionDate.isNullOrBlank()) {
                         Text(
-                            "Inscrito em ${me?.vipSubscriptionDate?.take(10)}",
+                            trRaw("Inscrito em ${me?.vipSubscriptionDate?.take(10)}"),
                             color = Color(0xFF6B7280), fontSize = 12.sp,
                         )
                     }
@@ -142,7 +144,7 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("👑", fontSize = 16.sp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Privilégios exclusivos", color = Color.White,
+                    Text(trRaw("Privilégios exclusivos"), color = Color.White,
                         fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(12.dp))
@@ -192,7 +194,7 @@ fun VipCenterScreen(onBack: () -> Unit, onSubscribed: () -> Unit = {}) {
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
                         ) {
                             Text(
-                                if (subscribing) "..." else if (me?.isVIP == true) "Renovar" else "Assinar",
+                                if (subscribing) "..." else if (me?.isVIP == true) trRaw("Renovar") else trRaw("Assinar"),
                                 color = Color.Black, fontWeight = FontWeight.Bold,
                             )
                         }
@@ -217,7 +219,7 @@ fun MyLevelScreen(onBack: () -> Unit) {
     LaunchedEffect(me?.id) {
         val userId = me?.id
         if (userId.isNullOrBlank()) {
-            error = "Não foi possível identificar sua conta."
+            error = trRaw("Não foi possível identificar sua conta.")
             loading = false
             return@LaunchedEffect
         }
@@ -227,7 +229,7 @@ fun MyLevelScreen(onBack: () -> Unit) {
             val res = ApiClient.api.getLevel(userId)
             levelData = res["data"] as? Map<String, Any?> ?: res
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar seu nível."
+            error = e.message ?: trRaw("Não foi possível carregar seu nível.")
         } finally {
             loading = false
         }
@@ -244,7 +246,7 @@ fun MyLevelScreen(onBack: () -> Unit) {
     val progress = (progressPercent / 100f).coerceIn(0f, 1f)
 
     Column(Modifier.fillMaxSize().background(Color(0xFF060608))) {
-        TopBar("Meu Nível", onBack)
+        TopBar(trRaw("Meu Nível"), onBack)
         when {
             loading -> LoadingBox(Modifier.fillMaxSize())
             error != null && levelData == null -> {
@@ -270,7 +272,7 @@ fun MyLevelScreen(onBack: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(28.dp))
-                Text("Nível Atual", color = Color(0xFFE8E8EB), fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                Text(trRaw("Nível Atual"), color = Color(0xFFE8E8EB), fontSize = 22.sp, fontWeight = FontWeight.Medium)
                 Text("$level", color = Color(0xFFEC4899), fontSize = 64.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(18.dp))
                 LinearProgressIndicator(
@@ -281,7 +283,7 @@ fun MyLevelScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "${xp.toString().formatLevelNumber()}/${xpNext.toString().formatLevelNumber()} EXP",
+                    trRaw("${xp.toString().formatLevelNumber()}/${xpNext.toString().formatLevelNumber()} EXP"),
                     color = Color(0xFF8E8E93), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 )
                 error?.let {
@@ -342,7 +344,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
     LaunchedEffect(me?.id, levelRequest) {
         val userId = me?.id
         if (userId.isNullOrBlank()) {
-            error = "Não foi possível identificar sua conta."
+            error = trRaw("Não foi possível identificar sua conta.")
             loading = false
             return@LaunchedEffect
         }
@@ -352,7 +354,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
             val response = ApiClient.api.getLevel(userId)
             levelData = response["data"] as? Map<String, Any?> ?: response
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar as informações dos níveis."
+            error = e.message ?: trRaw("Não foi possível carregar as informações dos níveis.")
         } finally {
             loading = false
         }
@@ -389,10 +391,10 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = Color.White)
                 }
                 Text(
-                    "Níveis", color = Color.White, fontSize = 17.sp,
+                    trRaw("Níveis"), color = Color.White, fontSize = 17.sp,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
@@ -405,12 +407,12 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                     .padding(horizontal = 24.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("NÍVEL ATUAL", color = Color(0xFF9CA3AF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(trRaw("NÍVEL ATUAL"), color = Color(0xFF9CA3AF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 com.livego.app.ui.screens.PremiumLevelBadge(currentLevel)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Você está no Nível $currentLevel. Ganhe mais EXP comentando nas transmissões ou enviando presentes!",
+                    trRaw("Você está no Nível $currentLevel. Ganhe mais EXP comentando nas transmissões ou enviando presentes!"),
                     color = Color(0xFFD1D5DB), fontSize = 13.sp, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -421,7 +423,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "${currentXp.toString().formatLevelNumber()} / ${nextXp.toString().formatLevelNumber()} EXP (${progressPercent.toInt()}%)",
+                    trRaw("${currentXp.toString().formatLevelNumber()} / ${nextXp.toString().formatLevelNumber()} EXP (${progressPercent.toInt()}%)"),
                     color = Color(0xFF8E8E93), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 )
                 if (loading) {
@@ -434,7 +436,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                 } else if (error != null) {
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { levelRequest++ }) {
-                        Text("Tentar novamente", color = Color(0xFFF87171), fontSize = 12.sp)
+                        Text(trRaw("Tentar novamente"), color = Color(0xFFF87171), fontSize = 12.sp)
                     }
                 }
             }
@@ -445,7 +447,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val categories = listOf(
-                    "all" to "Todos",
+                    "all" to trRaw("Todos"),
                     "silver" to "1 - 10",
                     "bronze" to "11 - 20",
                     "gold" to "21 - 30",
@@ -469,7 +471,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
         if (activeCategory == "all") {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "💫  Seu nível no LiveGo possui brilho néon e aura exclusiva que muda conforme você evolui. Toque em qualquer insígnia para ver seus privilégios.",
+                    trRaw("💫  Seu nível no LiveGo possui brilho néon e aura exclusiva que muda conforme você evolui. Toque em qualquer insígnia para ver seus privilégios."),
                     color = Color(0xFFE9D5FF), fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         .clip(RoundedCornerShape(12.dp)).background(Color(0x33911EFF))
@@ -490,7 +492,7 @@ fun UserLevelsScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (level == currentLevel) {
-                    Text("VOCÊ", color = Color(0xFFC084FC), fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    Text(trRaw("VOCÊ"), color = Color(0xFFC084FC), fontSize = 8.sp, fontWeight = FontWeight.Black)
                 } else {
                     Spacer(Modifier.height(10.dp))
                 }
@@ -501,28 +503,28 @@ fun UserLevelsScreen(onBack: () -> Unit) {
 
     selectedLevel?.let { level ->
         val perk = when {
-            level >= 41 -> "Auréola do Infinito Diamond: entrada em salas com notificação, badge de diamante e suporte VIP prioritário."
-            level >= 31 -> "Aura de Estrela Violeta: entrada VIP, badge néon roxo e presente exclusivo mensal."
-            level >= 21 -> "Brilho de Ouro Divino: moldura dourada, efeito de entrada e badge premium."
-            level >= 11 -> "Fronteiras de Bronze: badge animado, mais tipos de presentes e status preferencial."
-            else -> "Insígnia de Platina/Prata: entrada simples na sala de chat e badge padrão."
+            level >= 41 -> trRaw("Auréola do Infinito Diamond: entrada em salas com notificação, badge de diamante e suporte VIP prioritário.")
+            level >= 31 -> trRaw("Aura de Estrela Violeta: entrada VIP, badge néon roxo e presente exclusivo mensal.")
+            level >= 21 -> trRaw("Brilho de Ouro Divino: moldura dourada, efeito de entrada e badge premium.")
+            level >= 11 -> trRaw("Fronteiras de Bronze: badge animado, mais tipos de presentes e status preferencial.")
+            else -> trRaw("Insígnia de Platina/Prata: entrada simples na sala de chat e badge padrão.")
         }
         AlertDialog(
             onDismissRequest = { selectedLevel = null },
-            title = { Text("Nível $level", color = Color.White) },
+            title = { Text(trRaw("Nível $level"), color = Color.White) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     com.livego.app.ui.screens.PremiumLevelBadge(level)
                     Spacer(Modifier.height(16.dp))
-                    Text("Prêmios:", color = Color(0xFFC084FC), fontWeight = FontWeight.Bold)
+                    Text(trRaw("Prêmios:"), color = Color(0xFFC084FC), fontWeight = FontWeight.Bold)
                     Text(perk, color = Color(0xFFD1D5DB), textAlign = TextAlign.Center, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
-                    Text("EXP estimada: ${(level * 1000 - 500).coerceAtLeast(0)}", color = Color(0xFF6B7280), fontSize = 10.sp)
+                    Text(trRaw("EXP estimada: ${(level * 1000 - 500).coerceAtLeast(0)}"), color = Color(0xFF6B7280), fontSize = 10.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = { selectedLevel = null }) {
-                    Text("Fechar", color = Color(0xFFA855F7))
+                    Text(trRaw("Fechar"), color = Color(0xFFA855F7))
                 }
             },
             containerColor = Color(0xFF111116),
@@ -555,7 +557,7 @@ fun TopFansScreen(
     LaunchedEffect(targetUserId, reloadKey) {
         val targetId = targetUserId
         if (targetId.isNullOrBlank()) {
-            error = "Não foi possível identificar este perfil."
+            error = trRaw("Não foi possível identificar este perfil.")
             loading = false
             return@LaunchedEffect
         }
@@ -601,7 +603,7 @@ fun TopFansScreen(
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        TopBar("Top Fãs", onBack)
+        TopBar(trRaw("Top Fãs"), onBack)
         if (loading) {
             LoadingBox(Modifier.fillMaxSize())
         } else if (error != null) {
@@ -611,10 +613,10 @@ fun TopFansScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(error.orEmpty(), color = DangerRed, fontSize = 13.sp, textAlign = TextAlign.Center)
-                TextButton(onClick = { reloadKey++ }) { Text("Tentar novamente") }
+                TextButton(onClick = { reloadKey++ }) { Text(trRaw("Tentar novamente")) }
             }
         } else if (fans.isEmpty()) {
-            EmptyState(Icons.Default.Favorite, "Nenhum fã ainda.")
+            EmptyState(Icons.Default.Favorite, trRaw("Nenhum fã ainda."))
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -646,7 +648,7 @@ fun TopFansScreen(
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    fan.user.name.ifBlank { "Usuário" },
+                                    fan.user.name.ifBlank { trRaw("Usuário") },
                                     color = Color(0xFFF4F4F5),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
@@ -723,7 +725,7 @@ private fun TopFanRankCard(fan: TopFanEntry, onOpenUser: (String) -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    fan.user.name.ifBlank { "Usuário" },
+                    fan.user.name.ifBlank { trRaw("Usuário") },
                     color = Color.White,
                     fontSize = if (fan.rank == 1) 16.sp else 14.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -731,7 +733,7 @@ private fun TopFanRankCard(fan: TopFanEntry, onOpenUser: (String) -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "@${fan.user.name.ifBlank { "usuario" }}",
+                    "@${fan.user.name.ifBlank { trRaw("usuario") }}",
                     color = rankColor.copy(alpha = 0.7f),
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -753,7 +755,7 @@ private fun TopFanRankCard(fan: TopFanEntry, onOpenUser: (String) -> Unit) {
 private fun formatFanContribution(value: Long): String = when {
     value >= 1_000_000 -> String.format(Locale.getDefault(), "%.1fM", value / 1_000_000.0)
         .replace('.', ',')
-    value >= 1_000 -> "${value / 1_000}K"
+    value >= 1_000 -> trRaw("${value / 1_000}K")
     else -> value.toString()
 }
 
@@ -769,7 +771,7 @@ fun FansScreen(
 ) {
     UserListScreen(
         onBack = onBack,
-        title = "Fans",
+        title = trRaw("Fans"),
         userId = userId,
         followers = true,
         onOpenUser = onOpenUser,
@@ -786,7 +788,7 @@ fun FollowingScreen(
 ) {
     UserListScreen(
         onBack = onBack,
-        title = "Seguindo",
+        title = trRaw("Seguindo"),
         userId = userId,
         followers = false,
         onOpenUser = onOpenUser,
@@ -808,7 +810,7 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
                 .filter { it.id.isNotEmpty() && it.name.isNotBlank() }
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar os visitantes."
+            error = e.message ?: trRaw("Não foi possível carregar os visitantes.")
         } finally {
             loading = false
         }
@@ -822,11 +824,11 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
             try {
                 val response = ApiClient.api.clearVisitors(userId)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível limpar os visitantes."
+                    response["error"]?.toString() ?: trRaw("Não foi possível limpar os visitantes.")
                 }
                 users = emptyList()
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível limpar os visitantes."
+                error = e.message ?: trRaw("Não foi possível limpar os visitantes.")
             } finally {
                 clearing = false
             }
@@ -839,10 +841,10 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, trRaw("Voltar"), tint = TextPrimary)
             }
             Text(
-                "Visitantes",
+                trRaw("Visitantes"),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -850,14 +852,14 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
                 textAlign = TextAlign.Center,
             )
             TextButton(onClick = ::clearVisitors, enabled = !clearing && users.isNotEmpty()) {
-                Text(if (clearing) "Limpando..." else "Limpar", color = TextPrimary)
+                Text(if (clearing) trRaw("Limpando...") else trRaw("Limpar"), color = TextPrimary)
             }
         }
         error?.let {
             Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (users.isEmpty()) EmptyState(Icons.Default.Person, "Ninguém visitou seu perfil ainda.")
+        else if (users.isEmpty()) EmptyState(Icons.Default.Person, trRaw("Ninguém visitou seu perfil ainda."))
         else LazyColumn(Modifier.padding(horizontal = 16.dp)) {
             items(users) { u ->
                 Row(
@@ -869,7 +871,7 @@ fun VisitorsScreen(onBack: () -> Unit, userId: String, onOpenUser: (String) -> U
                     Column(Modifier.weight(1f)) {
                         Text(u.name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Identificação: ${u.identification.ifBlank { u.id }}",
+                            trRaw("Identificação: ${u.identification.ifBlank { u.id }}"),
                             color = TextSecondary,
                             fontSize = 11.sp,
                         )
@@ -904,7 +906,7 @@ private fun UserListScreen(
             else ApiClient.api.getFollowing(userId)
             error = null
         } catch (e: Exception) {
-            error = e.message ?: "Não foi possível carregar a lista."
+            error = e.message ?: trRaw("Não foi possível carregar a lista.")
         } finally {
             loading = false
         }
@@ -921,14 +923,14 @@ private fun UserListScreen(
             try {
                 val response = ApiClient.api.toggleFollow(user.id)
                 check(response["success"] == true) {
-                    response["error"]?.toString() ?: "Não foi possível atualizar o seguimento."
+                    response["error"]?.toString() ?: trRaw("Não foi possível atualizar o seguimento.")
                 }
                 followOverrides = followOverrides + (
                     user.id to (response["isFollowing"] as? Boolean ?: optimistic)
                 )
             } catch (e: Exception) {
                 followOverrides = previous
-                error = e.message ?: "Não foi possível atualizar o seguimento."
+                error = e.message ?: trRaw("Não foi possível atualizar o seguimento.")
             } finally {
                 pendingFollows = pendingFollows - user.id
             }
@@ -941,7 +943,7 @@ private fun UserListScreen(
             Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (loading) LoadingBox(Modifier.fillMaxSize())
-        else if (users.isEmpty()) EmptyState(Icons.Default.Person, "Nenhum usuário.")
+        else if (users.isEmpty()) EmptyState(Icons.Default.Person, trRaw("Nenhum usuário."))
         else LazyColumn(Modifier.padding(horizontal = 16.dp)) {
             items(users) { u ->
                 Row(
@@ -955,7 +957,7 @@ private fun UserListScreen(
                     Column(Modifier.weight(1f).clickable { onOpenUser(u.id) }) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
-                                u.name.ifBlank { "Usuário" },
+                                u.name.ifBlank { trRaw("Usuário") },
                                 color = AccentGold,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
@@ -963,7 +965,7 @@ private fun UserListScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (u.isVIP == true) {
-                                Text("VIP", color = Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text(trRaw("VIP"), color = Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Black)
                             }
                         }
                         Text(
@@ -976,7 +978,7 @@ private fun UserListScreen(
                     }
                     if (u.isLive == true) {
                         TextButton(onClick = { onOpenLive(u.id) }) {
-                            Text("AO VIVO", color = DangerRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("AO VIVO"), color = DangerRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     val isFollowing = followOverrides[u.id] ?: (u.isFollowed ?: !followers)
@@ -985,7 +987,7 @@ private fun UserListScreen(
                         enabled = u.id !in pendingFollows,
                     ) {
                         Text(
-                            if (isFollowing) "Seguindo" else "Seguir",
+                            if (isFollowing) trRaw("Seguindo") else trRaw("Seguir"),
                             color = if (isFollowing) TextSecondary else Color(0xFFA855F7),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1004,7 +1006,7 @@ private fun formatVisitorTimestamp(rawValue: String?): String {
     val patterns = listOf(
         "yyyy-MM-dd'T'HH:mm:ss.SSSX",
         "yyyy-MM-dd'T'HH:mm:ssX",
-        "yyyy-MM-dd HH:mm:ss",
+        trRaw("yyyy-MM-dd HH:mm:ss"),
     )
     val date = patterns.firstNotNullOfOrNull { pattern ->
         runCatching { SimpleDateFormat(pattern, Locale.getDefault()).parse(raw) }.getOrNull()
@@ -1015,9 +1017,9 @@ private fun formatVisitorTimestamp(rawValue: String?): String {
     val dateKey = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(date)
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
     return when (dateKey) {
-        today -> "Hoje, $time"
-        yesterdayKey -> "Ontem, $time"
-        else -> SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(date)
+        today -> trRaw("Hoje, $time")
+        yesterdayKey -> trRaw("Ontem, $time")
+        else -> SimpleDateFormat(trRaw("dd MMM, HH:mm"), Locale.getDefault()).format(date)
     }
 }
 

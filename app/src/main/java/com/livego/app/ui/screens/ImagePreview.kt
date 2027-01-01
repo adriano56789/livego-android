@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,8 +79,8 @@ fun ImagePreview(
     }
 
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0) return "0 Bytes"
-        val sizes = arrayOf("Bytes", "KB", "MB", "GB")
+        if (bytes <= 0) return trRaw("0 Bytes")
+        val sizes = arrayOf(trRaw("Bytes"), "KB", "MB", "GB")
         var value = bytes.toDouble()
         var i = 0
         while (value >= 1024 && i < sizes.size - 1) { value /= 1024; i++ }
@@ -90,10 +92,10 @@ fun ImagePreview(
         Row(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF111827).copy(alpha = 0.95f)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clickable { onBack() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BackIcon(Modifier.size(20.dp), tint = Color.White)
-                Text("Voltar", color = Color.White, fontSize = 16.sp)
+                Text(trRaw("Voltar"), color = Color.White, fontSize = 16.sp)
             }
             Spacer(Modifier.weight(1f))
-            Text("Pré-visualizar Imagem", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Pré-visualizar Imagem"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF9333EA)).clickable(enabled = previewUrl.isNotEmpty()) { onUpload(title, description, tags) }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -101,7 +103,7 @@ fun ImagePreview(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DownloadIcon(Modifier.size(20.dp).graphicsLayer { rotationZ = 180f }, tint = Color.White)
-                    Text("Enviar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Enviar"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -115,33 +117,33 @@ fun ImagePreview(
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F2937))) {
                         if (previewUrl.isNotEmpty()) {
                             AsyncImage(
-                                model = previewUrl, contentDescription = "Preview",
+                                model = previewUrl, contentDescription = trRaw("Preview"),
                                 modifier = Modifier.fillMaxWidth().graphicsLayer { rotationZ = rotation },
                                 contentScale = ContentScale.Fit,
                                 colorFilter = colorFilter
                             )
                         } else {
                             Box(Modifier.fillMaxWidth().height(384.dp), contentAlignment = Alignment.Center) {
-                                Text("Sem preview", color = Color(0xFF9CA3AF))
+                                Text(trRaw("Sem preview"), color = Color(0xFF9CA3AF))
                             }
                         }
                     }
 
                     // ajustes
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ajustes", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Ajustes"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.weight(1f))
                         Row(Modifier.clickable {
                             rotation = 0f; brightness = 100f; contrast = 100f; saturation = 100f
                         }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             RefreshIcon(Modifier.size(16.dp), tint = Color(0xFF9CA3AF))
-                            Text("Redefinir", color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                            Text(trRaw("Redefinir"), color = Color(0xFF9CA3AF), fontSize = 14.sp)
                         }
                     }
 
                     // rotação
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("Rotação:", color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.width(80.dp))
+                        Text(trRaw("Rotação:"), color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.width(80.dp))
                         Box(Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1F2937)).border(1.dp, Color(0xFF374151), RoundedCornerShape(6.dp)).clickable { rotation -= 90f }, contentAlignment = Alignment.Center) {
                             RefreshIcon(Modifier.size(16.dp).graphicsLayer { rotationZ = 180f }, tint = Color.White)
                         }
@@ -151,9 +153,9 @@ fun ImagePreview(
                         Text("${rotation.toInt()}°", color = Color(0xFF9CA3AF), fontSize = 14.sp)
                     }
 
-                    FilterSlider("Brilho", brightness) { brightness = it }
-                    FilterSlider("Contraste", contrast) { contrast = it }
-                    FilterSlider("Saturação", saturation) { saturation = it }
+                    FilterSlider(trRaw("Brilho"), brightness) { brightness = it }
+                    FilterSlider(trRaw("Contraste"), contrast) { contrast = it }
+                    FilterSlider(trRaw("Saturação"), saturation) { saturation = it }
                 }
             }
 
@@ -163,28 +165,28 @@ fun ImagePreview(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 // file info
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Informações do arquivo", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    InfoRow("Nome", file.name)
-                    InfoRow("Tamanho", formatFileSize(file.size))
-                    InfoRow("Tipo", file.type)
+                    Text(trRaw("Informações do arquivo"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    InfoRow(trRaw("Nome"), file.name)
+                    InfoRow(trRaw("Tamanho"), formatFileSize(file.size))
+                    InfoRow(trRaw("Tipo"), file.type)
                 }
 
                 // metadata
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF111827)).border(1.dp, Color(0xFF1F2937), RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Metadados", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(trRaw("Metadados"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
 
                     Column {
-                        Text("Título", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Título"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(4.dp))
-                        WebTextField(value = title, onValueChange = { title = it }, placeholder = "Digite um título")
+                        WebTextField(value = title, onValueChange = { title = it }, placeholder = trRaw("Digite um título"))
                     }
                     Column {
-                        Text("Descrição", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Descrição"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(4.dp))
-                        WebTextField(value = description, onValueChange = { description = it }, placeholder = "Descreva a imagem", singleLine = false)
+                        WebTextField(value = description, onValueChange = { description = it }, placeholder = trRaw("Descreva a imagem"), singleLine = false)
                     }
                     Column {
-                        Text("Tags", color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Tags"), color = Color(0xFFD1D5DB), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
                         if (tags.isNotEmpty()) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,14 +207,14 @@ fun ImagePreview(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.weight(1f)) {
-                                WebTextField(value = tagInput, onValueChange = { tagInput = it }, placeholder = "Adicionar tag")
+                                WebTextField(value = tagInput, onValueChange = { tagInput = it }, placeholder = trRaw("Adicionar tag"))
                             }
                             Box(
                                 Modifier.clip(RoundedCornerShape(8.dp)).background(Color.Transparent).border(1.dp, Color(0xFF4B5563), RoundedCornerShape(8.dp)).clickable {
                                     val t = tagInput.trim()
                                     if (t.isNotEmpty() && t !in tags) { tags = tags + t; tagInput = "" }
                                 }.padding(horizontal = 12.dp, vertical = 8.dp)
-                            ) { Text("Adicionar", color = Color.White, fontSize = 14.sp) }
+                            ) { Text(trRaw("Adicionar"), color = Color.White, fontSize = 14.sp) }
                         }
                     }
                 }

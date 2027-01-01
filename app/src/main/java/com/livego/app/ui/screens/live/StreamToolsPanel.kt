@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.live
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,25 +40,25 @@ fun StreamToolsPanel(
 ) {
     var resOpen by remember { mutableStateOf(false) }
     var feeText by remember { mutableStateOf(if (entryFee > 0) entryFee.toString() else "") }
-    val resOptions = listOf("1080p" to "1080p", "720p" to "720p", "480p" to "480p", "360p" to "360p", "auto" to "Automática")
+    val resOptions = listOf("1080p" to "1080p", "720p" to "720p", "480p" to "480p", "360p" to "360p", "auto" to trRaw("Automática"))
 
     Column(
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(Color(0xFF1C1C1E).copy(alpha = 0.9f)).padding(16.dp)
     ) {
-        Text("Ferramentas", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(trRaw("Ferramentas"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.height(8.dp))
 
         // Manual
-        ToolsRow({ BookOpenIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Manual da live", onOpenManual)
+        ToolsRow({ BookOpenIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Manual da live"), onOpenManual)
         // Beleza
-        ToolsRow({ SparklesIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, "Efeitos de beleza", onOpenBeautyPanel)
+        ToolsRow({ SparklesIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF)) }, trRaw("Efeitos de beleza"), onOpenBeautyPanel)
         // Resolução da câmera
         if (hasCameraResolution) {
             Row(Modifier.fillMaxWidth().clickable { resOpen = !resOpen }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 CameraIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF))
                 Spacer(Modifier.width(12.dp))
-                Text("Resolução da câmera", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(trRaw("Resolução da câmera"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Text(resOptions.firstOrNull { it.first == currentResolution }?.second ?: currentResolution, color = Color(0xFF00E5FF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             if (resOpen) {
@@ -78,17 +80,17 @@ fun StreamToolsPanel(
             // PK battle toggle (sempre ligado no web)
             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF9333EA)))).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                    Text("PK", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(trRaw("PK"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text("Batalha PK", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(trRaw("Batalha PK"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 PanelSwitch(true, tint = Color(0xFF9747FF)) {}
             }
             // Sala privada
             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 LockIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF))
                 Spacer(Modifier.width(12.dp))
-                Text("Sala privada", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(trRaw("Sala privada"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 PanelSwitch(isPrivate, tint = Color(0xFF9747FF), onToggle = onTogglePrivate)
             }
             // Taxa de entrada (só se privada)
@@ -97,8 +99,8 @@ fun StreamToolsPanel(
                     Text("💎", fontSize = 18.sp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Taxa de entrada", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text("Diamantes cobrados para entrar", color = Color(0xFF6B7280), fontSize = 11.sp)
+                        Text(trRaw("Taxa de entrada"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Diamantes cobrados para entrar"), color = Color(0xFF6B7280), fontSize = 11.sp)
                     }
                     TextField(
                         value = feeText, onValueChange = { feeText = it.filter(Char::isDigit).take(5); onEntryFeeChange(it.toIntOrNull() ?: 0) },
@@ -129,8 +131,8 @@ fun StreamToolsPanel(
                     MicrophoneIcon(Modifier.size(20.dp), tint = Color(0xFF9CA3AF))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Sala de voz", color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text("Permite espectadores falarem no mic", color = Color(0xFF6B7280), fontSize = 11.sp)
+                        Text(trRaw("Sala de voz"), color = Color(0xFFE2E2E2), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(trRaw("Permite espectadores falarem no mic"), color = Color(0xFF6B7280), fontSize = 11.sp)
                     }
                     PanelSwitch(isVoiceRoom, tint = Color(0xFF00E5FF), onToggle = onToggleVoiceRoom)
                 }

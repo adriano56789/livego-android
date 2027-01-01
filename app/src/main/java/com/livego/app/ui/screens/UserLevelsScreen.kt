@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +36,7 @@ fun UserLevelsScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Níveis", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Níveis"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             levels.forEach { lvl ->
@@ -56,10 +58,10 @@ fun UserLevelsScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Nível ${lvl.level}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(trRaw("Nível ${lvl.level}"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             if (lvl.isCurrent || lvl.level == currentLevel) {
                                 Spacer(Modifier.width(8.dp))
-                                Text("ATUAL", color = Color(0xFF911EFF), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                Text(trRaw("ATUAL"), color = Color(0xFF911EFF), fontSize = 9.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF911EFF).copy(alpha = 0.2f)).padding(horizontal = 4.dp, vertical = 2.dp))
                             }
                         }

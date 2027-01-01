@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -82,7 +84,7 @@ fun FullScreenPhotoViewer(
                             contentScale = ContentScale.Crop
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text(user.name.ifEmpty { "Usuário" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(user.name.ifEmpty { trRaw("Usuário") }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

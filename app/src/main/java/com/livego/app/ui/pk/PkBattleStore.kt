@@ -1,5 +1,7 @@
 package com.livego.app.ui.pk
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,13 +92,13 @@ object PkBattleStore {
                 startedAtMs = startedAtMs,
                 sideA = Side(
                     userId = aId,
-                    name = json.optString("streamerAName").ifBlank { "Streamer A" },
+                    name = json.optString("streamerAName").ifBlank { trRaw("Streamer A") },
                     avatar = json.optString("streamerAAvatar").ifBlank { null },
                     streamKeyHint = null,
                 ),
                 sideB = Side(
                     userId = bId,
-                    name = json.optString("streamerBName").ifBlank { "Streamer B" },
+                    name = json.optString("streamerBName").ifBlank { trRaw("Streamer B") },
                     avatar = json.optString("streamerBAvatar").ifBlank { null },
                     streamKeyHint = null,
                 ),

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,16 +35,16 @@ fun MyLevelScreen(
             Box(modifier = Modifier.align(Alignment.CenterStart).clickable { onBack() }) {
                 BackIcon(modifier = Modifier.size(24.dp))
             }
-            Text("Meu Nível", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+            Text(trRaw("Meu Nível"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // badge do nível
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 PremiumLevelBadge(level = level)
             }
-            Text("Privilégios atuais (Nível $level)", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Privilégios atuais (Nível $level)"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             privileges.forEach { p -> PrivilegeRow(p) }
-            Text("Próximas recompensas", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Próximas recompensas"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             nextRewards.forEach { r -> PrivilegeRow(r, locked = true) }
         }
     }

@@ -1,5 +1,7 @@
 package com.livego.app.ui.screens.test
 
+import com.livego.app.ui.screens.i18n.trRaw
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,10 +58,10 @@ fun Base64ConversionTest(
             .padding(24.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Teste: Sistema Base64 → URL", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(trRaw("Teste: Sistema Base64 → URL"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                UiButton(onClick = onClear, variant = UiButtonVariant.Ghost, enabled = !isRunning) { Text("Limpar") }
-                UiButton(onClick = onRunAll, enabled = !isRunning) { Text(if (isRunning) "Executando..." else "Executar Todos") }
+                UiButton(onClick = onClear, variant = UiButtonVariant.Ghost, enabled = !isRunning) { Text(trRaw("Limpar")) }
+                UiButton(onClick = onRunAll, enabled = !isRunning) { Text(if (isRunning) trRaw("Executando...") else trRaw("Executar Todos")) }
             }
         }
 
@@ -77,7 +79,7 @@ fun Base64ConversionTest(
                         Column {
                             Text(card.title, color = Color.White, fontWeight = FontWeight.Medium)
                             Text(card.description, color = Color(0xFF9CA3AF), fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
-                            UiButton(onClick = { onRunCard(i) }, size = UiButtonSize.Sm, enabled = !isRunning) { Text("Executar") }
+                            UiButton(onClick = { onRunCard(i) }, size = UiButtonSize.Sm, enabled = !isRunning) { Text(trRaw("Executar")) }
                         }
                     }
                 }
@@ -85,7 +87,7 @@ fun Base64ConversionTest(
         }
 
         if (results.isNotEmpty()) {
-            Text("Resultados", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 32.dp))
+            Text(trRaw("Resultados"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 32.dp))
             results.forEach { r ->
                 UiCard(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Column(Modifier.padding(16.dp)) {
